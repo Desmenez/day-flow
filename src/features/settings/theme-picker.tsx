@@ -49,7 +49,7 @@ export function ThemePicker() {
         ))}
       </View>
       {saveFailed ? (
-        <Text variant="label" accessibilityRole="alert" className="mt-2 text-danger">
+        <Text variant="label" accessibilityRole="alert" tone="danger" className="mt-2">
           {t('settings.theme.saveFailed')}
         </Text>
       ) : null}

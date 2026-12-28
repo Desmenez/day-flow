@@ -10,6 +10,27 @@
 | `value`      | text              | Validated when read; an unknown value falls back to the default |
 | `updated_at` | integer           | UTC milliseconds                                                |
 
+### `categories`
+
+Ten built-in rows, added by a migration. `name` is empty for those because the app translates them; custom categories will use it. `icon` is an Ionicons name and `color` is a palette token.
+
+### `activity_templates`
+
+| Column                                     | Notes                                                                                      |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `id`                                       | UUID                                                                                       |
+| `title`, `description`, `duration_minutes` | Entered in the editor. These are what the app uses, not the front matter                   |
+| `category_id`                              | A category in use can't be deleted                                                         |
+| `icon`, `color`                            | Optional overrides of the category's. No screen sets them yet                              |
+| `markdown`                                 | Exactly as written, including front matter                                                 |
+| `is_favorite`                              | Changing it is not an edit                                                                 |
+| `revision`                                 | Starts at 1 and goes up when the content changes. M2 will compare it with scheduled copies |
+| `created_at`, `updated_at`                 | UTC milliseconds                                                                           |
+
+### `tags` and `template_tags`
+
+`tags.key` is the lower-case name, so capitals don't create duplicates. `template_tags.position` keeps the order the user typed. Unused tags are removed.
+
 ## Planned
 
 This is a design, not a schema. Each table is added by the milestone that needs it.

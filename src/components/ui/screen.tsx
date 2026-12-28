@@ -13,14 +13,20 @@ export function Screen({ title, subtitle, children }: ScreenProps) {
   return (
     <View className="flex-1 bg-canvas" style={{ paddingTop: insets.top }}>
       <ScrollView contentContainerClassName="grow px-gutter pb-8">
-        <View className="pb-6 pt-4">
-          <Text variant="display" accessibilityRole="header">
-            {title}
-          </Text>
-          {subtitle ? <Text className="text-ink-muted">{subtitle}</Text> : null}
-        </View>
+        <ScreenTitle title={title} subtitle={subtitle} />
         {children}
       </ScrollView>
+    </View>
+  );
+}
+
+export function ScreenTitle({ title, subtitle }: { title: string; subtitle?: string }) {
+  return (
+    <View className="pb-6 pt-4">
+      <Text variant="display" accessibilityRole="header">
+        {title}
+      </Text>
+      {subtitle ? <Text tone="muted">{subtitle}</Text> : null}
     </View>
   );
 }

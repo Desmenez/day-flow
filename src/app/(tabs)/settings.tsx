@@ -34,7 +34,9 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <View className="min-h-touch flex-row items-center justify-between gap-4 px-4 py-3">
       <Text>{label}</Text>
-      <Text className="flex-1 text-right text-ink-muted">{value}</Text>
+      <Text tone="muted" className="flex-1 text-right">
+        {value}
+      </Text>
     </View>
   );
 }

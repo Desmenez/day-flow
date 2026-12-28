@@ -2,7 +2,7 @@
 
 Personal life planner: schedule an activity, get reminded, open it, and work through its Markdown checklist. Built for personal use first, with room to become a commercial product.
 
-**Status:** M0 (foundation) is implemented. M1 (Activity Library) has not started. See `docs/ROADMAP.md`.
+**Status:** M0 (foundation) and M1 (Activity Library) are implemented. M2 (Activity Execution) has not started. See `docs/ROADMAP.md`.
 
 ## Working agreement
 
@@ -37,6 +37,7 @@ pnpm db:check
 - **Statements that return rows** (including `PRAGMA journal_mode`) must use `.all()`, never `.run()`. On the device, `.run()` leaves them open and the next commit fails.
 - **Migrations:** edit `src/db/schema`, run `pnpm db:generate --name=...`, commit the result. Never edit a migration that has shipped. Clear Metro's cache afterwards (`pnpm start -c`).
 - **Styling:** design tokens only, from `src/theme/palette.json`. No raw colours in components. Class names must be complete strings so Tailwind can find them.
+- **Text style:** set size, weight and colour with the `variant` and `tone` props of `Text`, never with classes. Competing classes are resolved by stylesheet order, not by the order written.
 - **Text:** every user-facing string goes in both `src/i18n/en.ts` and `th.ts`. Dates go through `src/utils/format-date.ts`.
 - **Touch targets** are at least 48dp (`min-h-touch`).
 - No `any`. Handle loading, empty and error states. Test domain logic and repositories (`src/test/test-database.ts` runs them on real SQLite).

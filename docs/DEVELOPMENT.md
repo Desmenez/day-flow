@@ -32,6 +32,10 @@ The Play Store version of Expo Go may be for a newer SDK, which can't open this 
 | `pnpm db:check`                            | Check migrations for conflicts               |
 | `pnpm dlx expo-doctor`                     | Check dependency versions and configuration  |
 
+## Expo Go's floating button
+
+The round gear is Expo Go's, not Dayflow's, and can cover the Save button. Drag it away, or turn it off in the menu it opens. If a text field isn't focused, typing "r" on a connected keyboard reloads the app.
+
 ## Changing the database
 
 1. Edit `src/db/schema`.

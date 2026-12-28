@@ -27,9 +27,20 @@ Dependencies point downwards: routes → features → repositories → SQLite. F
 - `expo-sqlite`'s `withExclusiveTransactionAsync` opens a new connection without our foreign key setting. Don't use it.
 - Repositories take a database as an argument, so tests can pass an in-memory one.
 
-## Planned: Markdown (M1–M2)
+- `useDatabaseQuery` reads synchronously and reads again after any change to the database. Screens never keep their own copy of saved data. The template editor is the exception: it holds a draft until the user saves.
 
-Three separate parts: a parser (`remark-parse` and `remark-gfm`, producing a syntax tree), a React Native renderer with read-only and interactive modes, and checklist storage. The renderer reports a tap; it doesn't know how progress is saved.
+## Markdown
+
+`src/features/markdown` has separate parts:
+
+- **Parser** (`parse-markdown.ts`): text to a syntax tree.
+- **Front matter** (`front-matter.ts`): reads title, category, duration and tags. Broken YAML is reported, never thrown.
+- **Renderer** (`markdown-view.tsx` and the files it uses): the tree to native views. Read-only for now.
+- **Writing** (`markdown-input.tsx`, `format-text.ts`): the text field and its toolbar.
+
+Safety: raw HTML is shown as text, only web, email and phone links open, and only HTTPS images load.
+
+**Planned for M2:** an interactive mode. The renderer will report a tap without knowing how progress is saved.
 
 ## Planned: notifications (M5)
 

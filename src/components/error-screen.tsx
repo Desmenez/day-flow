@@ -5,15 +5,20 @@ import { useI18n } from '@/i18n/use-i18n';
 import { Button } from './ui/button';
 import { Text } from './ui/text';
 
-export function StartupError({ onRetry }: { onRetry: () => void }) {
+type ErrorScreenProps = { kind: 'startup' | 'screen'; onRetry: () => void };
+
+export function ErrorScreen({ kind, onRetry }: ErrorScreenProps) {
   const { t } = useI18n();
+  const isStartup = kind === 'startup';
 
   return (
     <View className="flex-1 justify-center gap-2 bg-canvas px-gutter">
       <Text variant="title" accessibilityRole="header">
-        {t('startup.error.title')}
+        {t(isStartup ? 'startup.error.title' : 'error.screen.title')}
       </Text>
-      <Text className="mb-4 text-ink-muted">{t('startup.error.body')}</Text>
+      <Text tone="muted" className="mb-4">
+        {t(isStartup ? 'startup.error.body' : 'error.screen.body')}
+      </Text>
       <Button label={t('startup.error.retry')} onPress={onRetry} />
     </View>
   );

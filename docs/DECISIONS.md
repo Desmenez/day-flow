@@ -38,7 +38,26 @@ This is the Thai convention, and it's set explicitly so it doesn't depend on the
 
 M0 has no temporary UI state to share. Packages are added when first used.
 
+## 10. Own Markdown renderer on `mdast-util-from-markdown` (2026-12-28)
+
+This is the parser beneath `remark-parse`, without the plugin system we don't need. Our own renderer allows real checkboxes, image placeholders and native styling. The cost is that we maintain the renderer.
+
+## 11. Form fields win over front matter (2026-12-28)
+
+Pasting fills in empty fields from the front matter. After that the two can differ, and the app uses the fields. The Markdown is never rewritten to match. Export (M6) will need to update the front matter.
+
+## 12. Search with LIKE, not full-text search (2026-12-28)
+
+SQLite's default full-text tokenizer splits on spaces, which Thai doesn't use between words. LIKE finds any part of the text and is fast enough for a personal library.
+
+## 13. Markdown as the only text format (2026-12-28)
+
+Every major AI assistant writes it, it has checklists, and it's safe to display. HTML could be converted on import in M6.
+
+## 14. Samples are added on request (2026-12-28)
+
+A button on the empty Library adds them, so deleted samples never come back by themselves.
+
 ## Planned
 
-- **Markdown:** `remark-parse` and `remark-gfm` with our own renderer, for real checkboxes, relative images and full control of the source.
 - **Exact alarms:** Android 14+ denies them by default. Decide on the permission in M5, which will need a development build.

@@ -25,6 +25,7 @@ module.exports = {
     // Line heights leave room for Thai vowels and tone marks above and below the line.
     fontSize: {
       display: ['30px', { lineHeight: '44px' }],
+      heading: ['24px', { lineHeight: '36px' }],
       title: ['20px', { lineHeight: '32px' }],
       body: ['16px', { lineHeight: '26px' }],
       label: ['14px', { lineHeight: '22px' }],
@@ -33,6 +34,7 @@ module.exports = {
     extend: {
       spacing: { gutter: '20px', touch: '48px' },
       borderRadius: { card: '16px' },
+      fontFamily: { mono: ['monospace'] },
     },
   },
   plugins: [

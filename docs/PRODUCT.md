@@ -2,7 +2,7 @@
 
 Dayflow helps people plan their day and gives them what they need to do each activity, at the moment they need it. It is neither a note-taking app nor a plain to-do list.
 
-**The core loop:** bring in a Markdown document (such as a recipe from ChatGPT) → schedule it → get a reminder → open the activity → tick off its steps.
+**The core loop:** bring in a Markdown document (such as a recipe from ChatGPT, Claude or Gemini) → schedule it → get a reminder → open the activity → tick off its steps.
 
 ## Concepts
 

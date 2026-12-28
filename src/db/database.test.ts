@@ -1,8 +1,10 @@
 import { sql } from 'drizzle-orm';
+import { migrate } from 'drizzle-orm/expo-sqlite/migrator';
 
 import { createTestDatabase } from '@/test/test-database';
 
 import { migrateDatabase } from './migrate';
+import migrations from './migrations/migrations';
 import { createSettingsRepository } from './repositories/settings-repository';
 import { appSettings } from './schema';
 import { runInTransaction } from './transaction';
@@ -29,6 +31,19 @@ describe('migrateDatabase', () => {
     expect(before).toBeGreaterThan(0);
     expect(appliedMigrations()).toBe(before);
     expect(db.select().from(appSettings).all()).toHaveLength(1);
+  });
+
+  it('upgrades a database from the first release without losing settings', async () => {
+    const old = createTestDatabase();
+    const { journal } = migrations;
+    const firstRelease = { ...journal, entries: journal.entries.slice(0, 1) };
+    await migrate(old, { ...migrations, journal: firstRelease });
+    createSettingsRepository(old).setThemePreference('dark');
+
+    await migrateDatabase(old);
+
+    expect(createSettingsRepository(old).getThemePreference()).toBe('dark');
+    expect(old.all(sql`SELECT * FROM categories`)).toHaveLength(10);
   });
 
   it('leaves foreign keys enforced', () => {

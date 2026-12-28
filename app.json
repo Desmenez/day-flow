@@ -26,10 +26,15 @@
           "backgroundColor": "#F6F8F7",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76,
-          "dark": { "backgroundColor": "#101413" }
+          "dark": {
+            "backgroundColor": "#101413"
+          }
         }
-      ]
+      ],
+      "expo-image"
     ],
-    "experiments": { "typedRoutes": true }
+    "experiments": {
+      "typedRoutes": true
+    }
   }
 }

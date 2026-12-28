@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { useThemeColors } from '@/hooks/use-theme-colors';
@@ -10,9 +10,11 @@ type EmptyStateProps = {
   icon: ComponentProps<typeof Ionicons>['name'];
   title: string;
   body: string;
+  /** Buttons that help the user move on. */
+  children?: ReactNode;
 };
 
-export function EmptyState({ icon, title, body }: EmptyStateProps) {
+export function EmptyState({ icon, title, body, children }: EmptyStateProps) {
   const themeColors = useThemeColors();
 
   return (
@@ -21,7 +23,10 @@ export function EmptyState({ icon, title, body }: EmptyStateProps) {
       <Text variant="title" className="mt-3 text-center">
         {title}
       </Text>
-      <Text className="text-center text-ink-muted">{body}</Text>
+      <Text tone="muted" className="text-center">
+        {body}
+      </Text>
+      {children ? <View className="mt-6 gap-3">{children}</View> : null}
     </View>
   );
 }

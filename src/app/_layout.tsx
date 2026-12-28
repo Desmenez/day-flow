@@ -1,17 +1,27 @@
 import '../global.css';
 
-import { Stack } from 'expo-router';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
+import { useColorScheme } from 'nativewind';
 import { useEffect } from 'react';
 
-import { StartupError } from '@/components/startup-error';
+import { ErrorScreen } from '@/components/error-screen';
 import { DatabaseProvider } from '@/db/database-provider';
 import { ThemePreferenceProvider } from '@/features/settings/theme-preference';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 
 void SplashScreen.preventAutoHideAsync();
+
+/** Shown when a screen fails to draw, for example because a database read failed. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    console.error('A screen failed', error);
+    SplashScreen.hide();
+  }, [error]);
+  return <ErrorScreen kind="screen" onRetry={() => void retry()} />;
+}
 
 export default function RootLayout() {
   return (
@@ -21,7 +31,7 @@ export default function RootLayout() {
       renderError={(retry) => (
         <>
           <HideSplashScreen />
-          <StartupError onRetry={retry} />
+          <ErrorScreen kind="startup" onRetry={retry} />
         </>
       )}
     >
@@ -34,7 +44,8 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { canvas } = useThemeColors();
+  const { canvas, ink } = useThemeColors();
+  const { colorScheme } = useColorScheme();
 
   useEffect(() => {
     // The window behind React Native, visible during transitions and rotation.
@@ -43,9 +54,18 @@ function RootNavigator() {
 
   return (
     <>
-      <StatusBar style="auto" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: canvas } }}>
-        <Stack.Screen name="(tabs)" />
+      {/* Set from our own theme: "auto" can miss a change made while the app starts. */}
+      <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          title: '',
+          headerStyle: { backgroundColor: canvas },
+          headerTintColor: ink,
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: canvas },
+        }}
+      >
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       </Stack>
     </>
   );

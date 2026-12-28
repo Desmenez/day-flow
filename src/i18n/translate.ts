@@ -10,6 +10,13 @@ export function resolveLanguage(preferred: readonly (string | null)[]): Language
   return preferred.find((code): code is Language => code === 'en' || code === 'th') ?? 'en';
 }
 
-export function translate(language: Language, key: TranslationKey): string {
-  return dictionaries[language][key];
+/** Replaces placeholders such as `{title}` with the given values. */
+export function translate(
+  language: Language,
+  key: TranslationKey,
+  values: Record<string, string | number> = {},
+): string {
+  return dictionaries[language][key].replace(/\{(\w+)\}/g, (placeholder, name: string) =>
+    String(values[name] ?? placeholder),
+  );
 }

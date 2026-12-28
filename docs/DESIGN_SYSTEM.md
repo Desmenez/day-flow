@@ -19,7 +19,7 @@ A test checks that every text colour meets WCAG AA contrast (4.5:1) on both back
 
 ## Type
 
-System font, so Thai uses the device's own Thai typeface. Use the `Text` component's variants: `display` 30/44, `title` 20/32, `body` 16/26, `label` 14/22, `caption` 12/20. Line heights are generous so Thai vowels and tone marks aren't clipped.
+System font, so Thai uses the device's own Thai typeface. Use the `Text` component. `variant` sets size and weight: `display` 30/44, `heading` 24/36, `title` 20/32, `body` and `strong` 16/26, `label`, `detail` and `code` 14/22, `caption` 12/20. `tone` sets the colour. Don't set these with classes, because competing classes are resolved by stylesheet order. Line heights are generous so Thai vowels and tone marks aren't clipped.
 
 ## Layout
 
@@ -29,4 +29,4 @@ System font, so Thai uses the device's own Thai typeface. Use the `Text` compone
 
 ## Components
 
-`Screen`, `Text`, `Button` and `EmptyState`, in `src/components/ui`.
+`Screen`, `Text`, `Button`, `Chip`, `TextField`, `SegmentedControl` and `EmptyState`, in `src/components/ui`.
