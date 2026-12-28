@@ -1,18 +1,18 @@
 # Roadmap
 
-| Milestone | Scope                                                                         | Status                   |
-| --------- | ----------------------------------------------------------------------------- | ------------------------ |
-| M0        | Project foundation                                                            | Done                     |
-| M1        | Activity Library: template CRUD, editor, Markdown preview, samples, AI prompt | Done                     |
-| M2        | Activity execution: checklists, occurrences, completion and skip              | Done                     |
-| M3        | Today and scheduling                                                          | Done                     |
-| After M3  | Simple one-time reminders, the last part of the MVP                           | Done, data not moved yet |
-| M4        | Calendar: day, week, month, conflicts, rescheduling                           |                          |
-| M5        | Repeating reminders and recurrence                                            |                          |
-| M6        | Markdown import and export, ZIP, Share Sheet                                  |                          |
-| M7        | Routines and history                                                          |                          |
-| M8        | Backup and optional sync                                                      |                          |
-| M9        | AI features                                                                   |                          |
+| Milestone | Scope                                                                         | Status |
+| --------- | ----------------------------------------------------------------------------- | ------ |
+| M0        | Project foundation                                                            | Done   |
+| M1        | Activity Library: template CRUD, editor, Markdown preview, samples, AI prompt | Done   |
+| M2        | Activity execution: checklists, occurrences, completion and skip              | Done   |
+| M3        | Today and scheduling                                                          | Done   |
+| After M3  | Simple one-time reminders, the last part of the MVP                           | Done   |
+| M4        | Calendar: day, week, month, conflicts, rescheduling                           |        |
+| M5        | Repeating reminders and recurrence                                            |        |
+| M6        | Markdown import and export, ZIP, Share Sheet                                  |        |
+| M7        | Routines and history                                                          |        |
+| M8        | Backup and optional sync                                                      |        |
+| M9        | AI features                                                                   |        |
 
 ## One-time reminders report (2026-12-28)
 
@@ -40,7 +40,7 @@ New code is in `src/features/reminders`, `src/features/settings/data-copy.ts`, `
 | Notifications refused: the activity is saved and shows the notice                | Passed on the phone                                     |
 | A reminder survives an app update, and keeps its moment in another time zone     | Passed on the phone                                     |
 | An M3 database upgrades with nothing lost                                        | Passed in tests                                         |
-| Copy saved in Expo Go, then opened and checked there                             | Passed on the phone; replacing the data wasn't tried    |
+| Data moved from Expo Go to the installed app with the copy buttons               | Passed on the phone; every table is identical           |
 | Phone locked, left idle, restarted or turned off; app force stopped              | Not tested                                              |
 | A shown notification disappears when its activity is started, skipped or deleted | Not tested on the phone                                 |
 | New screens in Thai, in the light theme and with text at 150%                    | Not tested on the phone                                 |
@@ -59,7 +59,7 @@ New code is in `src/features/reminders`, `src/features/settings/data-copy.ts`, `
 
 ### Next
 
-Move the data from Expo Go after the owner agrees to replace the installed app's data. Then M4, after approval.
+M4, Calendar, after approval. The data in Expo Go stays until the owner decides to remove it.
 
 ## M3 report (2026-12-28)
 
