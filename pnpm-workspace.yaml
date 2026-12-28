@@ -1,0 +1,13 @@
+# Expo/React Native tooling and NativeWind resolve some packages by path, so use
+# a flat node_modules. It also keeps paths short on Windows.
+nodeLinker: hoisted
+
+# pnpm blocks dependency install scripts unless they are listed here.
+allowBuilds:
+  esbuild: true # used by drizzle-kit
+
+# Peers that pnpm installs automatically. Keep them in step with the React and
+# React Native versions in package.json when upgrading Expo.
+overrides:
+  react-dom: 19.2.3
+  '@react-native/metro-config': 0.86.3

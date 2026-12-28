@@ -1,0 +1,32 @@
+# Design system
+
+Calm and minimal: neutral surfaces, one accent, and colour reserved for categories and actions.
+
+## Colour
+
+Defined once in `src/theme/palette.json` for light and dark. Tailwind turns each token into a class (`bg-canvas`, `text-ink-muted`). `useThemeColors()` gives raw values for props that can't take a class. Tailwind's default palette is removed, so only tokens work.
+
+| Token                 | Use                                             |
+| --------------------- | ----------------------------------------------- |
+| `canvas`, `surface`   | Screen background; grouped content on top of it |
+| `ink`, `ink-muted`    | Primary and secondary text                      |
+| `line`                | Borders and dividers                            |
+| `accent`, `on-accent` | Primary actions and selection; text on accent   |
+| `danger`              | Errors and destructive actions                  |
+| `category-*`          | One for each of the ten default categories      |
+
+A test checks that every text colour meets WCAG AA contrast (4.5:1) on both backgrounds in both themes.
+
+## Type
+
+System font, so Thai uses the device's own Thai typeface. Use the `Text` component's variants: `display` 30/44, `title` 20/32, `body` 16/26, `label` 14/22, `caption` 12/20. Line heights are generous so Thai vowels and tone marks aren't clipped.
+
+## Layout
+
+- Screen margin: `px-gutter` (20)
+- Minimum touch target: `min-h-touch` (48)
+- Grouped content: `rounded-card` (16) with a `border-line` border, no shadows
+
+## Components
+
+`Screen`, `Text`, `Button` and `EmptyState`, in `src/components/ui`.

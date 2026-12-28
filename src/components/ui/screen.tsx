@@ -1,0 +1,26 @@
+import type { ReactNode } from 'react';
+import { ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Text } from './text';
+
+type ScreenProps = { title: string; subtitle?: string; children: ReactNode };
+
+/** Standard layout for a tab: large title, optional line below it, scrolling content. */
+export function Screen({ title, subtitle, children }: ScreenProps) {
+  const insets = useSafeAreaInsets();
+
+  return (
+    <View className="flex-1 bg-canvas" style={{ paddingTop: insets.top }}>
+      <ScrollView contentContainerClassName="grow px-gutter pb-8">
+        <View className="pb-6 pt-4">
+          <Text variant="display" accessibilityRole="header">
+            {title}
+          </Text>
+          {subtitle ? <Text className="text-ink-muted">{subtitle}</Text> : null}
+        </View>
+        {children}
+      </ScrollView>
+    </View>
+  );
+}

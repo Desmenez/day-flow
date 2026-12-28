@@ -1,0 +1,46 @@
+# Dayflow
+
+Personal life planner: schedule an activity, get reminded, open it, and work through its Markdown checklist. Built for personal use first, with room to become a commercial product.
+
+**Status:** M0 (foundation) is implemented. M1 (Activity Library) has not started. See `docs/ROADMAP.md`.
+
+## Working agreement
+
+- One milestone at a time. Don't start the next one, or build parts of it early, without the owner's approval.
+- Don't silently change requirements. Explain the trade-offs before a significant change and record the outcome in `docs/DECISIONS.md`.
+- At the end of a milestone, add its report to `docs/ROADMAP.md` and update this file.
+- Never move or delete a user's activities without their approval, in code or in product behaviour.
+
+## Product principles
+
+Local-first, offline-first, Markdown-first, Android-first. Fast, minimal, no account, no backend. Users own their data.
+
+## Stack
+
+Expo SDK 57, React Native 0.86, strict TypeScript, Expo Router, NativeWind 4 (Tailwind 3), Expo SQLite, Drizzle 0.45, pnpm. Install Expo packages with `pnpm expo install` so versions match the SDK.
+
+## Checks
+
+```
+pnpm typecheck
+pnpm lint
+pnpm format:check
+pnpm test
+pnpm db:check
+```
+
+## Conventions
+
+- **Layers:** `src/app` (thin routes) → `src/features/*` → `src/db/repositories` → SQLite. Domain logic is plain TypeScript with no React or database imports.
+- **SQLite is the only source of truth.** Zustand, when it's added, holds temporary UI state only.
+- **Transactions:** use `runInTransaction` with synchronous queries only. Drizzle's Expo driver commits before an async callback finishes.
+- **Statements that return rows** (including `PRAGMA journal_mode`) must use `.all()`, never `.run()`. On the device, `.run()` leaves them open and the next commit fails.
+- **Migrations:** edit `src/db/schema`, run `pnpm db:generate --name=...`, commit the result. Never edit a migration that has shipped. Clear Metro's cache afterwards (`pnpm start -c`).
+- **Styling:** design tokens only, from `src/theme/palette.json`. No raw colours in components. Class names must be complete strings so Tailwind can find them.
+- **Text:** every user-facing string goes in both `src/i18n/en.ts` and `th.ts`. Dates go through `src/utils/format-date.ts`.
+- **Touch targets** are at least 48dp (`min-h-touch`).
+- No `any`. Handle loading, empty and error states. Test domain logic and repositories (`src/test/test-database.ts` runs them on real SQLite).
+
+## Docs
+
+`PRODUCT`, `ARCHITECTURE`, `DATA_MODEL`, `DESIGN_SYSTEM`, `DEVELOPMENT`, `DECISIONS` and `ROADMAP`, all in `docs/`. Keep them in step with the code.

@@ -1,0 +1,42 @@
+{
+  "light": {
+    "canvas": "#F6F8F7",
+    "surface": "#FFFFFF",
+    "ink": "#151B19",
+    "ink-muted": "#59655F",
+    "line": "#DFE5E2",
+    "accent": "#17695A",
+    "on-accent": "#FFFFFF",
+    "danger": "#B3323F",
+    "category-cooking": "#B04E14",
+    "category-meals": "#8A5F00",
+    "category-exercise": "#B93548",
+    "category-work": "#2D62B8",
+    "category-study": "#6A4FC0",
+    "category-reading": "#85573A",
+    "category-health": "#0E717A",
+    "category-personal": "#A83D73",
+    "category-household": "#55701B",
+    "category-other": "#59655F"
+  },
+  "dark": {
+    "canvas": "#101413",
+    "surface": "#191F1D",
+    "ink": "#EDF2F0",
+    "ink-muted": "#9BA8A2",
+    "line": "#2B3330",
+    "accent": "#63C5AE",
+    "on-accent": "#0B231D",
+    "danger": "#F0828C",
+    "category-cooking": "#F0985F",
+    "category-meals": "#E0B34D",
+    "category-exercise": "#F0828C",
+    "category-work": "#7FAAF0",
+    "category-study": "#A997F2",
+    "category-reading": "#CFA283",
+    "category-health": "#5CC4CD",
+    "category-personal": "#EA8CBE",
+    "category-household": "#A5C061",
+    "category-other": "#9BA8A2"
+  }
+}
