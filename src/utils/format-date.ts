@@ -20,3 +20,15 @@ export function formatDayHeading(instant: Date, { language, timeZone }: FormatOp
     timeZone,
   }).format(instant);
 }
+
+/** For example "28 Dec, 14:32" or "28 ธ.ค. 14:32". */
+export function formatMoment(instant: Date, { language, timeZone }: FormatOptions): string {
+  return new Intl.DateTimeFormat(LOCALE_TAG[language], {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone,
+  }).format(instant);
+}

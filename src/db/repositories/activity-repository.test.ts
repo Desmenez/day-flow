@@ -1,0 +1,207 @@
+import { sql } from 'drizzle-orm';
+
+import { createTestDatabase } from '@/test/test-database';
+
+import { migrateDatabase } from '../migrate';
+import { activities, checklistItems } from '../schema';
+import type { Database } from '../types';
+import { createActivityRepository, type ActivityRepository } from './activity-repository';
+import {
+  createTemplateRepository,
+  type Template,
+  type TemplateInput,
+  type TemplateRepository,
+} from './template-repository';
+
+let db: Database;
+let templates: TemplateRepository;
+let repository: ActivityRepository;
+
+beforeEach(async () => {
+  db = createTestDatabase();
+  await migrateDatabase(db);
+  let id = 0;
+  let time = 0;
+  const dependencies = { createId: () => `id-${++id}`, now: () => new Date(++time) };
+  templates = createTemplateRepository(db, dependencies);
+  repository = createActivityRepository(db, dependencies);
+});
+
+const input: TemplateInput = {
+  title: 'Curry',
+  description: 'Spicy',
+  categoryId: 'cooking',
+  durationMinutes: 30,
+  tags: [],
+  markdown: '---\r\ntitle: แกง\r\n---\r\n- [ ] a\n- [x] b\n',
+};
+
+function addTemplate(): Template {
+  const template = templates.get(templates.create([input])[0] ?? '');
+  if (!template) throw new Error('Nothing was created');
+  return template;
+}
+
+const start = (template = addTemplate(), checked = [false, false]) =>
+  repository.start(template, checked);
+const ticks = (id: string) => repository.listItems(id).map((item) => item.checkedAt !== null);
+const toggle = (id: string, position: number, completeWhenAllChecked = false) =>
+  repository.toggleItem(id, position, { completeWhenAllChecked });
+
+describe('start', () => {
+  it('copies the template, with ticks as written', () => {
+    const template = addTemplate();
+    const id = start(template, [false, true]);
+    expect(repository.get(id)).toMatchObject({
+      templateId: template.id,
+      templateRevision: 1,
+      latestRevision: 1,
+      title: 'Curry',
+      description: 'Spicy',
+      categoryId: 'cooking',
+      durationMinutes: 30,
+      markdown: input.markdown,
+      status: 'in_progress',
+      finishedAt: null,
+    });
+    expect(ticks(id)).toEqual([false, true]);
+  });
+
+  it('saves nothing if a checkbox cannot be saved', () => {
+    const template = addTemplate();
+    const broken = createActivityRepository(db, { createId: () => 'same' });
+    expect(() => broken.start(template, [false, false])).toThrow();
+    expect(db.select().from(activities).all()).toHaveLength(0);
+    expect(db.select().from(checklistItems).all()).toHaveLength(0);
+  });
+
+  it('keeps separate ticks for two activities from one template', () => {
+    const template = addTemplate();
+    const [first, second] = [start(template), start(template)];
+    toggle(first, 0);
+    expect(ticks(first)).toEqual([true, false]);
+    expect(ticks(second)).toEqual([false, false]);
+  });
+});
+
+it('leaves activities alone when their template is edited or deleted', () => {
+  const template = addTemplate();
+  const id = start(template);
+  toggle(id, 1);
+
+  templates.update(template.id, { ...input, title: 'New', markdown: 'new' });
+  expect(repository.get(id)).toMatchObject({
+    title: 'Curry',
+    markdown: input.markdown,
+    templateRevision: 1,
+    latestRevision: 2,
+  });
+
+  templates.delete(template.id);
+  expect(repository.get(id)).toMatchObject({
+    templateId: null,
+    latestRevision: null,
+    title: 'Curry',
+  });
+  expect(ticks(id)).toEqual([false, true]);
+});
+
+describe('finishing', () => {
+  it.each(['complete', 'skip'] as const)('can %s and reopen without losing ticks', (action) => {
+    const id = start();
+    toggle(id, 0);
+    repository[action](id);
+    const finished = repository.get(id);
+    expect(finished?.status).toBe(action === 'skip' ? 'skipped' : 'completed');
+    expect(finished?.finishedAt).toBeInstanceOf(Date);
+
+    repository.reopen(id);
+    expect(repository.get(id)).toMatchObject({ status: 'in_progress', finishedAt: null });
+    expect(ticks(id)).toEqual([true, false]);
+  });
+
+  it('locks the checkboxes and keeps the first result', () => {
+    const id = start();
+    repository.skip(id);
+    const { finishedAt } = repository.get(id) ?? {};
+    toggle(id, 0);
+    repository.complete(id);
+    expect(ticks(id)).toEqual([false, false]);
+    expect(repository.get(id)).toMatchObject({ status: 'skipped', finishedAt });
+  });
+
+  it('does not complete when everything is ticked, unless asked to', () => {
+    const id = start();
+    toggle(id, 0);
+    toggle(id, 1);
+    expect(repository.get(id)?.status).toBe('in_progress');
+
+    toggle(id, 1, true);
+    expect(repository.get(id)?.status).toBe('in_progress');
+    toggle(id, 1, true);
+    expect(repository.get(id)?.status).toBe('completed');
+  });
+});
+
+it('finds activities in progress and the latest for a template', () => {
+  const template = addTemplate();
+  const [first, second, third] = [start(template), start(template), start()];
+  toggle(second, 0);
+
+  const inProgress = () => repository.listInProgress().map((activity) => activity.id);
+  expect(inProgress()).toEqual([third, second, first]);
+  expect(repository.findLatest(template.id)).toMatchObject({
+    current: { id: second, totalItems: 2, checkedItems: 1 },
+    finished: undefined,
+  });
+
+  repository.complete(second);
+  repository.skip(first);
+  expect(inProgress()).toEqual([third]);
+  expect(repository.findLatest(template.id)).toMatchObject({
+    current: undefined,
+    finished: { id: first, status: 'skipped' },
+  });
+});
+
+it('counts nothing for an activity without checkboxes', () => {
+  start(addTemplate(), []);
+  expect(repository.listInProgress()).toMatchObject([{ totalItems: 0, checkedItems: 0 }]);
+});
+
+describe('updateFromTemplate', () => {
+  it('replaces the content and moves the items that were kept', () => {
+    const template = addTemplate();
+    const id = start(template);
+    toggle(id, 0);
+    const [a, b] = repository.listItems(id);
+    templates.update(template.id, { ...input, title: 'New' });
+    const latest = templates.get(template.id);
+    if (!latest || !a || !b) throw new Error('Missing test data');
+
+    repository.updateFromTemplate(id, latest, [
+      { id: b.id, checkedAt: b.checkedAt },
+      { checkedAt: null },
+      { id: a.id, checkedAt: a.checkedAt },
+    ]);
+
+    expect(repository.get(id)).toMatchObject({ title: 'New', templateRevision: 2 });
+    expect(ticks(id)).toEqual([false, false, true]);
+    expect(repository.listItems(id)[2]).toEqual({ ...a, position: 2 });
+  });
+
+  it('refuses to change a finished activity', () => {
+    const template = addTemplate();
+    const id = start(template);
+    repository.complete(id);
+    expect(() => repository.updateFromTemplate(id, template, [])).toThrow('finished');
+    expect(ticks(id)).toHaveLength(2);
+  });
+});
+
+it('deletes an activity with its checklist, but not its template', () => {
+  const template = addTemplate();
+  repository.delete(start(template));
+  expect(db.get(sql`SELECT count(*) AS total FROM checklist_items`)).toEqual({ total: 0 });
+  expect(templates.get(template.id)).toBeDefined();
+});

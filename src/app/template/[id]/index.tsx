@@ -6,16 +6,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState } from '@/components/ui/empty-state';
 import { Text } from '@/components/ui/text';
-import type { Template } from '@/db/repositories/template-repository';
 import { useDatabaseQuery } from '@/db/use-database-query';
+import { TemplateActivityPanel } from '@/features/activities/template-activity-panel';
 import { MarkdownView } from '@/features/markdown/markdown-view';
-import { CategoryIcon } from '@/features/templates/category-icon';
+import { ContentHeader } from '@/features/templates/content-header';
 import { templateRepository } from '@/features/templates/template-store';
-import { useCategories } from '@/features/templates/use-categories';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useI18n } from '@/i18n/use-i18n';
 import { attempt } from '@/utils/attempt';
-import { formatDuration } from '@/utils/format-duration';
 
 export default function TemplateScreen() {
   const { t } = useI18n();
@@ -67,7 +65,8 @@ export default function TemplateScreen() {
   return (
     <View className="flex-1 bg-canvas">
       <ScrollView contentContainerClassName="px-gutter pb-8">
-        <TemplateHeader template={template} />
+        <ContentHeader content={template} tags={template.tags} />
+        <TemplateActivityPanel template={template} />
         {template.markdown.trim() ? (
           <MarkdownView source={template.markdown} title={template.title} />
         ) : (
@@ -89,36 +88,6 @@ export default function TemplateScreen() {
         <Action icon="copy-outline" label={t('template.duplicate')} onPress={duplicate} />
         <Action icon="trash-outline" label={t('template.delete')} onPress={confirmDelete} />
       </ActionBar>
-    </View>
-  );
-}
-
-function TemplateHeader({ template }: { template: Template }) {
-  const { t } = useI18n();
-  const category = useCategories().byId.get(template.categoryId);
-  const { title, description, durationMinutes, tags } = template;
-  const details = [
-    category?.label,
-    durationMinutes === null ? undefined : formatDuration(durationMinutes, t),
-  ].filter(Boolean);
-
-  return (
-    <View className="gap-1 pb-6">
-      <Text variant="display" accessibilityRole="header">
-        {title}
-      </Text>
-      <View className="flex-row items-center gap-2">
-        <CategoryIcon
-          icon={template.icon ?? category?.icon}
-          color={template.color ?? category?.color}
-          size={18}
-        />
-        <Text variant="label">{details.join(' · ')}</Text>
-      </View>
-      {tags.length > 0 ? (
-        <Text variant="detail">{tags.map((tag) => `#${tag}`).join('  ')}</Text>
-      ) : null}
-      {description ? <Text className="mt-2">{description}</Text> : null}
     </View>
   );
 }

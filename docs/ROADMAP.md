@@ -3,17 +3,69 @@
 | Milestone | Scope                                                                         | Status                                   |
 | --------- | ----------------------------------------------------------------------------- | ---------------------------------------- |
 | M0        | Project foundation                                                            | Done                                     |
-| M1        | Activity Library: template CRUD, editor, Markdown preview, samples, AI prompt | Implemented, awaiting the owner's review |
-| M2        | Activity execution: checklists, occurrences, completion and skip              | Next                                     |
-| M3        | Today and scheduling                                                          |                                          |
+| M1        | Activity Library: template CRUD, editor, Markdown preview, samples, AI prompt | Done                                     |
+| M2        | Activity execution: checklists, occurrences, completion and skip              | Implemented, awaiting the owner's review |
+| M3        | Today and scheduling                                                          | Next                                     |
+| After M3  | Simple one-time reminders, the last part of the MVP                           |                                          |
 | M4        | Calendar: day, week, month, conflicts, rescheduling                           |                                          |
-| M5        | Reminders and recurrence                                                      |                                          |
+| M5        | Repeating reminders and recurrence                                            |                                          |
 | M6        | Markdown import and export, ZIP, Share Sheet                                  |                                          |
 | M7        | Routines and history                                                          |                                          |
 | M8        | Backup and optional sync                                                      |                                          |
 | M9        | AI features                                                                   |                                          |
 
-Open question: bring simple one-time reminders forward into the MVP. See [PRODUCT.md](PRODUCT.md).
+## M2 report (2026-12-28)
+
+### Implemented
+
+- Start an activity from a template. It gets its own copy of the content and its own ticks
+- Tappable checkboxes, with progress
+- Complete, Skip and Reopen. Finished activities are locked
+- "In progress" at the top of Library; Continue, Start again and the latest finished activity on the template
+- "Update from template", with a warning if ticks would be lost
+- Delete an activity, after confirming
+- "Complete automatically" in Settings, off by default
+
+New code is in `src/features/activities`, `src/app/activity`, `src/db/schema/activities.ts`, `src/db/repositories/activity-repository.ts`, and `list-tasks.ts`, `task-item.tsx` and `task-state.ts` in `src/features/markdown`. Decisions 15–20 are in [DECISIONS.md](DECISIONS.md).
+
+### How to test
+
+1. Open a template and tap Start. Tick some steps.
+2. Close the app fully, reopen it, and continue from Library.
+3. Tap Complete, then Reopen. Try Skip too.
+4. Edit the template, then open the activity and tap "Update from template".
+5. In Settings, turn on "Complete automatically" and tick every step.
+
+### Acceptance criteria
+
+| Criterion                                                            | Result                                                     |
+| -------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Ticks survive closing the app                                        | Passed on the phone                                        |
+| Two activities from one template have separate ticks                 | Passed on the phone                                        |
+| Complete, Skip and Reopen keep the ticks                             | Passed on the phone                                        |
+| Editing or deleting a template doesn't change its activities         | Passed on the phone                                        |
+| Update from template keeps ticks by the agreed rules and warns first | Passed on the phone and in tests                           |
+| Ticking feels instant with a 10 KB document                          | Passed: about 45 ms in production mode with 176 checkboxes |
+| An M1 database upgrades with nothing lost                            | Passed in tests; the phone's M1 templates were kept        |
+| Thai and English, light and dark                                     | Passed on the phone, including text at 150%                |
+
+### Problems found on the phone and fixed
+
+- A tick redrew every checkbox, taking about 490 ms in development mode with 176 of them. Now only the changed one is redrawn (about 155 ms in development mode).
+- Starting an activity read the same text three times. The last document is now remembered.
+- Completing pushed the text down. The result is now shown in the bottom bar.
+
+### Known limitations
+
+- Finished activities can only be reached from their template, and only the latest one. If the template is deleted, they stay saved but can't be opened until M7 adds history.
+- Rewording a step loses its tick when updating from the template.
+- The content of a single activity can't be edited.
+- TalkBack wasn't tested. A link inside a step may not be reachable with it.
+- Measured in Expo Go, not in a release build.
+
+### Next
+
+M3, Today and scheduling, after approval.
 
 ## M1 report (2026-12-28)
 

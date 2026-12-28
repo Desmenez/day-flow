@@ -6,18 +6,20 @@ Dayflow helps people plan their day and gives them what they need to do each act
 
 ## Concepts
 
-| Concept            | Meaning                                                                                              |
-| ------------------ | ---------------------------------------------------------------------------------------------------- |
-| Activity template  | A reusable Markdown document in the Library: a recipe, workout or routine                            |
-| Scheduled activity | One occurrence at a particular time, with its own copy of the content and its own checklist progress |
-| Fixed activity     | Has a set time, such as a meeting                                                                    |
-| Flexible activity  | Can move when the day changes, such as cooking or exercise                                           |
+| Concept           | Meaning                                                                                                                               |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Activity template | A reusable Markdown document in the Library: a recipe, workout or routine                                                             |
+| Activity          | One time the user does something, with its own copy of the content and its own checklist progress. From M3 it can have a planned time |
+| Fixed activity    | Has a set time, such as a meeting                                                                                                     |
+| Flexible activity | Can move when the day changes, such as cooking or exercise                                                                            |
 
 ## Rules
 
-- Editing a template never changes past activities.
+- Editing or deleting a template never changes activities made from it. One in progress offers "Update from template"; a finished one never changes.
+- Ticks follow a step only when the match is certain. The app says how many would be lost before updating.
+- Completing and skipping can be undone with Reopen, which keeps the ticks.
 - Each occurrence has independent checklist progress.
-- Finishing a checklist doesn't complete the activity unless the user turns that on.
+- Finishing a checklist doesn't complete the activity unless the user turns that on in Settings.
 - The app never moves or deletes activities without approval.
 - The original Markdown is preserved exactly.
 
@@ -27,9 +29,6 @@ Today, Calendar, Library and Settings tabs, plus the activity execution screen.
 
 ## Scope
 
-The MVP is M0–M3. Two product questions are open:
-
-1. **One-time reminders in the MVP.** Proposed, because the core loop needs them. They are currently in M5.
-2. **Template edits and future activities.** Proposed: leave scheduled activities unchanged and offer "Update from template".
+The MVP is M0–M3 plus simple one-time reminders, built right after M3 because they need a scheduled time. Repeating reminders are in M5.
 
 Smart scheduling, sync, accounts and AI features come after the MVP.

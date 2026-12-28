@@ -58,6 +58,30 @@ Every major AI assistant writes it, it has checklists, and it's safe to display.
 
 A button on the empty Library adds them, so deleted samples never come back by themselves.
 
+## 15. Activities keep their copy when the template changes (2026-12-28)
+
+Agreed with the owner. Nothing changes without the user asking: an activity in progress offers "Update from template", and a finished one never changes. The cost is one more tap to get the new version.
+
+## 16. Table named `activities`, not `scheduled_activities` (2026-12-28)
+
+Activities can be started without a schedule. M3 adds the planned time to the same table.
+
+## 17. Ticks are saved by position (2026-12-28)
+
+Within one activity the text doesn't change, so position identifies a checkbox exactly, even with duplicated or nested steps. The risk is a parser upgrade that changes the order, which a test guards against.
+
+## 18. Uncertain matches lose their tick (2026-12-28)
+
+When an activity is updated, a reworded step starts unticked. Showing a step as done when it may not be is worse than ticking it again.
+
+## 19. Reopen instead of confirmation dialogs (2026-12-28)
+
+Complete and Skip act at once because Reopen undoes them. Updating and deleting can't be undone, so they ask first.
+
+## 20. One-time reminders right after M3 (2026-12-28)
+
+Agreed with the owner. The core loop needs reminders, and reminders need a scheduled time. Exact alarms need a development build instead of Expo Go.
+
 ## Planned
 
-- **Exact alarms:** Android 14+ denies them by default. Decide on the permission in M5, which will need a development build.
+- **Exact alarms:** Android 14+ denies them by default. Decide on the permission with one-time reminders, after M3.

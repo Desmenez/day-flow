@@ -35,13 +35,16 @@ Dependencies point downwards: routes → features → repositories → SQLite. F
 
 - **Parser** (`parse-markdown.ts`): text to a syntax tree.
 - **Front matter** (`front-matter.ts`): reads title, category, duration and tags. Broken YAML is reported, never thrown.
-- **Renderer** (`markdown-view.tsx` and the files it uses): the tree to native views. Read-only for now.
+- **Renderer** (`markdown-view.tsx` and the files it uses): the tree to native views.
+- **Checkboxes** (`list-tasks.ts`, `task-item.tsx`, `task-state.ts`): their order, and their state while an activity is open.
 - **Writing** (`markdown-input.tsx`, `format-text.ts`): the text field and its toolbar.
 
 Safety: raw HTML is shown as text, only web, email and phone links open, and only HTTPS images load.
 
-**Planned for M2:** an interactive mode. The renderer will report a tap without knowing how progress is saved.
+`TaskStateContext` makes checkboxes interactive. It gives the renderer the ticks and a function to call with the position of a tapped checkbox, so the renderer doesn't know how they are saved. Without it, checkboxes are read-only.
 
-## Planned: notifications (M5)
+A tick must not read the text again or redraw other checkboxes. That is why `MarkdownView` and `TaskRow` use `memo`, and why `onToggle` has to stay the same function between ticks. `parseMarkdown` remembers the last document, so its tree must not be changed.
+
+## Planned: notifications (after M3)
 
 The database decides which reminders should exist. A reconcile step compares that with what the operating system has scheduled and fixes the difference.

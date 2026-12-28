@@ -1,13 +1,9 @@
 import { colorScheme } from 'nativewind';
 import { createContext, use, useCallback, useState, type ReactNode } from 'react';
 
-import { db } from '@/db/client';
-import {
-  createSettingsRepository,
-  type ThemePreference,
-} from '@/db/repositories/settings-repository';
+import type { ThemePreference } from '@/db/repositories/settings-repository';
 
-const settings = createSettingsRepository(db);
+import { settingsRepository } from './settings-store';
 
 type ThemePreferenceContextValue = {
   preference: ThemePreference;
@@ -20,13 +16,13 @@ const ThemePreferenceContext = createContext<ThemePreferenceContextValue | null>
 /** Must be inside DatabaseProvider: it reads the saved theme before the first screen is drawn. */
 export function ThemePreferenceProvider({ children }: { children: ReactNode }) {
   const [preference, setPreference] = useState(() => {
-    const saved = settings.getThemePreference();
+    const saved = settingsRepository.getThemePreference();
     colorScheme.set(saved);
     return saved;
   });
 
   const changePreference = useCallback((next: ThemePreference) => {
-    settings.setThemePreference(next);
+    settingsRepository.setThemePreference(next);
     colorScheme.set(next);
     setPreference(next);
   }, []);

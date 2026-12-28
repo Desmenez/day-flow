@@ -1,23 +1,16 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import type {
-  Image,
-  ImageReference,
-  List,
-  ListItem,
-  Paragraph,
-  PhrasingContent,
-  RootContent,
-} from 'mdast';
+import type { Image, ImageReference, List, Paragraph, PhrasingContent, RootContent } from 'mdast';
 import { memo, useMemo } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
-import { useThemeColors } from '@/hooks/use-theme-colors';
 
 import { collectDefinitions, Inline, type Definitions } from './inline';
+import { listTasks } from './list-tasks';
 import { MarkdownImage } from './markdown-image';
 import { MarkdownTable } from './markdown-table';
 import { parseMarkdown } from './parse-markdown';
+import { TaskItem } from './task-item';
+import { TaskPositionsContext } from './task-state';
 import { withoutRepeatedTitle } from './without-repeated-title';
 
 type MarkdownViewProps = {
@@ -26,17 +19,25 @@ type MarkdownViewProps = {
   title?: string;
 };
 
-/** Shows Markdown as native views. Read-only: task checkboxes show their written state. */
+/**
+ * Shows Markdown as native views. Checkboxes are read-only unless there is a
+ * TaskStateContext around it. Changing that state doesn't parse or draw the text again.
+ */
 export const MarkdownView = memo(function MarkdownView({ source, title }: MarkdownViewProps) {
-  const { nodes, definitions } = useMemo(() => {
+  const { nodes, definitions, taskPositions } = useMemo(() => {
     const root = parseMarkdown(source);
     return {
       nodes: withoutRepeatedTitle(root.children, title),
       definitions: collectDefinitions(root),
+      taskPositions: new Map(listTasks(root).map((task, position) => [task.node, position])),
     };
   }, [source, title]);
 
-  return <Blocks nodes={nodes} definitions={definitions} />;
+  return (
+    <TaskPositionsContext value={taskPositions}>
+      <Blocks nodes={nodes} definitions={definitions} />
+    </TaskPositionsContext>
+  );
 });
 
 type BlocksProps = { nodes: RootContent[]; definitions: Definitions };
@@ -151,42 +152,27 @@ function ListBlock({ node, definitions }: { node: List; definitions: Definitions
   const firstNumber = node.start ?? 1;
   return (
     <View className="gap-2">
-      {node.children.map((item, index) => (
-        <View key={index} className="flex-row gap-3">
-          <ListMarker item={item} number={node.ordered ? firstNumber + index : null} />
-          <View className="flex-1 gap-2">
-            {item.children.map((child, childIndex) => (
-              <Block key={childIndex} node={child} definitions={definitions} />
-            ))}
+      {node.children.map((item, index) => {
+        const blocks = item.children.map((child, childIndex) => (
+          <Block key={childIndex} node={child} definitions={definitions} />
+        ));
+        if (typeof item.checked === 'boolean') {
+          const [line, ...rest] = blocks;
+          return (
+            <TaskItem key={index} item={item} line={line}>
+              {rest.length > 0 ? rest : null}
+            </TaskItem>
+          );
+        }
+        return (
+          <View key={index} className="flex-row gap-3">
+            <Text tone="muted" className="min-w-[14px] text-right">
+              {node.ordered ? `${firstNumber + index}.` : '•'}
+            </Text>
+            <View className="flex-1 gap-2">{blocks}</View>
           </View>
-        </View>
-      ))}
+        );
+      })}
     </View>
-  );
-}
-
-function ListMarker({ item, number }: { item: ListItem; number: number | null }) {
-  const themeColors = useThemeColors();
-
-  if (typeof item.checked === 'boolean') {
-    return (
-      <View
-        accessible
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: item.checked, disabled: true }}
-        className="h-[26px] justify-center"
-      >
-        <Ionicons
-          name={item.checked ? 'checkbox' : 'square-outline'}
-          size={22}
-          color={item.checked ? themeColors.accent : themeColors['ink-muted']}
-        />
-      </View>
-    );
-  }
-  return (
-    <Text tone="muted" className="min-w-[14px] text-right">
-      {number === null ? '•' : `${number}.`}
-    </Text>
   );
 }

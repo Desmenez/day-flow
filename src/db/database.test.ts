@@ -6,6 +6,7 @@ import { createTestDatabase } from '@/test/test-database';
 import { migrateDatabase } from './migrate';
 import migrations from './migrations/migrations';
 import { createSettingsRepository } from './repositories/settings-repository';
+import { createTemplateRepository } from './repositories/template-repository';
 import { appSettings } from './schema';
 import { runInTransaction } from './transaction';
 import type { Database } from './types';
@@ -46,6 +47,28 @@ describe('migrateDatabase', () => {
     expect(old.all(sql`SELECT * FROM categories`)).toHaveLength(10);
   });
 
+  it('upgrades an M1 database without changing templates or settings', async () => {
+    const old = createTestDatabase();
+    const { journal } = migrations;
+    const libraryRelease = { ...journal, entries: journal.entries.slice(0, 3) };
+    await migrate(old, { ...migrations, journal: libraryRelease });
+    old.run(sql`PRAGMA foreign_keys = ON`);
+    createSettingsRepository(old).setThemePreference('dark');
+    let id = 0;
+    const templates = createTemplateRepository(old, { createId: () => `id-${++id}` });
+    const input = { description: '', categoryId: 'cooking', durationMinutes: 30 };
+    templates.create([{ ...input, title: 'ไก่ย่าง', tags: ['a'], markdown: '- [ ] x\r\n' }]);
+    const before = templates.list();
+
+    await migrateDatabase(old);
+
+    expect(before).toHaveLength(1);
+    expect(templates.list()).toEqual(before);
+    expect(templates.get(before[0]?.id ?? '')?.markdown).toBe('- [ ] x\r\n');
+    expect(createSettingsRepository(old).getThemePreference()).toBe('dark');
+    expect(old.all(sql`SELECT * FROM activities`)).toEqual([]);
+  });
+
   it('leaves foreign keys enforced', () => {
     expect(db.get(sql`PRAGMA foreign_keys`)).toEqual({ foreign_keys: 1 });
   });
@@ -71,6 +94,14 @@ describe('settings repository', () => {
       .run();
     expect(createSettingsRepository(db).getThemePreference()).toBe('system');
   });
+});
+
+it('remembers whether to complete activities automatically, off by default', () => {
+  const settings = createSettingsRepository(db);
+  expect(settings.getCompleteWhenAllChecked()).toBe(false);
+  settings.setCompleteWhenAllChecked(true);
+  expect(createSettingsRepository(db).getCompleteWhenAllChecked()).toBe(true);
+  expect(settings.getThemePreference()).toBe('system');
 });
 
 describe('runInTransaction', () => {

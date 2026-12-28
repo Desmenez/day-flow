@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
+import { AutoCompleteSwitch } from '@/features/settings/auto-complete-switch';
 import { ThemePicker } from '@/features/settings/theme-picker';
 import { useTimeZone } from '@/hooks/use-time-zone';
 import { useI18n } from '@/i18n/use-i18n';
@@ -17,6 +18,11 @@ export default function SettingsScreen() {
         {t('settings.appearance')}
       </Text>
       <ThemePicker />
+
+      <Text variant="label" accessibilityRole="header" className="mb-2 mt-8">
+        {t('settings.activities')}
+      </Text>
+      <AutoCompleteSwitch />
 
       <Text variant="label" accessibilityRole="header" className="mb-2 mt-8">
         {t('settings.about')}
