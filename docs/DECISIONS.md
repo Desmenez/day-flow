@@ -82,6 +82,27 @@ Complete and Skip act at once because Reopen undoes them. Updating and deleting 
 
 Agreed with the owner. The core loop needs reminders, and reminders need a scheduled time. Exact alarms need a development build instead of Expo Go.
 
+## 21. Planned times keep their moment when travelling (2026-12-28)
+
+Agreed with the owner. The clock time and its time zone are saved, and other time zones show the converted time with the original beside it. This is right for meetings and reminders, and less natural for habits such as dinner.
+
+## 22. Every planned activity has a time (2026-12-28)
+
+Agreed with the owner. Reminders need one. To take an activity off the schedule, the user deletes it. A "sometime" list could be added later.
+
+## 23. Overdue from the end, not the start (2026-12-28)
+
+An activity planned for 18:00–19:00 isn't late at 18:05. Between start and end it's marked "Now".
+
+## 24. Expo UI's date and time dialogs (2026-12-28)
+
+`@expo/ui` was already installed by Expo Router, works in Expo Go, and follows the app's theme. `@react-native-community/datetimepicker` would be another package with an older look. We use the phone's own colours, because our accent made the selected number hard to read.
+
+## 25. Fixed and flexible wait for M4 (2026-12-28)
+
+Agreed with the owner. Nothing would use them before rescheduling exists.
+
 ## Planned
 
-- **Exact alarms:** Android 14+ denies them by default. Decide on the permission with one-time reminders, after M3.
+- **Exact alarms:** Android 14+ denies them by default. Decide on the permission with one-time reminders, which are next.
+- **Moving to a development build:** it's a separate app with an empty database, so the owner's data in Expo Go has to be moved first.

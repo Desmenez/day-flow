@@ -2,7 +2,7 @@
 
 Personal life planner: schedule an activity, get reminded, open it, and work through its Markdown checklist. Built for personal use first, with room to become a commercial product.
 
-**Status:** M0 (foundation), M1 (Activity Library) and M2 (Activity Execution) are implemented. M3 (Today and scheduling) has not started. See `docs/ROADMAP.md`.
+**Status:** M0 (foundation), M1 (Activity Library), M2 (Activity Execution) and M3 (Today and scheduling) are implemented. One-time reminders are next and have not started. See `docs/ROADMAP.md`.
 
 ## Working agreement
 
@@ -38,6 +38,8 @@ pnpm db:check
 - **Migrations:** edit `src/db/schema`, run `pnpm db:generate --name=...`, commit the result. Never edit a migration that has shipped. Clear Metro's cache afterwards (`pnpm start -c`).
 - **Checkbox order:** an activity's ticks are saved by the checkbox's place in the document. Changing the order in `listTasks` would move the ticks of saved activities.
 - **Activities are copies.** Only "Update from template" may change an activity's content, and never a finished one.
+- **Planned times** are clock times with a time zone, never UTC. Convert them only with `src/utils/wall-time.ts` and `planMoments`. "Now" and "overdue" are calculated, never saved.
+- **Plans change only in the activity repository** (`schedule`, `changePlan`, `startPlanned`, `skip`, `reopen`, `delete`), so that reminders can follow every change.
 - **Styling:** design tokens only, from `src/theme/palette.json`. No raw colours in components. Class names must be complete strings so Tailwind can find them.
 - **Text style:** set size, weight and colour with the `variant` and `tone` props of `Text`, never with classes. Competing classes are resolved by stylesheet order, not by the order written.
 - **Text:** every user-facing string goes in both `src/i18n/en.ts` and `th.ts`. Dates go through `src/utils/format-date.ts`.

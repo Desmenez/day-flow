@@ -4,15 +4,60 @@
 | --------- | ----------------------------------------------------------------------------- | ---------------------------------------- |
 | M0        | Project foundation                                                            | Done                                     |
 | M1        | Activity Library: template CRUD, editor, Markdown preview, samples, AI prompt | Done                                     |
-| M2        | Activity execution: checklists, occurrences, completion and skip              | Implemented, awaiting the owner's review |
-| M3        | Today and scheduling                                                          | Next                                     |
-| After M3  | Simple one-time reminders, the last part of the MVP                           |                                          |
+| M2        | Activity execution: checklists, occurrences, completion and skip              | Done                                     |
+| M3        | Today and scheduling                                                          | Implemented, awaiting the owner's review |
+| After M3  | Simple one-time reminders, the last part of the MVP                           | Next                                     |
 | M4        | Calendar: day, week, month, conflicts, rescheduling                           |                                          |
 | M5        | Repeating reminders and recurrence                                            |                                          |
 | M6        | Markdown import and export, ZIP, Share Sheet                                  |                                          |
 | M7        | Routines and history                                                          |                                          |
 | M8        | Backup and optional sync                                                      |                                          |
 | M9        | AI features                                                                   |                                          |
+
+## M3 report (2026-12-28)
+
+### Implemented
+
+- Schedule an activity from a template with a date, start and end. The end can be on the next day
+- Change the time until it starts. Start, skip, reopen or delete it
+- Today: in progress, overdue, today, upcoming and done today. "In progress" moved here from Library
+- "Now" and "Overdue", updated every minute
+- The next planned time on the template. Starting from a template asks whether to use the planned activity, if one is due
+- "Update from template" for planned activities, which keeps the time
+- Planned times that keep their moment in another time zone
+
+New code is in `src/features/activities` (`plan.ts`, `today.ts`, `describe-plan.ts`, `plan-form.tsx`, `planned-time.tsx`), `src/utils/wall-time.ts`, `src/components/ui/date-time-dialog.tsx`, `src/app/template/[id]/schedule.tsx`, `src/app/activity/[id]/time.tsx` and migration `0004`. `@expo/ui` is now a direct dependency. Decisions 21–25 are in [DECISIONS.md](DECISIONS.md).
+
+### How to test
+
+1. Open a template, tap Schedule and save. Find it on Today.
+2. Open it and tap Change time. Try an end after midnight.
+3. Schedule one that ends in a few minutes, and leave Today open until it becomes overdue.
+4. Skip and reopen a planned activity, then start it and tick some steps.
+5. Edit the template, then tap "Update from template" on a planned activity.
+
+### Acceptance criteria
+
+| Criterion                                                                            | Result                                                        |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| Schedule, change, start, skip, reopen and delete; survives closing the app           | Passed on the phone                                           |
+| Every activity is in the right section, and moves to Now and Overdue within a minute | Passed on the phone, with the app left open                   |
+| Two planned activities from one template stay separate                               | Passed on the phone and in tests                              |
+| An M2 database upgrades with nothing lost                                            | Passed in tests; the phone's templates and settings were kept |
+| Thai and English, light and dark, text at 150%                                       | Passed on the phone                                           |
+
+### Known limitations
+
+- Midnight, daylight saving and changing time zone were tested automatically, not on the phone.
+- The date dialog shows the Gregorian year in Thai, because it comes from Android.
+- Start can't be undone, and the time can't be changed after starting.
+- An activity needs a template, so there are no quick events yet.
+- Confirmation dialogs are white in dark mode, as they were before M3. The cause hasn't been investigated.
+- TalkBack and a release build weren't tested.
+
+### Next
+
+Simple one-time reminders, after approval. Exact reminders need a development build, which starts with an empty database, so decide first how to move the data from Expo Go.
 
 ## M2 report (2026-12-28)
 

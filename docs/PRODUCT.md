@@ -6,18 +6,24 @@ Dayflow helps people plan their day and gives them what they need to do each act
 
 ## Concepts
 
-| Concept           | Meaning                                                                                                                               |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Activity template | A reusable Markdown document in the Library: a recipe, workout or routine                                                             |
-| Activity          | One time the user does something, with its own copy of the content and its own checklist progress. From M3 it can have a planned time |
-| Fixed activity    | Has a set time, such as a meeting                                                                                                     |
-| Flexible activity | Can move when the day changes, such as cooking or exercise                                                                            |
+| Concept           | Meaning                                                                                                                       |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Activity template | A reusable Markdown document in the Library: a recipe, workout or routine                                                     |
+| Activity          | One time the user does something, with its own copy of the content and its own checklist progress. It can have a planned time |
+| Fixed activity    | Has a set time, such as a meeting                                                                                             |
+| Flexible activity | Can move when the day changes, such as cooking or exercise                                                                    |
+
+Fixed and flexible are not in the app yet. M4 adds them with rescheduling, and treats existing activities as fixed until the user says otherwise.
 
 ## Rules
 
 - Editing or deleting a template never changes activities made from it. One in progress offers "Update from template"; a finished one never changes.
+- A planned activity always has a start and an end. It can be read and skipped, but its steps can be ticked only after Start.
+- An activity is overdue when its planned end passes and it hasn't been started. It stays on Today until the user starts, skips, changes or deletes it.
+- Changing the template never changes a planned time.
+- A planned time stays the same moment when the user travels: 18:00 in Bangkok is shown as 20:00 in Tokyo.
 - Ticks follow a step only when the match is certain. The app says how many would be lost before updating.
-- Completing and skipping can be undone with Reopen, which keeps the ticks.
+- Completing and skipping can be undone with Reopen, which keeps the ticks. An activity skipped before it started goes back to planned.
 - Each occurrence has independent checklist progress.
 - Finishing a checklist doesn't complete the activity unless the user turns that on in Settings.
 - The app never moves or deletes activities without approval.
@@ -26,6 +32,8 @@ Dayflow helps people plan their day and gives them what they need to do each act
 ## Screens
 
 Today, Calendar, Library and Settings tabs, plus the activity execution screen.
+
+Today shows, in order: in progress, overdue, planned for today, upcoming days, and done today. The upcoming list is there because the calendar comes in M4.
 
 ## Scope
 

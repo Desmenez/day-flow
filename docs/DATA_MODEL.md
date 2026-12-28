@@ -35,16 +35,18 @@ Ten built-in rows, added by a migration. `name` is empty for those because the a
 
 One time the user does something.
 
-| Column                                                                                 | Notes                                                                                                                               |
-| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                                                                                   | UUID                                                                                                                                |
-| `template_id`                                                                          | Set to null if the template is deleted                                                                                              |
-| `template_revision`                                                                    | The template's revision when its content was copied                                                                                 |
-| `title`, `description`, `category_id`, `icon`, `color`, `duration_minutes`, `markdown` | Copied from the template                                                                                                            |
-| `status`                                                                               | `in_progress`, `completed` or `skipped`. Checked by the app, not the database, so M3 can add `planned` without rebuilding the table |
-| `started_at`                                                                           | Can be empty, for activities M3 plans ahead                                                                                         |
-| `finished_at`                                                                          | When it was completed or skipped. Emptied by Reopen                                                                                 |
-| `created_at`, `updated_at`                                                             | UTC milliseconds. Ticking doesn't change `updated_at`                                                                               |
+| Column                                                                                 | Notes                                                                                       |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `id`                                                                                   | UUID                                                                                        |
+| `template_id`                                                                          | Set to null if the template is deleted                                                      |
+| `template_revision`                                                                    | The template's revision when its content was copied                                         |
+| `title`, `description`, `category_id`, `icon`, `color`, `duration_minutes`, `markdown` | Copied from the template                                                                    |
+| `status`                                                                               | `planned`, `in_progress`, `completed` or `skipped`. Checked by the app, not the database    |
+| `planned_start`, `planned_end`                                                         | Local clock times such as `2026-12-29T18:00`. An end after midnight has the next day's date |
+| `planned_time_zone`                                                                    | The IANA zone those times are in. All three are set, or none                                |
+| `started_at`                                                                           | Empty until it is started. Reopen uses this to choose between `planned` and `in_progress`   |
+| `finished_at`                                                                          | When it was completed or skipped. Emptied by Reopen                                         |
+| `created_at`, `updated_at`                                                             | UTC milliseconds. Ticking doesn't change `updated_at`                                       |
 
 ### `checklist_items`
 
@@ -73,7 +75,7 @@ assets *─* activity_templates / activities
 ```
 
 - **IDs** are UUIDs, so rows can be merged if sync is added.
-- **Scheduling** (M3) adds a planned time and the `planned` status to `activities`, and copies the template in the same way as starting. "Overdue" is calculated.
+- **Reminders** use the start from `planMoments`, and follow every change the activity repository makes to a plan.
 - **Recurrence** uses RFC 5545 RRULE strings. An occurrence is identified by its series and original start time, and becomes a row only when it is edited, started or needed for a reminder.
 
 ## Time
@@ -84,4 +86,6 @@ assets *─* activity_templates / activities
 | Reminder time                             | UTC, derived from the above                  |
 | Things that happened (completed, updated) | UTC milliseconds                             |
 
-An activity belongs to its start date and is shown on every day it overlaps. The device's time zone is always read from the system; `Asia/Bangkok` is never hardcoded.
+An activity belongs to its start date in the phone's current time zone. Today also shows one that began yesterday and hasn't ended.
+
+`src/utils/wall-time.ts` converts between clock times and moments. A time skipped by daylight saving moves forward, and one that happens twice means the first. The device's time zone is always read from the system; `Asia/Bangkok` is never hardcoded.

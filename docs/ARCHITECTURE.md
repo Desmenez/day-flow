@@ -45,6 +45,15 @@ Safety: raw HTML is shown as text, only web, email and phone links open, and onl
 
 A tick must not read the text again or redraw other checkboxes. That is why `MarkdownView` and `TaskRow` use `memo`, and why `onToggle` has to stay the same function between ticks. `parseMarkdown` remembers the last document, so its tree must not be changed.
 
-## Planned: notifications (after M3)
+## Planned times
+
+- `src/utils/wall-time.ts`: clock times, time zones and daylight saving. No other code converts them.
+- `plan.ts` in `src/features/activities`: what a plan means, and how changing one part changes the others.
+- `today.ts`: sorts planned activities into the sections of Today.
+- `describe-plan.ts`: a plan as text.
+
+These have no React or database code. `useDescribePlan` connects them to the clock, time zone and language. `useNow` updates as each minute begins, so Today changes by itself, at midnight too.
+
+## Planned: notifications (next)
 
 The database decides which reminders should exist. A reconcile step compares that with what the operating system has scheduled and fixes the difference.
