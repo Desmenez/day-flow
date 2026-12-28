@@ -1,9 +1,10 @@
-import { getCalendars, getLocales } from 'expo-localization';
+import { getLocales } from 'expo-localization';
 import * as Notifications from 'expo-notifications';
 import { useSyncExternalStore } from 'react';
 import { Linking } from 'react-native';
 
 import { activityRepository } from '@/features/activities/activity-store';
+import { readTimeZone } from '@/hooks/use-time-zone';
 import { resolveLanguage, translate } from '@/i18n/translate';
 import type { Translate } from '@/i18n/use-i18n';
 
@@ -23,8 +24,7 @@ const toActivityIds = (ids: string[]) =>
 function readDevice() {
   const language = resolveLanguage(getLocales().map((locale) => locale.languageCode));
   const t: Translate = (key, values) => translate(language, key, values);
-  const timeZone = getCalendars()[0]?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
-  return { language, t, timeZone };
+  return { language, t, timeZone: readTimeZone() };
 }
 
 async function scheduleNotification(

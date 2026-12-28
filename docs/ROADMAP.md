@@ -50,10 +50,10 @@ New code is in `src/features/reminders`, `src/features/settings/data-copy.ts`, `
 - With its default battery setting, the vivo phone deletes Dayflow's alarms about 10 seconds after the app is left, so reminders don't arrive. "Allow background power usage" fixes it. See [DEVELOPMENT.md](DEVELOPMENT.md).
 - Saving an edited template closed the installed app, although the edit was saved. Fixed.
 - After refusing Android's question, "Turn on notifications" opened the phone's settings straight away. Fixed, but not checked again on the phone.
+- After a time zone change, Dayflow kept showing the old times until it was fully closed. Fixed: it reads the time zone again whenever you return to it. Passed on the phone.
 
 ### Known limitations
 
-- If the time zone changes while Dayflow is in memory, it keeps showing times in the old zone until it is fully closed and opened again. Until then, reminder text can show the old zone too. The reminder still arrives at the right moment.
 - Dayflow can't tell whether a vivo phone is deleting its reminders.
 - The app still has Expo's default icon.
 
