@@ -1,18 +1,62 @@
 # Roadmap
 
-| Milestone | Scope                                                                         | Status |
-| --------- | ----------------------------------------------------------------------------- | ------ |
-| M0        | Project foundation                                                            | Done   |
-| M1        | Activity Library: template CRUD, editor, Markdown preview, samples, AI prompt | Done   |
-| M2        | Activity execution: checklists, occurrences, completion and skip              | Done   |
-| M3        | Today and scheduling                                                          | Done   |
-| After M3  | Simple one-time reminders, the last part of the MVP                           | Done   |
-| M4        | Calendar: day, week, month, conflicts, rescheduling                           | Done   |
-| M5        | Repeating reminders and recurrence                                            |        |
-| M6        | Markdown import and export, ZIP, Share Sheet                                  |        |
-| M7        | Routines and history                                                          |        |
-| M8        | Backup and optional sync                                                      |        |
-| M9        | AI features                                                                   |        |
+| Milestone | Scope                                                                         | Status                        |
+| --------- | ----------------------------------------------------------------------------- | ----------------------------- |
+| M0        | Project foundation                                                            | Done                          |
+| M1        | Activity Library: template CRUD, editor, Markdown preview, samples, AI prompt | Done                          |
+| M2        | Activity execution: checklists, occurrences, completion and skip              | Done                          |
+| M3        | Today and scheduling                                                          | Done                          |
+| After M3  | Simple one-time reminders, the last part of the MVP                           | Done                          |
+| M4        | Calendar: day, week, month, conflicts, rescheduling                           | Done                          |
+| After M4  | Activities written without a template                                         | Waiting for the owner's trial |
+| M5        | Repeating reminders and recurrence                                            |                               |
+| M6        | Markdown import and export, ZIP, Share Sheet                                  |                               |
+| M7        | Routines and history                                                          |                               |
+| M8        | Backup and optional sync                                                      |                               |
+| M9        | AI features                                                                   |                               |
+
+## Own activities report (2026-12-28)
+
+Asked for by the owner after M4. Tested in Dayflow Test. **Not in the installed app yet:** the owner tries it first.
+
+### Implemented
+
+- Write and schedule an activity without the Library: + on Today and Calendar, or a tap on a free time
+- Bold, italic, headings, bullets, numbers and checkboxes, shown as they will look
+- Date, time, reminder (or none) and category on the same screen, with warnings for overlaps and for a reminder whose time has passed
+- "Choose from Library" on the writing screen
+- Change the text until the activity is finished. Ticks stay with their steps
+- Dayflow Test, a separate app for trying changes
+
+There is no database change. The new packages are `react-native-enriched-html` and `mdast-util-to-markdown`. New code is in `rich-text.ts` and `rich-text-input.tsx` in `src/features/markdown`, `own-activity-editor.tsx` and `plan-fields.tsx` in `src/features/activities`, and `src/app/activity`. Decisions 38–40 are in [DECISIONS.md](DECISIONS.md).
+
+### How to test
+
+1. On Today, tap +. Write a title and some text in Thai, and try each button above the keyboard.
+2. Tap "Time and reminder", choose a time and a reminder, and save.
+3. In Calendar, tap a free time, choose "None" as the reminder, and save.
+4. Open an activity, tap Start and tick a step. Tap the pencil, add a step and save.
+5. Tap +, then "Choose from Library".
+6. Write something and press Back without saving.
+
+### Results
+
+| What                                                                | Result                                                                                                                         |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Thai typing: vowels, tone marks, deleting, bold inside a line       | Passed on the phone with Gboard                                                                                                |
+| The saved text looks as it was written                              | Passed on the phone and in tests                                                                                               |
+| Ticks stay with their steps after adding one                        | Passed on the phone and in tests                                                                                               |
+| A reminder arrives, and "None" sets no alarm                        | Passed on the phone, with the app open. An earlier one was lost because vivo's battery setting wasn't allowed for Dayflow Test |
+| Scheduling from the Library and returning to Today                  | Passed on the phone                                                                                                            |
+| Thai and English, light and dark, text at 150%                      | Passed on the phone, in dark English at 100% and 150%, and light Thai at 150%                                                  |
+| Saving, editing and the unsaved-changes question in a release build | Passed on the phone                                                                                                            |
+
+### Known limitations
+
+- See decision 39 for the editor's limits.
+- An unsaved draft is lost if Android closes the app or the phone's text size is changed.
+- Scheduling from the Library was started from Today, not from Calendar, in the phone test.
+- TalkBack wasn't tested.
 
 ## M4 report (2026-12-28)
 
@@ -55,7 +99,7 @@ There is no database change and no new package. New code is in `src/features/cal
 - Expo Go logs an error when it sets up the notification channel, and notifications aren't allowed for it. So reminders can only be tested in the installed app.
 - A reminder arriving while the phone is locked hasn't been tested. The phone was unlocked before the time in both attempts.
 - Activities started without a planned time aren't in the calendar. M7 adds history.
-- An activity still needs a template, so there are no quick events.
+- An activity still needs a template, so there are no quick events. (Added afterwards: see the report above.)
 - TalkBack wasn't tested.
 
 ### Next

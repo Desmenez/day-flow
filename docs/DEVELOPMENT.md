@@ -17,9 +17,41 @@ Open a new terminal afterwards so it picks up the new `PATH`.
 1. Connect the phone by USB, unlock it, and allow USB debugging for this computer. `adb devices` should list it as `device`.
 2. Run `pnpm android`. The first run installs Expo Go for SDK 57 on the phone.
 
+The writing screen for own activities needs native code that Expo Go doesn't have. Use Dayflow Test for it.
+
 "Failed to resolve the Android SDK path" is only a warning: Expo falls back to `adb` on the `PATH`.
 
 The Play Store version of Expo Go may be for a newer SDK, which can't open this project.
+
+## Dayflow Test
+
+A second app for trying changes, with an orange icon, its own ID (`app.dayflow.planner.test`) and its own data. It never touches the real app. `DAYFLOW_TEST` switches `app.config.js` to it.
+
+It needs the same tools as the real app, below.
+
+1. Generate its native project. **`android/` holds one app at a time, so always use `--clean` when switching between Dayflow and Dayflow Test:**
+
+   ```powershell
+   $env:DAYFLOW_TEST='1'; pnpm expo prebuild --platform android --no-install --clean
+   ```
+
+   This changes the `android` script in `package.json`. Undo that.
+
+2. Build and install it. Repeat this only after changing a native package:
+
+   ```powershell
+   cd android; .\gradlew assembleDebug -PreactNativeArchitectures=arm64-v8a; adb install -r app\build\outputs\apk\debug\app-debug.apk
+   ```
+
+3. In the project folder, with `DAYFLOW_TEST` still set, start the server and open Dayflow Test on the phone:
+
+   ```powershell
+   adb reverse tcp:8081 tcp:8081; pnpm start
+   ```
+
+This version loads its code from the computer. For one that works alone, build `assembleRelease` with `DAYFLOW_TEST` set. The two are signed with different keys, so uninstall Dayflow Test before changing from one to the other.
+
+The vivo battery setting below has to be allowed for Dayflow Test separately.
 
 ## Install the real app
 
@@ -30,10 +62,10 @@ You need Java 17, the Android SDK (platform 36, build tools 36.0.0 and 35.0.0, N
 You also need the signing key. `signing.properties` and its key file are in `../signing`, outside this repository, or wherever `DAYFLOW_SIGNING` points. Never commit them. **Keep a spare copy of that folder:** Android only accepts updates signed with the same key, and uninstalling the app deletes its data.
 
 1. Raise `android.versionCode` in `app.json`.
-2. Generate the native project. Repeat this only after changing `app.json`, a plugin or a native package:
+2. Generate the native project, without `DAYFLOW_TEST`. Repeat this after building Dayflow Test, or after changing `app.json`, a plugin or a native package:
 
    ```powershell
-   pnpm expo prebuild --platform android --no-install
+   $env:DAYFLOW_TEST=$null; pnpm expo prebuild --platform android --no-install --clean
    ```
 
    This changes the `android` script in `package.json`. Undo that.

@@ -29,7 +29,7 @@ System font, so Thai uses the device's own Thai typeface. Use the `Text` compone
 
 ## Components
 
-`Screen`, `Text`, `Button`, `Chip`, `TextField`, `SegmentedControl`, `EmptyState`, `FloatingButton` and `DateTimeDialog`, in `src/components/ui`.
+`Screen`, `Text`, `Button`, `Chip`, `TextField`, `SegmentedControl`, `EmptyState`, `FloatingButton`, `HeaderButton` and `DateTimeDialog`, in `src/components/ui`.
 
 ## App icon
 

@@ -151,3 +151,21 @@ Agreed with the owner. An activity started without a plan isn't shown, because t
 ## 37. Own calendar views, not a library (2026-12-28)
 
 Buddhist years, our colours, 150% text and the overlap rules would need changes to any library, and it would have to keep up with Expo. The views are small because the dates and layout are plain, tested functions. Swiping uses `react-native-gesture-handler`, which was already installed.
+
+## 38. Activities without a template (2026-12-28)
+
+Asked for by the owner, who wanted to schedule without the Library. They are ordinary activities with `template_revision` 0, which no template has, so the database doesn't change. An empty `template_id` alone isn't enough, because deleting a template also empties it.
+
+The + buttons now open the writing screen, and the Library is one tap further. The activity's text can be changed until it is finished. Copies of templates still can't, because "Update from template" would overwrite the changes.
+
+## 39. Visible formatting while writing, still saved as Markdown (2026-12-28)
+
+The owner asked for rich text. `react-native-enriched-html` is a native editor with real checkboxes. We tried it with a Thai keyboard before finishing the feature, and vowels, tone marks and bold were right.
+
+The editor works in HTML. We convert it to Markdown on saving, so there is still one stored format (13), and checklists, reminders and copies work as before. The Library keeps its Markdown editor, because templates must be preserved exactly and the visual editor can't hold everything Markdown can.
+
+Limits we accept: no lists inside lists, and Android's undo can remove formatting (reported to the editor's makers, not tested by us). After Ctrl+A on a connected keyboard, the on-screen Enter key stops making new lines until the screen is reopened. "Select all" by touch works.
+
+## 40. Dayflow Test for trying changes (2026-12-28)
+
+Agreed with the owner. Changes 26: Expo Go can't run the editor. A separate app with its own ID keeps the owner's data safe while something is being tried, and reminders work in it. The cost is a native build after changing native packages.

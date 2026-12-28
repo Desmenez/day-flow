@@ -27,7 +27,7 @@ Dependencies point downwards: routes → features → repositories → SQLite. F
 - `expo-sqlite`'s `withExclusiveTransactionAsync` opens a new connection without our foreign key setting. Don't use it.
 - Repositories take a database as an argument, so tests can pass an in-memory one.
 
-- `useDatabaseQuery` reads synchronously and reads again after any change to the database. Screens never keep their own copy of saved data. The template editor is the exception: it holds a draft until the user saves.
+- `useDatabaseQuery` reads synchronously and reads again after any change to the database. Screens never keep their own copy of saved data. The template and activity editors are the exception: they hold a draft until the user saves.
 
 ## Markdown
 
@@ -37,13 +37,20 @@ Dependencies point downwards: routes → features → repositories → SQLite. F
 - **Front matter** (`front-matter.ts`): reads title, category, duration and tags. Broken YAML is reported, never thrown.
 - **Renderer** (`markdown-view.tsx` and the files it uses): the tree to native views.
 - **Checkboxes** (`list-tasks.ts`, `task-item.tsx`, `task-state.ts`): their order, and their state while an activity is open.
-- **Writing** (`markdown-input.tsx`, `format-text.ts`): the text field and its toolbar.
+- **Writing Markdown** (`markdown-input.tsx`, `format-text.ts`): the template editor's text field and its toolbar.
+- **Writing with visible formatting** (`rich-text-input.tsx`, `rich-text.ts`): the editor for own activities. It works in HTML. `toRichText` and `readRichText` convert, so only Markdown is saved.
 
 Safety: raw HTML is shown as text, only web, email and phone links open, and only HTTPS images load.
 
 `TaskStateContext` makes checkboxes interactive. It gives the renderer the ticks and a function to call with the position of a tapped checkbox, so the renderer doesn't know how they are saved. Without it, checkboxes are read-only.
 
 A tick must not read the text again or redraw other checkboxes. That is why `MarkdownView` and `TaskRow` use `memo`, and why `onToggle` has to stay the same function between ticks. `parseMarkdown` remembers the last document, so its tree must not be changed.
+
+## Own activities
+
+`own-activity-editor.tsx` in `src/features/activities` writes a new activity and changes an existing one. The native editor holds the text, so it is hidden rather than removed when the other tab is open, and it is asked for the text on saving.
+
+`plan-fields.tsx` has the date, time, overlap and reminder choices. This screen and the time screen (`plan-form.tsx`) share it.
 
 ## Planned times
 
