@@ -7,7 +7,7 @@
 | M2        | Activity execution: checklists, occurrences, completion and skip              | Done   |
 | M3        | Today and scheduling                                                          | Done   |
 | After M3  | Simple one-time reminders, the last part of the MVP                           | Done   |
-| M4        | Calendar: day, week, month, conflicts, rescheduling                           | Review |
+| M4        | Calendar: day, week, month, conflicts, rescheduling                           | Done   |
 | M5        | Repeating reminders and recurrence                                            |        |
 | M6        | Markdown import and export, ZIP, Share Sheet                                  |        |
 | M7        | Routines and history                                                          |        |
@@ -16,7 +16,7 @@
 
 ## M4 report (2026-12-28)
 
-Tested in Expo Go. The owner hasn't checked it yet, and the installed app hasn't been updated.
+Tested in Expo Go and accepted by the owner. The installed app was then updated to version code 4, and its templates were unchanged.
 
 ### Implemented
 
@@ -25,6 +25,8 @@ Tested in Expo Go. The owner hasn't checked it yet, and the installed app hasn't
 - Schedule from the calendar with + or by tapping a free time
 - "Next half hour", "30 min later" and "1 h later" when changing a time
 - A warning that names overlapping activities before saving, and an "Overlaps" label in Day and Week
+
+The owner also asked for an app icon. Dayflow now has its own icon, opening screen and reminder symbol, instead of Expo's. See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 
 There is no database change and no new package. New code is in `src/features/calendar`, `overlaps.ts` and `overlap-notice.tsx` in `src/features/activities`, and `src/app/schedule.tsx`. Decisions 33–37 are in [DECISIONS.md](DECISIONS.md).
 
@@ -43,21 +45,22 @@ There is no database change and no new package. New code is in `src/features/cal
 | Activities are on the right days in all three views, past midnight too   | Passed on the phone and in tests                                    |
 | Activities planned in another time zone                                  | Passed in tests; not tried on the phone                             |
 | Schedule from the calendar and return to that day                        | Passed on the phone                                                 |
-| Moving an activity updates the calendar and its reminder                 | Passed: the phone's alarm moved. Its arrival wasn't tested          |
+| Moving an activity updates the calendar and its reminder                 | Passed in the installed app: the reminder came at the new time      |
 | Overlaps are shown before saving and in Day view, and never block saving | Passed on the phone                                                 |
 | A day with 20 activities stays readable and scrolls smoothly             | Passed on the phone with sample data: 3 slow frames of 414          |
 | Thai and English, light and dark, text at 150%                           | Passed on the phone, in dark English at 100% and light Thai at 150% |
 
 ### Known limitations
 
-- Expo Go logs an error when it sets up the notification channel, and notifications aren't allowed for it. So a moved reminder has to be tried in the installed app, with the phone locked too.
+- Expo Go logs an error when it sets up the notification channel, and notifications aren't allowed for it. So reminders can only be tested in the installed app.
+- A reminder arriving while the phone is locked hasn't been tested. The phone was unlocked before the time in both attempts.
 - Activities started without a planned time aren't in the calendar. M7 adds history.
 - An activity still needs a template, so there are no quick events.
 - TalkBack wasn't tested.
 
 ### Next
 
-The owner's check, then an update of the installed app. M5 after approval.
+M5 after approval.
 
 ## One-time reminders report (2026-12-28)
 
@@ -100,7 +103,7 @@ New code is in `src/features/reminders`, `src/features/settings/data-copy.ts`, `
 ### Known limitations
 
 - Dayflow can't tell whether a vivo phone is deleting its reminders.
-- The app still has Expo's default icon.
+- The app still has Expo's default icon. (Replaced on 2026-12-28. See the M4 report.)
 
 ### Next
 

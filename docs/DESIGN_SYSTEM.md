@@ -30,3 +30,7 @@ System font, so Thai uses the device's own Thai typeface. Use the `Text` compone
 ## Components
 
 `Screen`, `Text`, `Button`, `Chip`, `TextField`, `SegmentedControl`, `EmptyState`, `FloatingButton` and `DateTimeDialog`, in `src/components/ui`.
+
+## App icon
+
+A white D with a checkmark on the light accent green. `assets/icon.svg` is the source, and the PNG files in `assets/images` are drawn from it: the app icon, the opening screen (light and dark), Android's themed icon and the reminder icon. The last two use only their shape, so the checkmark must stay cut out. Keep the mark inside the middle 66 of 108 units, because phones cut icons into different shapes.
