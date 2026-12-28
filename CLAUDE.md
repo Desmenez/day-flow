@@ -2,7 +2,7 @@
 
 Personal life planner: schedule an activity, get reminded, open it, and work through its Markdown checklist. Built for personal use first, with room to become a commercial product.
 
-**Status:** M0 (foundation), M1 (Activity Library), M2 (Activity Execution), M3 (Today and scheduling) and one-time reminders are done, which completes the MVP. M4 (Calendar) is done too, and is in the installed app. Activities written without a template came after it, and wait for the owner's trial before they are installed. M5 has not started. See `docs/ROADMAP.md`.
+**Status:** M0 (foundation), M1 (Activity Library), M2 (Activity Execution), M3 (Today and scheduling) and one-time reminders are done, which completes the MVP. M4 (Calendar) and activities written without a template are done too. All of it is in the installed app. M5 has not started. See `docs/ROADMAP.md`.
 
 ## Working agreement
 

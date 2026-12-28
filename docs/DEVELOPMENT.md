@@ -76,6 +76,8 @@ You also need the signing key. `signing.properties` and its key file are in `../
    cd android; .\gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a; adb install -r app\build\outputs\apk\release\app-release.apk
    ```
 
+If `--clean` fails with `EBUSY`, a Gradle process still holds the old files. Wait for it, or build from a fresh clone next to this folder, so that `../signing` is found.
+
 `android/` is generated and not in Git. Change native settings in `app.json` or `plugins/`, never there.
 
 ## Reminders on vivo phones

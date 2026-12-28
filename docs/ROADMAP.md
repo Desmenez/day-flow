@@ -1,23 +1,23 @@
 # Roadmap
 
-| Milestone | Scope                                                                         | Status                        |
-| --------- | ----------------------------------------------------------------------------- | ----------------------------- |
-| M0        | Project foundation                                                            | Done                          |
-| M1        | Activity Library: template CRUD, editor, Markdown preview, samples, AI prompt | Done                          |
-| M2        | Activity execution: checklists, occurrences, completion and skip              | Done                          |
-| M3        | Today and scheduling                                                          | Done                          |
-| After M3  | Simple one-time reminders, the last part of the MVP                           | Done                          |
-| M4        | Calendar: day, week, month, conflicts, rescheduling                           | Done                          |
-| After M4  | Activities written without a template                                         | Waiting for the owner's trial |
-| M5        | Repeating reminders and recurrence                                            |                               |
-| M6        | Markdown import and export, ZIP, Share Sheet                                  |                               |
-| M7        | Routines and history                                                          |                               |
-| M8        | Backup and optional sync                                                      |                               |
-| M9        | AI features                                                                   |                               |
+| Milestone | Scope                                                                         | Status |
+| --------- | ----------------------------------------------------------------------------- | ------ |
+| M0        | Project foundation                                                            | Done   |
+| M1        | Activity Library: template CRUD, editor, Markdown preview, samples, AI prompt | Done   |
+| M2        | Activity execution: checklists, occurrences, completion and skip              | Done   |
+| M3        | Today and scheduling                                                          | Done   |
+| After M3  | Simple one-time reminders, the last part of the MVP                           | Done   |
+| M4        | Calendar: day, week, month, conflicts, rescheduling                           | Done   |
+| After M4  | Activities written without a template                                         | Done   |
+| M5        | Repeating reminders and recurrence                                            |        |
+| M6        | Markdown import and export, ZIP, Share Sheet                                  |        |
+| M7        | Routines and history                                                          |        |
+| M8        | Backup and optional sync                                                      |        |
+| M9        | AI features                                                                   |        |
 
 ## Own activities report (2026-12-28)
 
-Asked for by the owner after M4. Tested in Dayflow Test. **Not in the installed app yet:** the owner tries it first.
+Asked for by the owner after M4. Tested in Dayflow Test and accepted by the owner. The installed app was then updated to version code 5, and its templates were unchanged.
 
 ### Implemented
 
