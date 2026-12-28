@@ -7,6 +7,7 @@ import {
   toInstant,
   toWallTime,
   withDate,
+  type WallTime,
 } from '@/utils/wall-time';
 
 const DAY_MINUTES = 24 * 60;
@@ -37,11 +38,26 @@ export function planState(moments: { start: Date; end: Date }, now: Date): PlanS
   return now >= moments.start ? 'now' : 'upcoming';
 }
 
-/** A first suggestion: the next half hour, for as long as the template takes. */
-export function suggestPlan(durationMinutes: number | null, now: Date, timeZone: string): Plan {
+/** The next half hour by the clock. */
+export function nextHalfHour(now: Date, timeZone: string): WallTime {
   const wall = toWallTime(now, timeZone);
   const minutes = minutesBetween(`${dateOf(wall)}T00:00`, wall);
-  const start = addMinutes(wall, STEP_MINUTES - (minutes % STEP_MINUTES));
+  return addMinutes(wall, STEP_MINUTES - (minutes % STEP_MINUTES));
+}
+
+/**
+ * A first suggestion: the next half hour, for as long as the template takes. With a later
+ * `date`, the same time on that date. With a `time` too, exactly then.
+ */
+export function suggestPlan(
+  durationMinutes: number | null,
+  now: Date,
+  timeZone: string,
+  { date, time }: { date?: string; time?: string } = {},
+): Plan {
+  const next = nextHalfHour(now, timeZone);
+  const isLater = date !== undefined && date > dateOf(next);
+  const start = date && time ? `${date}T${time}` : isLater ? withDate(next, date) : next;
   const length = Math.min(durationMinutes ?? DEFAULT_MINUTES, DAY_MINUTES - 1);
   return { start, end: addMinutes(start, length), timeZone };
 }
@@ -54,7 +70,7 @@ export function movePlanTo(plan: Plan, timeZone: string): Plan {
 }
 
 /** Moves the start and keeps the length. */
-function moveStart(plan: Plan, start: string): Plan {
+export function moveStart(plan: Plan, start: WallTime): Plan {
   return { ...plan, start, end: addMinutes(start, minutesBetween(plan.start, plan.end)) };
 }
 

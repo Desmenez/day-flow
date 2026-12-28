@@ -264,6 +264,18 @@ describe('planning', () => {
     expect(ticks(id)).toEqual([false]);
   });
 
+  it('lists everything planned between two clock times, whatever its status', () => {
+    const [skipped, moved, planned] = [schedule(), schedule(), schedule()];
+    start();
+    repository.skip(skipped);
+    repository.changePlan(moved, later, null);
+    const between = (from: string, to: string) =>
+      repository.listPlannedBetween(from, to).map(({ id }) => id);
+    expect(between(plan.start, later.start)).toEqual([skipped, planned]);
+    expect(between(plan.start, '2027-01-01T00:00')).toEqual([skipped, planned, moved]);
+    expect(between('2026-12-29T18:01', later.start)).toEqual([]);
+  });
+
   it('lists what was finished since a moment', () => {
     const [first, second] = [schedule(), start()];
     repository.skip(first);

@@ -7,12 +7,57 @@
 | M2        | Activity execution: checklists, occurrences, completion and skip              | Done   |
 | M3        | Today and scheduling                                                          | Done   |
 | After M3  | Simple one-time reminders, the last part of the MVP                           | Done   |
-| M4        | Calendar: day, week, month, conflicts, rescheduling                           |        |
+| M4        | Calendar: day, week, month, conflicts, rescheduling                           | Review |
 | M5        | Repeating reminders and recurrence                                            |        |
 | M6        | Markdown import and export, ZIP, Share Sheet                                  |        |
 | M7        | Routines and history                                                          |        |
 | M8        | Backup and optional sync                                                      |        |
 | M9        | AI features                                                                   |        |
+
+## M4 report (2026-12-28)
+
+Tested in Expo Go. The owner hasn't checked it yet, and the installed app hasn't been updated.
+
+### Implemented
+
+- Calendar tab with Day (a timeline), Week (a list of seven days) and Month (a dot for each activity)
+- Arrows, swiping, a Today button and a jump to any date
+- Schedule from the calendar with + or by tapping a free time
+- "Next half hour", "30 min later" and "1 h later" when changing a time
+- A warning that names overlapping activities before saving, and an "Overlaps" label in Day and Week
+
+There is no database change and no new package. New code is in `src/features/calendar`, `overlaps.ts` and `overlap-notice.tsx` in `src/features/activities`, and `src/app/schedule.tsx`. Decisions 33–37 are in [DECISIONS.md](DECISIONS.md).
+
+### How to test
+
+1. Open Calendar and tap a free time. Choose a template and save.
+2. Schedule another at the same time, and read the warning before saving.
+3. Open one, tap "Change time or reminder" and try the three shortcuts.
+4. Move one past midnight and look at both days.
+5. Swipe between days, weeks and months. Tap a day in Month.
+
+### Acceptance criteria
+
+| Criterion                                                                | Result                                                              |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| Activities are on the right days in all three views, past midnight too   | Passed on the phone and in tests                                    |
+| Activities planned in another time zone                                  | Passed in tests; not tried on the phone                             |
+| Schedule from the calendar and return to that day                        | Passed on the phone                                                 |
+| Moving an activity updates the calendar and its reminder                 | Passed: the phone's alarm moved. Its arrival wasn't tested          |
+| Overlaps are shown before saving and in Day view, and never block saving | Passed on the phone                                                 |
+| A day with 20 activities stays readable and scrolls smoothly             | Passed on the phone with sample data: 3 slow frames of 414          |
+| Thai and English, light and dark, text at 150%                           | Passed on the phone, in dark English at 100% and light Thai at 150% |
+
+### Known limitations
+
+- Expo Go logs an error when it sets up the notification channel, and notifications aren't allowed for it. So a moved reminder has to be tried in the installed app, with the phone locked too.
+- Activities started without a planned time aren't in the calendar. M7 adds history.
+- An activity still needs a template, so there are no quick events.
+- TalkBack wasn't tested.
+
+### Next
+
+The owner's check, then an update of the installed app. M5 after approval.
 
 ## One-time reminders report (2026-12-28)
 

@@ -12,9 +12,10 @@ import { askForReminders } from '@/features/reminders/reminder-store';
 import { reminderMoment } from '@/features/reminders/reminders';
 import { useI18n } from '@/i18n/use-i18n';
 import { attempt } from '@/utils/attempt';
-import { addDays, dateOf, daysBetween, timeOf, toWallTime } from '@/utils/wall-time';
+import { addDays, addMinutes, dateOf, daysBetween, timeOf, toWallTime } from '@/utils/wall-time';
 
-import { findPlanError, setDate, setEndTime, setStartTime } from './plan';
+import { OverlapNotice } from './overlap-notice';
+import { findPlanError, moveStart, nextHalfHour, setDate, setEndTime, setStartTime } from './plan';
 import { useDescribePlan } from './use-describe-plan';
 
 type PlanFormProps = {
@@ -22,11 +23,20 @@ type PlanFormProps = {
   initialPlan: Plan;
   initialReminder: number | null;
   onSave: (plan: Plan, reminderMinutes: number | null) => void;
-  onSaved: () => void;
+  onSaved: (plan: Plan) => void;
+  /** The activity being changed. Empty when scheduling a new one. */
+  activityId?: string;
 };
 
 /** Chooses the date, start, end and reminder of an activity. */
-export function PlanForm({ title, initialPlan, initialReminder, onSave, onSaved }: PlanFormProps) {
+export function PlanForm({
+  title,
+  initialPlan,
+  initialReminder,
+  onSave,
+  onSaved,
+  activityId,
+}: PlanFormProps) {
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const { now, describeDay } = useDescribePlan();
@@ -47,7 +57,7 @@ export function PlanForm({ title, initialPlan, initialReminder, onSave, onSaved 
     if (isSaved.current) return;
     isSaved.current = attempt(t, () => onSave(plan, reminder));
     if (!isSaved.current) return;
-    onSaved();
+    onSaved(plan);
     if (reminder !== null && !isReminderPast) void askForReminders();
   };
 
@@ -97,6 +107,31 @@ export function PlanForm({ title, initialPlan, initialReminder, onSave, onSaved 
             </Text>
           ) : null}
         </View>
+        {activityId ? (
+          <View>
+            <Text variant="label" className="mb-2">
+              {t('plan.move')}
+            </Text>
+            <View className="flex-row flex-wrap gap-2">
+              <Chip
+                label={t('plan.move.next')}
+                selected={false}
+                onPress={() => setPlan(moveStart(plan, nextHalfHour(new Date(), plan.timeZone)))}
+              />
+              <Chip
+                label={t('plan.move.minutes', { minutes: 30 })}
+                selected={false}
+                onPress={() => setPlan(moveStart(plan, addMinutes(plan.start, 30)))}
+              />
+              <Chip
+                label={t('plan.move.hours', { hours: 1 })}
+                selected={false}
+                onPress={() => setPlan(moveStart(plan, addMinutes(plan.start, 60)))}
+              />
+            </View>
+          </View>
+        ) : null}
+        {error ? null : <OverlapNotice plan={plan} activityId={activityId} />}
         <ReminderPicker value={reminder} onChange={setReminder} isPast={isReminderPast && !error} />
       </ScrollView>
       <View

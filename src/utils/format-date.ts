@@ -35,11 +35,37 @@ export function formatMoment(instant: Date, { language, timeZone }: FormatOption
 
 /** A date such as "2026-12-29" as "Tue 29 Dec", with the year if it isn't this year's. */
 export function formatDay(date: string, today: string, language: Language): string {
-  return new Intl.DateTimeFormat(LOCALE_TAG[language], {
+  return formatDate(date, language, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
     year: date.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(`${date}T00:00Z`));
+  });
 }
+
+const formatDate = (date: string, language: Language, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(LOCALE_TAG[language], { ...options, timeZone: 'UTC' }).format(
+    new Date(`${date}T00:00Z`),
+  );
+
+/** For example "28 Dec – 3 Jan", with the year at the end if it isn't this year's. */
+export function formatDateRange(
+  first: string,
+  last: string,
+  today: string,
+  language: Language,
+): string {
+  const year = last.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric';
+  const start = formatDate(first, language, { day: 'numeric', month: 'short' });
+  const end = formatDate(last, language, { day: 'numeric', month: 'short', year });
+  // Non-breaking spaces, so a long title is split between the dates and not inside one.
+  return `${start.replace(/ /g, '\u00A0')} – ${end.replace(/ /g, '\u00A0')}`;
+}
+
+/** For example "December 2026" or "ธันวาคม 2569". */
+export const formatMonth = (date: string, language: Language): string =>
+  formatDate(date, language, { month: 'long', year: 'numeric' });
+
+/** For example "Tue" or "อ". Thai's short names are too long for a calendar column. */
+export const formatWeekday = (date: string, language: Language): string =>
+  formatDate(date, language, { weekday: language === 'th' ? 'narrow' : 'short' });

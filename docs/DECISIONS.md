@@ -100,7 +100,7 @@ An activity planned for 18:00–19:00 isn't late at 18:05. Between start and end
 
 ## 25. Fixed and flexible wait for M4 (2026-12-28)
 
-Agreed with the owner. Nothing would use them before rescheduling exists.
+Agreed with the owner. Nothing would use them before rescheduling exists. (Changed by 33.)
 
 ## 26. Dayflow is its own installed app (2026-12-28)
 
@@ -131,3 +131,23 @@ The question makes sense at that moment. Android stops showing it after two refu
 ## 32. vivo's battery setting is explained, not worked around (2026-12-28)
 
 With its default setting, the owner's vivo phone (OriginOS 6) deletes an app's alarms about 10 seconds after the app is left. The owner allowed background power usage for Dayflow, and the alarms then stayed. We found no way for the app to read that setting, so Settings explains it on vivo phones and offers a test reminder. Alarm-clock alarms might survive without it, but they need our own Android code, show an alarm icon in the status bar, and weren't tested on this phone.
+
+## 33. No fixed or flexible in M4 (2026-12-28)
+
+Agreed with the owner. This changes 25. The user moves every activity, so the label would do nothing, and it needs a database change and one more choice for each activity. It fits better when Dayflow can suggest new times.
+
+## 34. No dragging in the calendar (2026-12-28)
+
+Agreed with the owner. Dragging competes with scrolling and swiping, can move an activity by accident, and is hard with large text or a screen reader. Three shortcuts on the time screen cover small moves.
+
+## 35. Week is a list (2026-12-28)
+
+Agreed with the owner. Seven columns on a phone are about 50dp wide, too narrow for Thai or large text.
+
+## 36. The calendar shows only planned times (2026-12-28)
+
+Agreed with the owner. An activity started without a plan isn't shown, because the calendar is the plan. M7 adds history.
+
+## 37. Own calendar views, not a library (2026-12-28)
+
+Buddhist years, our colours, 150% text and the overlap rules would need changes to any library, and it would have to keep up with Expo. The views are small because the dates and layout are plain, tested functions. Swiping uses `react-native-gesture-handler`, which was already installed.

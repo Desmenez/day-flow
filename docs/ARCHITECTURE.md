@@ -54,6 +54,15 @@ A tick must not read the text again or redraw other checkboxes. That is why `Mar
 
 These have no React or database code. `useDescribePlan` connects them to the clock, time zone and language. `useNow` updates as each minute begins, so Today changes by itself, at midnight too.
 
+## Calendar
+
+`src/features/calendar`. `calendar.ts` has no React or database code: it works out which dates a view shows, turns activities into items in the phone's time zone, and places a day's items on the timeline.
+
+- Activities are read by clock time, which ignores time zones. So `searchRange` asks for three extra days on each side, and the exact day is worked out afterwards.
+- Day view has room for two activities side by side. Others are behind a "+1" button that opens Week. Those still to do get the room first.
+- Half an hour is as tall as a touch target and grows with the text size. Shorter activities are drawn at that height, so the "Overlaps" label comes from the times, not from the layout.
+- `calendar-position.ts` keeps the view and date, so that scheduling can return to the right day. It isn't saved.
+
 ## Reminders
 
 `src/features/reminders`. The database decides which reminders should exist, and a sync makes the phone match.

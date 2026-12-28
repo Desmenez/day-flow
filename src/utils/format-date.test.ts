@@ -1,4 +1,11 @@
-import { formatDay, formatDayHeading, formatMoment } from './format-date';
+import {
+  formatDateRange,
+  formatDay,
+  formatDayHeading,
+  formatMoment,
+  formatMonth,
+  formatWeekday,
+} from './format-date';
 
 const lateEveningUtc = new Date('2026-12-27T17:30:00Z');
 
@@ -27,4 +34,15 @@ it('shows a date, with the year only if it is another year', () => {
   expect(formatDay('2026-12-29', '2026-12-28', 'en')).toMatch(/^Tue,? 29 Dec$/);
   expect(formatDay('2027-01-01', '2026-12-28', 'en')).toMatch(/^Fri,? 1 Jan 2027$/);
   expect(formatDay('2027-01-01', '2026-12-28', 'th')).toMatch(/1 ม\.ค\. (พ\.ศ\. )?2570$/);
+});
+
+it('names weeks, months and weekdays', () => {
+  const week = (today: string) =>
+    formatDateRange('2026-12-28', '2027-01-03', today, 'en').replace(/\u00A0/g, ' ');
+  expect(week('2026-12-28')).toBe('28 Dec – 3 Jan 2027');
+  expect(week('2027-01-01')).toBe('28 Dec – 3 Jan');
+  expect(formatMonth('2026-12-29', 'en')).toBe('December 2026');
+  expect(formatMonth('2026-12-29', 'th')).toMatch(/ธันวาคม (พ\.ศ\. )?2569$/);
+  expect(formatWeekday('2026-12-29', 'en')).toBe('Tue');
+  expect(formatWeekday('2026-12-29', 'th')).toBe('อ');
 });

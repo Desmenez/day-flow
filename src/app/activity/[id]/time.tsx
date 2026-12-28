@@ -33,6 +33,7 @@ export default function ChangeTimeScreen() {
     <>
       <Stack.Screen options={{ title: t('plan.change') }} />
       <PlanForm
+        activityId={id}
         title={activity.title}
         initialPlan={movePlanTo(plan, timeZone)}
         initialReminder={activity.reminderMinutes}

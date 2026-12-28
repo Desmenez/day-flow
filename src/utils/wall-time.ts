@@ -68,6 +68,10 @@ export const addMinutes = (wall: WallTime, minutes: number): WallTime =>
 
 export const addDays = (wall: WallTime, days: number): WallTime => addMinutes(wall, days * 24 * 60);
 
+/** Moves a date such as "2026-12-29" by whole days. */
+export const shiftDate = (date: string, days: number): string =>
+  dateOf(addDays(`${date}T00:00`, days));
+
 /** By the clock, ignoring daylight saving. */
 export const minutesBetween = (from: WallTime, to: WallTime): number =>
   (asUtc(to) - asUtc(from)) / MINUTE_MS;

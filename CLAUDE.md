@@ -2,7 +2,7 @@
 
 Personal life planner: schedule an activity, get reminded, open it, and work through its Markdown checklist. Built for personal use first, with room to become a commercial product.
 
-**Status:** M0 (foundation), M1 (Activity Library), M2 (Activity Execution), M3 (Today and scheduling) and one-time reminders are done, which completes the MVP. M4 (Calendar) is next and has not started. See `docs/ROADMAP.md`.
+**Status:** M0 (foundation), M1 (Activity Library), M2 (Activity Execution), M3 (Today and scheduling) and one-time reminders are done, which completes the MVP. M4 (Calendar) is built and waits for the owner's check and an update of the installed app. See `docs/ROADMAP.md`.
 
 ## Working agreement
 
@@ -40,6 +40,8 @@ pnpm db:check
 - **Activities are copies.** Only "Update from template" may change an activity's content, and never a finished one.
 - **Planned times** are clock times with a time zone, never UTC. Convert them only with `src/utils/wall-time.ts` and `planMoments`. "Now" and "overdue" are calculated, never saved.
 - **Plans change only in the activity repository** (`schedule`, `changePlan`, `startPlanned`, `skip`, `reopen`, `delete`), because reminders follow every change there.
+- **Overlaps** are calculated in `src/features/activities/overlaps.ts`, never saved. They warn and never block. Two blocks side by side in Day view don't always overlap, because short ones are drawn taller.
+- **What the calendar shows** (view and date) is in `calendar-position.ts`. An empty date means today.
 - **Reminders** are worked out from the activities. Only `src/features/reminders/reminder-store.ts` schedules or cancels them.
 - **Two apps:** test new work in Expo Go; the owner's data is in the installed app (`app.dayflow.planner`). `android/` is generated and not in Git, so change native settings in `app.json` or `plugins/`. Never commit the signing key. See `docs/DEVELOPMENT.md`.
 - **Don't turn off `usePreventRemove` while its screen is closing.** The header then updates on a closed screen, which crashes the installed app. See `template-editor.tsx`.

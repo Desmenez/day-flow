@@ -1,4 +1,16 @@
-import { and, asc, count, desc, eq, getTableColumns, gte, inArray, isNull, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  getTableColumns,
+  gte,
+  inArray,
+  isNull,
+  lt,
+  sql,
+} from 'drizzle-orm';
 
 import { activities, activityTemplates, checklistItems, type ActivityStatus } from '../schema';
 import { runInTransaction } from '../transaction';
@@ -153,6 +165,17 @@ export function createActivityRepository(
     listPlanned(): ActivitySummary[] {
       return selectSummaries()
         .where(eq(activities.status, 'planned'))
+        .orderBy(asc(activities.plannedStart), asc(activities.createdAt))
+        .all();
+    },
+
+    /**
+     * Everything with a planned start from `from` up to, but not including, `to`, whatever
+     * its status. Compares clock times and ignores time zones, so ask for a few days extra.
+     */
+    listPlannedBetween(from: WallTime, to: WallTime): ActivitySummary[] {
+      return selectSummaries()
+        .where(and(gte(activities.plannedStart, from), lt(activities.plannedStart, to)))
         .orderBy(asc(activities.plannedStart), asc(activities.createdAt))
         .all();
     },

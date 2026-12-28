@@ -29,6 +29,20 @@ describe('suggestPlan', () => {
   ])('at %s for %s minutes', (now, duration, start, end) => {
     expect(suggestPlan(duration, new Date(now), timeZone)).toEqual(plan(start, end));
   });
+
+  it.each([
+    ['a later date', { date: '2026-12-31' }, '2026-12-31T17:30', '2026-12-31T18:00'],
+    ['a past date', { date: '2026-12-20' }, '2026-12-29T17:30', '2026-12-29T18:00'],
+    [
+      'a date and time',
+      { date: '2026-12-31', time: '23:45' },
+      '2026-12-31T23:45',
+      '2027-01-01T00:15',
+    ],
+  ])('for %s', (_name, wanted, start, end) => {
+    const now = new Date('2026-12-29T10:10:00Z');
+    expect(suggestPlan(null, now, timeZone, wanted)).toEqual(plan(start, end));
+  });
 });
 
 describe('changing a plan', () => {

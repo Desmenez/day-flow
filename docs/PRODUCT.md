@@ -13,7 +13,7 @@ Dayflow helps people plan their day and gives them what they need to do each act
 | Fixed activity    | Has a set time, such as a meeting                                                                                             |
 | Flexible activity | Can move when the day changes, such as cooking or exercise                                                                    |
 
-Fixed and flexible are not in the app yet. M4 adds them with rescheduling, and treats existing activities as fixed until the user says otherwise.
+Fixed and flexible are not in the app. The user moves every activity, so the label would do nothing yet. They can be added when Dayflow suggests new times, with existing activities treated as fixed until the user says otherwise.
 
 ## Rules
 
@@ -22,6 +22,8 @@ Fixed and flexible are not in the app yet. M4 adds them with rescheduling, and t
 - An activity is overdue when its planned end passes and it hasn't been started. It stays on Today until the user starts, skips, changes or deletes it.
 - An activity has one reminder or none. New ones start with 10 minutes before. The app says so before saving if a reminder's time has already passed.
 - A reminder disappears when its activity is started, skipped or deleted, and moves with its time.
+- Activities may overlap. The app names the others before saving and never stops the user. Only planned and started activities count, and one that ends as another starts doesn't overlap it.
+- The calendar shows activities with a planned time, at that time, also when they are finished or skipped.
 - Changing the template never changes a planned time or its reminder.
 - A planned time stays the same moment when the user travels: 18:00 in Bangkok is shown as 20:00 in Tokyo.
 - Ticks follow a step only when the match is certain. The app says how many would be lost before updating.
@@ -35,7 +37,9 @@ Fixed and flexible are not in the app yet. M4 adds them with rescheduling, and t
 
 Today, Calendar, Library and Settings tabs, plus the activity execution screen.
 
-Today shows, in order: in progress, overdue, planned for today, upcoming days, and done today. The upcoming list is there because the calendar comes in M4.
+Today shows, in order: in progress, overdue, planned for today, upcoming days, and done today. The upcoming list was added before the calendar. The owner will decide whether to keep it after using both.
+
+Calendar has three views. Day is a timeline, where an activity that passes midnight is on both days. Week is a list and Month has a dot for each activity that wasn't skipped; both show an activity on the day it starts.
 
 ## Scope
 

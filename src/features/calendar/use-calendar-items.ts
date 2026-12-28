@@ -1,0 +1,51 @@
+import { useCallback, useMemo } from 'react';
+
+import { useDatabaseQuery } from '@/db/use-database-query';
+import type { RowDetail } from '@/features/activities/activity-list';
+import { activityRepository } from '@/features/activities/activity-store';
+import { searchRange } from '@/features/activities/overlaps';
+import { useDescribePlan } from '@/features/activities/use-describe-plan';
+import { useI18n } from '@/i18n/use-i18n';
+
+import { toCalendarItems, type CalendarItem } from './calendar';
+
+/** Everything planned on these dates, and some days around them. Follows the database. */
+export function useCalendarItems(first: string, last: string, timeZone: string): CalendarItem[] {
+  const [from, to] = searchRange(first, last);
+  const activities = useDatabaseQuery(
+    useCallback(() => activityRepository.listPlannedBetween(from, to), [from, to]),
+  );
+  return useMemo(() => toCalendarItems(activities, timeZone), [activities, timeZone]);
+}
+
+/** The line under an activity's title, such as "Overlaps · 18:00–19:00". */
+export function useDescribeItem() {
+  const { t } = useI18n();
+  const { describePlan } = useDescribePlan();
+
+  return ({ activity, overlaps }: CalendarItem): RowDetail => {
+    const plan = describePlan(activity);
+    const time = plan?.time ?? '';
+    const withTime = (...labels: (string | false)[]) =>
+      [...labels, time].filter(Boolean).join(' · ');
+
+    if (activity.status === 'completed') {
+      const text = withTime(t('calendar.completed'));
+      return { text, icon: 'checkmark-circle', isFaded: true };
+    }
+    if (activity.status === 'skipped') {
+      const text = withTime(t('calendar.skipped'));
+      return { text, icon: 'play-skip-forward-circle', isFaded: true };
+    }
+    if (activity.status === 'planned' && plan?.state === 'overdue') {
+      return { text: withTime(t('today.overdue')), tone: 'danger' };
+    }
+    const state =
+      activity.status === 'in_progress'
+        ? t('activity.inProgress')
+        : plan?.state === 'now' && t('plan.now');
+    const text = withTime(state, overlaps && t('calendar.overlaps'));
+    if (overlaps) return { text, tone: 'danger', icon: 'alert-circle-outline' };
+    return { text, tone: state ? 'accent' : undefined };
+  };
+}
