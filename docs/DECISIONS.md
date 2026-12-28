@@ -80,7 +80,7 @@ Complete and Skip act at once because Reopen undoes them. Updating and deleting 
 
 ## 20. One-time reminders right after M3 (2026-12-28)
 
-Agreed with the owner. The core loop needs reminders, and reminders need a scheduled time. Exact alarms need a development build instead of Expo Go.
+Agreed with the owner. The core loop needs reminders, and reminders need a scheduled time. (This first said that exact alarms need a development build. They don't: see 26.)
 
 ## 21. Planned times keep their moment when travelling (2026-12-28)
 
@@ -102,7 +102,28 @@ An activity planned for 18:00–19:00 isn't late at 18:05. Between start and end
 
 Agreed with the owner. Nothing would use them before rescheduling exists.
 
-## Planned
+## 26. Dayflow is its own installed app (2026-12-28)
 
-- **Exact alarms:** Android 14+ denies them by default. Decide on the permission with one-time reminders, which are next.
-- **Moving to a development build:** it's a separate app with an empty database, so the owner's data in Expo Go has to be moved first.
+Agreed with the owner. Expo Go can show local reminders, and exact ones if the user allows "Alarms & reminders" for it. But it loads Dayflow from the development computer, so a reminder tapped away from home may not open anything. A release build contains everything it needs. Expo Go stays as the place to try changes.
+
+The app is built on the owner's computer, which is free and needs no account. Its permanent ID is `app.dayflow.planner`. Changing the ID would make a separate app with no data.
+
+## 27. `USE_EXACT_ALARM` for reminders (2026-12-28)
+
+Android grants it when the app is installed, so there is no second permission to ask for. The other choice, `SCHEDULE_EXACT_ALARM`, is denied by default on Android 14+ and has to be turned on in settings. Google Play accepts `USE_EXACT_ALARM` only for alarm, timer and calendar apps that show event notifications, so check this again before publishing. On Android 12 it doesn't exist, and reminders there can be late.
+
+## 28. Reminder as a column, not a table (2026-12-28)
+
+Each activity has at most one reminder, so `activities.reminder_minutes` is enough. It needs no extra writes to stay correct when an activity changes. If M5 needs several reminders for one activity, a table can be filled from this column.
+
+## 29. Copies made by hand before M8 (2026-12-28)
+
+Agreed with the owner. The two copy buttons were needed to leave Expo Go, and they stay because there is no other backup until M8. A copy replaces everything; it doesn't merge.
+
+## 30. No Android backup (2026-12-28)
+
+Agreed with the owner. `allowBackup` is off, so Android doesn't send Dayflow's data to the user's Google account. The cost is that losing the phone loses everything except copies saved elsewhere.
+
+## 31. Ask for notifications when a reminder is saved (2026-12-28)
+
+The question makes sense at that moment. Android stops showing it after two refusals, so Dayflow can ask on each save without nagging. After that, the activity and Settings show that notifications are off, with a button to Android's settings.

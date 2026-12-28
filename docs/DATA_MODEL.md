@@ -44,6 +44,7 @@ One time the user does something.
 | `status`                                                                               | `planned`, `in_progress`, `completed` or `skipped`. Checked by the app, not the database    |
 | `planned_start`, `planned_end`                                                         | Local clock times such as `2026-12-29T18:00`. An end after midnight has the next day's date |
 | `planned_time_zone`                                                                    | The IANA zone those times are in. All three are set, or none                                |
+| `reminder_minutes`                                                                     | Minutes before the planned start: 0 is at the start, and null is no reminder                |
 | `started_at`                                                                           | Empty until it is started. Reopen uses this to choose between `planned` and `in_progress`   |
 | `finished_at`                                                                          | When it was completed or skipped. Emptied by Reopen                                         |
 | `created_at`, `updated_at`                                                             | UTC milliseconds. Ticking doesn't change `updated_at`                                       |
@@ -70,12 +71,10 @@ categories 1─* activity_templates *─* tags
                     │ 1
                     │ * (optional; set to null if the template is deleted)
 recurrence_series 1─* activities 1─* checklist_items
-                                           1─* reminders
 assets *─* activity_templates / activities
 ```
 
 - **IDs** are UUIDs, so rows can be merged if sync is added.
-- **Reminders** use the start from `planMoments`, and follow every change the activity repository makes to a plan.
 - **Recurrence** uses RFC 5545 RRULE strings. An occurrence is identified by its series and original start time, and becomes a row only when it is edited, started or needed for a reminder.
 
 ## Time
@@ -83,7 +82,7 @@ assets *─* activity_templates / activities
 | What                                      | Stored as                                    |
 | ----------------------------------------- | -------------------------------------------- |
 | Planned start and end                     | Local wall-clock time plus an IANA time zone |
-| Reminder time                             | UTC, derived from the above                  |
+| Reminder time                             | Not stored: worked out from the above        |
 | Things that happened (completed, updated) | UTC milliseconds                             |
 
 An activity belongs to its start date in the phone's current time zone. Today also shows one that began yesterday and hasn't ended.

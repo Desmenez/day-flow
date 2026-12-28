@@ -1,18 +1,65 @@
 # Roadmap
 
-| Milestone | Scope                                                                         | Status                                   |
-| --------- | ----------------------------------------------------------------------------- | ---------------------------------------- |
-| M0        | Project foundation                                                            | Done                                     |
-| M1        | Activity Library: template CRUD, editor, Markdown preview, samples, AI prompt | Done                                     |
-| M2        | Activity execution: checklists, occurrences, completion and skip              | Done                                     |
-| M3        | Today and scheduling                                                          | Implemented, awaiting the owner's review |
-| After M3  | Simple one-time reminders, the last part of the MVP                           | Next                                     |
-| M4        | Calendar: day, week, month, conflicts, rescheduling                           |                                          |
-| M5        | Repeating reminders and recurrence                                            |                                          |
-| M6        | Markdown import and export, ZIP, Share Sheet                                  |                                          |
-| M7        | Routines and history                                                          |                                          |
-| M8        | Backup and optional sync                                                      |                                          |
-| M9        | AI features                                                                   |                                          |
+| Milestone | Scope                                                                         | Status                   |
+| --------- | ----------------------------------------------------------------------------- | ------------------------ |
+| M0        | Project foundation                                                            | Done                     |
+| M1        | Activity Library: template CRUD, editor, Markdown preview, samples, AI prompt | Done                     |
+| M2        | Activity execution: checklists, occurrences, completion and skip              | Done                     |
+| M3        | Today and scheduling                                                          | Done                     |
+| After M3  | Simple one-time reminders, the last part of the MVP                           | Done, data not moved yet |
+| M4        | Calendar: day, week, month, conflicts, rescheduling                           |                          |
+| M5        | Repeating reminders and recurrence                                            |                          |
+| M6        | Markdown import and export, ZIP, Share Sheet                                  |                          |
+| M7        | Routines and history                                                          |                          |
+| M8        | Backup and optional sync                                                      |                          |
+| M9        | AI features                                                                   |                          |
+
+## One-time reminders report (2026-12-28)
+
+The owner ended the phone tests early and accepted the result. What wasn't tested is listed below.
+
+### Implemented
+
+- One reminder for each activity: none, at the start, or 10 min, 30 min, 1 h or 1 day before. New activities start with 10 min before
+- The reminder follows the activity when it is changed, started, skipped, reopened or deleted
+- Tapping a reminder opens its activity
+- A notice and a button when notifications are off, and a warning when a reminder's time has already passed
+- Settings: reminder status, a test reminder, help for vivo phones, "Save a copy" and "Use a saved copy"
+- Dayflow as its own installed app, `app.dayflow.planner`
+
+New code is in `src/features/reminders`, `src/features/settings/data-copy.ts`, `src/db/database-copy.ts`, `plugins/with-release-signing.js` and migration `0005`. Decisions 26–31 are in [DECISIONS.md](DECISIONS.md).
+
+### Results
+
+| Check                                                                            | Result                                                  |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| A reminder arrives on time with the app closed                                   | Passed on the phone, after changing its battery setting |
+| Tapping it opens the right activity from a closed app, and Back goes to Today    | Passed on the phone                                     |
+| Change, start, skip, reopen and delete set or cancel the reminder                | Passed on the phone                                     |
+| Updated or deleted template: the reminder still arrives, with the updated title  | Passed on the phone                                     |
+| Notifications refused: the activity is saved and shows the notice                | Passed on the phone                                     |
+| A reminder survives an app update, and keeps its moment in another time zone     | Passed on the phone                                     |
+| An M3 database upgrades with nothing lost                                        | Passed in tests                                         |
+| Copy saved in Expo Go, then opened and checked there                             | Passed on the phone; replacing the data wasn't tried    |
+| Phone locked, left idle, restarted or turned off; app force stopped              | Not tested                                              |
+| A shown notification disappears when its activity is started, skipped or deleted | Not tested on the phone                                 |
+| New screens in Thai, in the light theme and with text at 150%                    | Not tested on the phone                                 |
+
+### Problems found on the phone
+
+- With its default battery setting, the vivo phone deletes Dayflow's alarms about 10 seconds after the app is left, so reminders don't arrive. "Allow background power usage" fixes it. See [DEVELOPMENT.md](DEVELOPMENT.md).
+- Saving an edited template closed the installed app, although the edit was saved. Fixed.
+- After refusing Android's question, "Turn on notifications" opened the phone's settings straight away. Fixed, but not checked again on the phone.
+
+### Known limitations
+
+- If the time zone changes while Dayflow is in memory, it keeps showing times in the old zone until it is fully closed and opened again. Until then, reminder text can show the old zone too. The reminder still arrives at the right moment.
+- Dayflow can't tell whether a vivo phone is deleting its reminders.
+- The app still has Expo's default icon.
+
+### Next
+
+Move the data from Expo Go after the owner agrees to replace the installed app's data. Then M4, after approval.
 
 ## M3 report (2026-12-28)
 
@@ -57,7 +104,7 @@ New code is in `src/features/activities` (`plan.ts`, `today.ts`, `describe-plan.
 
 ### Next
 
-Simple one-time reminders, after approval. Exact reminders need a development build, which starts with an empty database, so decide first how to move the data from Expo Go.
+Simple one-time reminders, after approval.
 
 ## M2 report (2026-12-28)
 

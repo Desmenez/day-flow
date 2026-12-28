@@ -20,7 +20,9 @@ Fixed and flexible are not in the app yet. M4 adds them with rescheduling, and t
 - Editing or deleting a template never changes activities made from it. One in progress offers "Update from template"; a finished one never changes.
 - A planned activity always has a start and an end. It can be read and skipped, but its steps can be ticked only after Start.
 - An activity is overdue when its planned end passes and it hasn't been started. It stays on Today until the user starts, skips, changes or deletes it.
-- Changing the template never changes a planned time.
+- An activity has one reminder or none. New ones start with 10 minutes before. The app says so before saving if a reminder's time has already passed.
+- A reminder disappears when its activity is started, skipped or deleted, and moves with its time.
+- Changing the template never changes a planned time or its reminder.
 - A planned time stays the same moment when the user travels: 18:00 in Bangkok is shown as 20:00 in Tokyo.
 - Ticks follow a step only when the match is certain. The app says how many would be lost before updating.
 - Completing and skipping can be undone with Reopen, which keeps the ticks. An activity skipped before it started goes back to planned.
@@ -37,6 +39,8 @@ Today shows, in order: in progress, overdue, planned for today, upcoming days, a
 
 ## Scope
 
-The MVP is M0–M3 plus simple one-time reminders, built right after M3 because they need a scheduled time. Repeating reminders are in M5.
+The MVP is M0–M3 plus simple one-time reminders. Repeating reminders are in M5.
+
+"Save a copy" and "Use a saved copy" in Settings move or keep all data by hand. Automatic backup and sync are in M8.
 
 Smart scheduling, sync, accounts and AI features come after the MVP.

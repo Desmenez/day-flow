@@ -54,6 +54,21 @@ A tick must not read the text again or redraw other checkboxes. That is why `Mar
 
 These have no React or database code. `useDescribePlan` connects them to the clock, time zone and language. `useNow` updates as each minute begins, so Today changes by itself, at midnight too.
 
-## Planned: notifications (next)
+## Reminders
 
-The database decides which reminders should exist. A reconcile step compares that with what the operating system has scheduled and fixes the difference.
+`src/features/reminders`. The database decides which reminders should exist, and a sync makes the phone match.
+
+- `reminders.ts`: when each reminder is due and what it says. No React, database or notification code.
+- `reminder-sync.ts`: compares the database with the phone and fixes the difference. The phone is passed in, so tests use a pretend one.
+- `reminder-store.ts`: the only code that talks to `expo-notifications`. It also knows whether notifications are allowed and which reminders failed.
+- `reminder-listener.tsx`: runs the sync after any change to `activities`, on opening, on returning to the app, and when the language or time zone changes. It also opens the activity of a tapped reminder.
+
+Screens never set a reminder themselves. They change the activity, and the sync follows.
+
+The phone's own list isn't proof that a reminder will arrive: Android drops the alarms of an app that is force-stopped, but `expo-notifications` still lists them. So opening or returning to the app sets them all again. Setting one with the same ID replaces it.
+
+After a restart, `expo-notifications` sets future reminders again without opening Dayflow, once the phone has been unlocked. It removes any whose time has passed.
+
+## Saved copies
+
+`src/db/database-copy.ts` checks a copy and `src/features/settings/data-copy.ts` reads and writes files. A copy is the whole SQLite database. It is opened in memory, checked and upgraded there before the user is asked, so a bad file never touches the current data. SQLite's backup then replaces the database in one step, and the app restarts.

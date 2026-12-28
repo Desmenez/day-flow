@@ -21,6 +21,37 @@ Open a new terminal afterwards so it picks up the new `PATH`.
 
 The Play Store version of Expo Go may be for a newer SDK, which can't open this project.
 
+## Install the real app
+
+Dayflow on the phone is a release build. It works without this computer and keeps its own data, separate from Expo Go.
+
+You need Java 17, the Android SDK (platform 36, build tools 36.0.0 and 35.0.0, NDK 27.1.12297006 and CMake 3.22.1), and the environment variables `JAVA_HOME` and `ANDROID_HOME`.
+
+You also need the signing key. `signing.properties` and its key file are in `../signing`, outside this repository, or wherever `DAYFLOW_SIGNING` points. Never commit them. **Keep a spare copy of that folder:** Android only accepts updates signed with the same key, and uninstalling the app deletes its data.
+
+1. Raise `android.versionCode` in `app.json`.
+2. Generate the native project. Repeat this only after changing `app.json`, a plugin or a native package:
+
+   ```powershell
+   pnpm expo prebuild --platform android --no-install
+   ```
+
+   This changes the `android` script in `package.json`. Undo that.
+
+3. Build and install over the current app, which keeps its data:
+
+   ```powershell
+   cd android; .\gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a; adb install -r app\build\outputs\apk\release\app-release.apk
+   ```
+
+`android/` is generated and not in Git. Change native settings in `app.json` or `plugins/`, never there.
+
+## Reminders on vivo phones
+
+With its default battery setting, OriginOS 6 freezes Dayflow about 10 seconds after you leave it and deletes all of its alarms, so reminders don't arrive. Android gives the app no way to see this. Choose App info → Battery usage → Background power control → **Allow background power usage**, once for each phone.
+
+To check, send a test reminder from Settings, leave the app for 30 seconds, and run `adb shell dumpsys alarm`. The reminder should still be listed as `expo.modules.notifications.NOTIFICATION_EVENT`. If it was deleted, it's in the removal history with `Reason=frozen`.
+
 ## Commands
 
 | Command                                    | Purpose                                      |
