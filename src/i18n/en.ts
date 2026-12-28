@@ -5,7 +5,8 @@ export const en = {
   'tabs.settings': 'Settings',
 
   'today.empty.title': 'Nothing planned today',
-  'today.empty.body': 'Open a template in your Library and tap Schedule.',
+  'today.empty.body':
+    'Tap + to write what you want to do, or schedule a template from your Library.',
   'today.openLibrary': 'Open Library',
   'today.overdue': 'Overdue',
   'today.upcoming': 'Upcoming',
@@ -183,6 +184,15 @@ export const en = {
   'activity.update.losesTicks':
     'Some ticked steps were changed or removed. Ticks you will lose: {count}.',
   'activity.update.confirm': 'Update',
+  'activity.delete.own': '"{title}" will be deleted. This can\'t be undone.',
+  'own.new': 'New activity',
+  'own.edit': 'Edit activity',
+  'own.mode.time': 'Time and reminder',
+  'own.text': 'Notes',
+  'own.text.placeholder': 'Write anything: notes, steps, a shopping list…',
+  'own.fromLibrary': 'Choose from Library',
+  'own.noReminder': 'No reminder',
+  'own.error.empty': 'Write a title or some text first.',
   'editor.title.new': 'New template',
   'editor.title.edit': 'Edit template',
   'editor.save': 'Save',
@@ -219,6 +229,7 @@ export const en = {
   'editor.format.number': 'Numbered list',
   'editor.format.task': 'Checkbox',
   'editor.format.bold': 'Bold',
+  'editor.format.italic': 'Italic',
   'editor.discard.title': 'Discard your changes?',
   'editor.discard.body': "What you've changed here hasn't been saved.",
   'editor.discard.confirm': 'Discard',

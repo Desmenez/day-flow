@@ -60,6 +60,18 @@ export function matchTicks({ oldTasks, oldItems, newTasks, now }: MatchTicksOpti
   };
 }
 
+/**
+ * The checklist of a text whose editor showed the ticks, so the new text decides what is ticked.
+ * A step that was already ticked keeps its time.
+ */
+export function writtenTicks(options: MatchTicksOptions): ChecklistItemInput[] {
+  const { newTasks, now } = options;
+  return matchTicks(options).items.map((item, position) => ({
+    ...item,
+    checkedAt: newTasks[position]?.checked ? (item.checkedAt ?? now) : null,
+  }));
+}
+
 function groupByText(tasks: Task[]): Map<string, number[]> {
   const positions = new Map<string, number[]>();
   tasks.forEach(({ text }, position) => {

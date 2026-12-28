@@ -1,0 +1,47 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
+
+import { EmptyState } from '@/components/ui/empty-state';
+import { isOwn } from '@/db/repositories/activity-repository';
+import { activityRepository, changeOwnActivity } from '@/features/activities/activity-store';
+import { OwnActivityEditor } from '@/features/activities/own-activity-editor';
+import { toRichText } from '@/features/markdown/rich-text';
+import { useI18n } from '@/i18n/use-i18n';
+
+/** Changes the text of an activity the user wrote. */
+export default function EditActivityScreen() {
+  const { t } = useI18n();
+  const router = useRouter();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  // Read once: the editor keeps its own copy until the user saves.
+  const [saved] = useState(() => {
+    const activity = activityRepository.get(id);
+    if (!activity || !isOwn(activity)) return undefined;
+    const checked = activityRepository.listItems(id).map((item) => item.checkedAt !== null);
+    return { activity, text: toRichText(activity.markdown, checked) };
+  });
+
+  if (!saved) {
+    return (
+      <View className="flex-1 bg-canvas">
+        <EmptyState
+          icon="help-circle-outline"
+          title={t('activity.missing.title')}
+          body={t('activity.missing.body')}
+        />
+      </View>
+    );
+  }
+  const { activity, text } = saved;
+  return (
+    <OwnActivityEditor
+      screenTitle={t('own.edit')}
+      title={activity.title}
+      categoryId={activity.categoryId}
+      text={text}
+      onSave={(content) => changeOwnActivity(activity, content)}
+      onSaved={() => router.back()}
+    />
+  );
+}

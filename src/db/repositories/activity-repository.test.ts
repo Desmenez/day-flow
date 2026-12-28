@@ -5,7 +5,7 @@ import { createTestDatabase } from '@/test/test-database';
 import { migrateDatabase } from '../migrate';
 import { activities, checklistItems } from '../schema';
 import type { Database } from '../types';
-import { createActivityRepository, type ActivityRepository } from './activity-repository';
+import { createActivityRepository, isOwn, type ActivityRepository } from './activity-repository';
 import {
   createTemplateRepository,
   type Template,
@@ -314,6 +314,71 @@ describe('updateFromTemplate', () => {
     repository.complete(id);
     expect(() => repository.updateFromTemplate(id, template, [])).toThrow('finished');
     expect(ticks(id)).toHaveLength(2);
+  });
+});
+
+describe('activities without a template', () => {
+  const plan = { start: '2026-12-29T18:00', end: '2026-12-29T18:30', timeZone: 'Asia/Bangkok' };
+  const content = { title: 'ซื้อของ', categoryId: 'other', markdown: '- [ ] นม\n- [x] ไข่\n' };
+  const schedule = () => repository.scheduleOwn(content, [false, true], plan, null);
+  const get = (id: string) => {
+    const activity = repository.get(id);
+    if (!activity) throw new Error('Nothing was saved');
+    return activity;
+  };
+
+  it('are planned with what the user wrote', () => {
+    const id = schedule();
+    expect(get(id)).toMatchObject({
+      ...content,
+      templateId: null,
+      status: 'planned',
+      plannedStart: plan.start,
+      plannedEnd: plan.end,
+      reminderMinutes: null,
+    });
+    expect(isOwn(get(id))).toBe(true);
+    expect(ticks(id)).toEqual([false, true]);
+    expect(repository.listPlanned()).toMatchObject([{ id, totalItems: 2, checkedItems: 1 }]);
+  });
+
+  it('are told apart from a copy whose template was deleted', () => {
+    const template = addTemplate();
+    const id = start(template);
+    templates.delete(template.id);
+    expect(get(id).templateId).toBeNull();
+    expect(isOwn(get(id))).toBe(false);
+  });
+
+  it('can be changed before and after starting, and keep their plan', () => {
+    const id = schedule();
+    repository.changeOwn(id, { ...content, title: 'New' }, [{ checkedAt: null }]);
+    expect(get(id)).toMatchObject({ title: 'New', status: 'planned', plannedStart: plan.start });
+    expect(ticks(id)).toEqual([false]);
+
+    repository.startPlanned(id);
+    repository.changeOwn(id, { ...content, markdown: 'No steps' }, []);
+    expect(get(id)).toMatchObject({ markdown: 'No steps', status: 'in_progress' });
+    expect(ticks(id)).toEqual([]);
+  });
+
+  it('cannot be changed when finished', () => {
+    const id = schedule();
+    repository.startPlanned(id);
+    repository.complete(id);
+    expect(() => repository.changeOwn(id, { ...content, title: 'New' }, [])).toThrow('finished');
+    expect(get(id).title).toBe(content.title);
+    expect(ticks(id)).toHaveLength(2);
+  });
+
+  it('and copies of a template are only changed in their own way', () => {
+    const template = addTemplate();
+    const copy = start(template);
+    const own = schedule();
+    expect(() => repository.changeOwn(copy, content, [])).toThrow();
+    expect(() => repository.updateFromTemplate(own, template, [])).toThrow();
+    expect(get(copy).title).toBe('Curry');
+    expect(get(own).title).toBe(content.title);
   });
 });
 

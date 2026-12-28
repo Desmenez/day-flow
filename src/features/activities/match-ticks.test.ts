@@ -1,7 +1,7 @@
 import { listTasks } from '@/features/markdown/list-tasks';
 import { parseMarkdown } from '@/features/markdown/parse-markdown';
 
-import { matchTicks } from './match-ticks';
+import { matchTicks, writtenTicks } from './match-ticks';
 
 const readTasks = (markdown: string) => listTasks(parseMarkdown(markdown));
 const tickedAt = new Date(1);
@@ -75,4 +75,20 @@ it('starts new steps as they are written', () => {
   const { items, summary } = match('- [ ] a', '- [x] a\n- [x] b');
   expect(summary).toEqual(['a', 'new ticked']);
   expect(items[1]?.checkedAt).toEqual(now);
+});
+
+it('ticks what the user wrote, and keeps the time of steps that were already ticked', () => {
+  const oldTasks = readTasks('- [ ] a\n- [ ] b\n- [ ] c');
+  const oldItems = ['a', 'b', 'c'].map((id, position) => ({
+    id,
+    position,
+    checkedAt: id === 'c' ? null : tickedAt,
+  }));
+  const newTasks = readTasks('- [x] a\n- [ ] b\n- [x] c\n- [ ] d');
+  expect(writtenTicks({ oldTasks, oldItems, newTasks, now })).toEqual([
+    { id: 'a', checkedAt: tickedAt },
+    { id: 'b', checkedAt: null },
+    { id: 'c', checkedAt: now },
+    { checkedAt: null },
+  ]);
 });

@@ -5,20 +5,21 @@ import { View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useDatabaseQuery } from '@/db/use-database-query';
+import type { ScheduleParams } from '@/features/calendar/schedule-params';
 import { TemplateList } from '@/features/templates/template-list';
 import { templateRepository } from '@/features/templates/template-store';
 import { useI18n } from '@/i18n/use-i18n';
 
-/** Chooses what to schedule at the date and time tapped in the calendar. */
+/** Chooses a template to schedule, instead of writing something. */
 export default function ChooseTemplateScreen() {
   const { t } = useI18n();
   const router = useRouter();
-  const { date, time } = useLocalSearchParams<{ date?: string; time?: string }>();
+  const { date, time, from } = useLocalSearchParams<ScheduleParams>();
   const total = useDatabaseQuery(templateRepository.count);
   const choose = useCallback(
     (id: string) =>
-      router.push({ pathname: '/template/[id]/schedule', params: { id, date, time } }),
-    [router, date, time],
+      router.push({ pathname: '/template/[id]/schedule', params: { id, date, time, from } }),
+    [router, date, time, from],
   );
 
   return (

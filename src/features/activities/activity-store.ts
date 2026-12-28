@@ -4,13 +4,14 @@ import { db } from '@/db/client';
 import {
   createActivityRepository,
   type Activity,
+  type OwnContent,
   type Plan,
 } from '@/db/repositories/activity-repository';
 import type { Template } from '@/db/repositories/template-repository';
 import { listTasks } from '@/features/markdown/list-tasks';
 import { parseMarkdown } from '@/features/markdown/parse-markdown';
 
-import { matchTicks, type MatchedTicks } from './match-ticks';
+import { matchTicks, writtenTicks, type MatchedTicks } from './match-ticks';
 
 export const activityRepository = createActivityRepository(db, { createId: randomUUID });
 
@@ -36,6 +37,27 @@ export function scheduleActivity(
     plan,
     reminderMinutes,
   );
+}
+
+/** Plans an activity that the user wrote without a template, and returns its ID. */
+export function scheduleOwnActivity(
+  content: OwnContent,
+  plan: Plan,
+  reminderMinutes: number | null,
+): string {
+  const checked = readTasks(content.markdown).map((task) => task.checked);
+  return activityRepository.scheduleOwn(content, checked, plan, reminderMinutes);
+}
+
+/** Changes the text of an activity the user wrote, with the ticks as the editor shows them. */
+export function changeOwnActivity(activity: Activity, content: OwnContent): void {
+  const items = writtenTicks({
+    oldTasks: readTasks(activity.markdown),
+    oldItems: activityRepository.listItems(activity.id),
+    newTasks: readTasks(content.markdown),
+    now: new Date(),
+  });
+  activityRepository.changeOwn(activity.id, content, items);
 }
 
 /** Works out which ticks an update would keep, without changing anything. */

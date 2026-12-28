@@ -1,19 +1,15 @@
 import type { ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView } from 'react-native';
 
-import { Chip } from '@/components/ui/chip';
-import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { useI18n } from '@/i18n/use-i18n';
 
-import { CategoryIcon } from './category-icon';
+import { CategoryPicker } from './category-picker';
 import type { DraftErrors, TemplateDraft } from './template-draft';
-import type { LabelledCategory } from './use-categories';
 
 type TemplateDetailsFormProps = {
   draft: TemplateDraft;
   errors: DraftErrors;
-  categories: LabelledCategory[];
   onChange: (changes: Partial<TemplateDraft>) => void;
   /** Shown above the fields. */
   children: ReactNode;
@@ -22,7 +18,6 @@ type TemplateDetailsFormProps = {
 export function TemplateDetailsForm({
   draft,
   errors,
-  categories,
   onChange,
   children,
 }: TemplateDetailsFormProps) {
@@ -40,22 +35,10 @@ export function TemplateDetailsForm({
         onChangeText={(title) => onChange({ title })}
         error={errors.title && t('editor.error.title')}
       />
-      <View>
-        <Text variant="label" className="mb-2">
-          {t('editor.field.category')}
-        </Text>
-        <View className="flex-row flex-wrap gap-2">
-          {categories.map(({ id, label, icon, color }) => (
-            <Chip
-              key={id}
-              label={label}
-              selected={id === draft.categoryId}
-              onPress={() => onChange({ categoryId: id })}
-              icon={<CategoryIcon icon={icon} color={color} size={16} />}
-            />
-          ))}
-        </View>
-      </View>
+      <CategoryPicker
+        value={draft.categoryId}
+        onChange={(categoryId) => onChange({ categoryId })}
+      />
       <TextField
         label={t('editor.field.duration')}
         value={draft.duration}

@@ -56,6 +56,10 @@ export default function TodayScreen() {
   const heading = {
     title: t('tabs.today'),
     subtitle: formatDayHeading(now, { language, timeZone }),
+    action: {
+      label: t('calendar.schedule'),
+      onPress: () => router.push({ pathname: '/activity/new', params: { from: 'today' } }),
+    },
   };
 
   if (inProgress.length + planned.length + done.length === 0) {

@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, type ComponentProps } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 
 import { EmptyState } from '@/components/ui/empty-state';
 import { Text } from '@/components/ui/text';
+import { isOwn } from '@/db/repositories/activity-repository';
 import { useDatabaseQuery } from '@/db/use-database-query';
 import { ActivityControls } from '@/features/activities/activity-controls';
 import { activityRepository } from '@/features/activities/activity-store';
@@ -60,8 +61,10 @@ export default function ActivityScreen() {
   }
 
   const { title, status, templateId } = activity;
-  const deleteBody =
-    status !== 'planned'
+  const isEditable = isOwn(activity) && (status === 'planned' || isInProgress);
+  const deleteBody = isOwn(activity)
+    ? 'activity.delete.own'
+    : status !== 'planned'
       ? 'activity.delete.body'
       : templateId
         ? 'activity.delete.plannedBody'
@@ -89,7 +92,22 @@ export default function ActivityScreen() {
     <View className="flex-1 bg-canvas">
       <Stack.Screen
         options={{
-          headerRight: () => <DeleteButton label={t('activity.delete')} onPress={confirmDelete} />,
+          headerRight: () => (
+            <View className="flex-row">
+              {isEditable ? (
+                <IconButton
+                  icon="create-outline"
+                  label={t('own.edit')}
+                  onPress={() => router.push({ pathname: '/activity/[id]/edit', params: { id } })}
+                />
+              ) : null}
+              <IconButton
+                icon="trash-outline"
+                label={t('activity.delete')}
+                onPress={confirmDelete}
+              />
+            </View>
+          ),
         }}
       />
       <ScrollView contentContainerClassName="px-gutter pb-8">
@@ -109,7 +127,13 @@ export default function ActivityScreen() {
   );
 }
 
-function DeleteButton({ label, onPress }: { label: string; onPress: () => void }) {
+type IconButtonProps = {
+  icon: ComponentProps<typeof Ionicons>['name'];
+  label: string;
+  onPress: () => void;
+};
+
+function IconButton({ icon, label, onPress }: IconButtonProps) {
   const themeColors = useThemeColors();
   return (
     <Pressable
@@ -118,7 +142,7 @@ function DeleteButton({ label, onPress }: { label: string; onPress: () => void }
       onPress={onPress}
       className="h-touch w-touch items-center justify-center active:opacity-60"
     >
-      <Ionicons name="trash-outline" size={22} color={themeColors.ink} accessible={false} />
+      <Ionicons name={icon} size={22} color={themeColors.ink} accessible={false} />
     </Pressable>
   );
 }

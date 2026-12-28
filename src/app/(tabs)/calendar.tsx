@@ -45,7 +45,7 @@ export default function CalendarScreen() {
   };
   const openDay = (day: string) => goTo('day', day);
   const schedule = (params: { date: string; time?: string }) =>
-    router.push({ pathname: '/schedule', params });
+    router.push({ pathname: '/activity/new', params: { ...params, from: 'calendar' } });
 
   const swipe = Gesture.Pan()
     .runOnJS(true)

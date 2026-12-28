@@ -1,14 +1,16 @@
 import { Stack, useRouter } from 'expo-router';
-import { useHeaderHeight, useNavigation, usePreventRemove } from 'expo-router/react-navigation';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { HeaderButton } from '@/components/ui/header-button';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Text } from '@/components/ui/text';
 import type { Template } from '@/db/repositories/template-repository';
 import { MarkdownInput } from '@/features/markdown/markdown-input';
 import { MarkdownView } from '@/features/markdown/markdown-view';
+import { useConfirmDiscard } from '@/hooks/use-confirm-discard';
 import { useKeyboardVisible } from '@/hooks/use-keyboard-visible';
 import { useI18n } from '@/i18n/use-i18n';
 import { attempt } from '@/utils/attempt';
@@ -96,7 +98,7 @@ export function TemplateEditor({ template }: { template?: Template }) {
       <Stack.Screen
         options={{
           title: t(template ? 'editor.title.edit' : 'editor.title.new'),
-          headerRight: () => <SaveButton label={t('editor.save')} onPress={save} />,
+          headerRight: () => <HeaderButton label={t('editor.save')} onPress={save} />,
         }}
       />
       <SegmentedControl
@@ -113,7 +115,6 @@ export function TemplateEditor({ template }: { template?: Template }) {
           <TemplateDetailsForm
             draft={draft}
             errors={errors}
-            categories={categories}
             onChange={(changes) => {
               setDraft((current) => ({ ...current, ...changes }));
               setErrors({});
@@ -148,43 +149,5 @@ export function TemplateEditor({ template }: { template?: Template }) {
         ) : null}
       </View>
     </KeyboardAvoidingView>
-  );
-}
-
-/**
- * Asks before unsaved changes are lost. The guard stays on after saving and lets the screen close:
- * turning it off at that moment updates the header of a closed screen, which crashes Android.
- */
-function useConfirmDiscard(hasChanges: boolean, isSaved: boolean) {
-  const { t } = useI18n();
-  const navigation = useNavigation();
-
-  usePreventRemove(hasChanges, ({ data }) => {
-    if (isSaved) {
-      navigation.dispatch(data.action);
-      return;
-    }
-    Alert.alert(t('editor.discard.title'), t('editor.discard.body'), [
-      { text: t('editor.discard.keep'), style: 'cancel' },
-      {
-        text: t('editor.discard.confirm'),
-        style: 'destructive',
-        onPress: () => navigation.dispatch(data.action),
-      },
-    ]);
-  });
-}
-
-function SaveButton({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      className="min-h-touch min-w-[48px] items-center justify-center px-2 active:opacity-60"
-    >
-      <Text variant="strong" tone="accent">
-        {label}
-      </Text>
-    </Pressable>
   );
 }

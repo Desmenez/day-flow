@@ -5,16 +5,19 @@ import { activityTemplates, categories } from './templates';
 export const ACTIVITY_STATUSES = ['planned', 'in_progress', 'completed', 'skipped'] as const;
 export type ActivityStatus = (typeof ACTIVITY_STATUSES)[number];
 
+/** The revision of an activity the user wrote without a template. Templates start at 1. */
+export const OWN_REVISION = 0;
+
 /** One time the user does something. Keeps its own copy of the template's content. */
 export const activities = sqliteTable(
   'activities',
   {
     id: text('id').primaryKey(),
-    /** Empty once the template has been deleted. */
+    /** Empty once the template has been deleted, or if the user wrote the activity themselves. */
     templateId: text('template_id').references(() => activityTemplates.id, {
       onDelete: 'set null',
     }),
-    /** The template's revision when its content was copied. */
+    /** The template's revision when its content was copied, or `OWN_REVISION`. */
     templateRevision: integer('template_revision').notNull(),
     title: text('title').notNull(),
     description: text('description').notNull(),
@@ -23,7 +26,7 @@ export const activities = sqliteTable(
       .references(() => categories.id, { onDelete: 'restrict' }),
     icon: text('icon'),
     color: text('color'),
-    /** Exactly as in the template. Ticking a checkbox never changes it. */
+    /** Exactly as in the template, or as the user wrote it. Ticking a checkbox never changes it. */
     markdown: text('markdown').notNull(),
     durationMinutes: integer('duration_minutes'),
     status: text('status', { enum: ACTIVITY_STATUSES }).notNull(),

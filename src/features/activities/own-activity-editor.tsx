@@ -1,0 +1,252 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Stack } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { KeyboardAvoidingView, ScrollView, TextInput, View } from 'react-native';
+import type { EnrichedTextInputInstance } from 'react-native-enriched-html';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Chip } from '@/components/ui/chip';
+import { HeaderButton } from '@/components/ui/header-button';
+import { SegmentedControl } from '@/components/ui/segmented-control';
+import { Text } from '@/components/ui/text';
+import type { OwnContent } from '@/db/repositories/activity-repository';
+import { readRichText } from '@/features/markdown/rich-text';
+import { RichTextInput } from '@/features/markdown/rich-text-input';
+import { askForReminders } from '@/features/reminders/reminder-store';
+import { describeReminder } from '@/features/reminders/reminders';
+import { CategoryPicker } from '@/features/templates/category-picker';
+import { useConfirmDiscard } from '@/hooks/use-confirm-discard';
+import { useKeyboardVisible } from '@/hooks/use-keyboard-visible';
+import { useThemeColors } from '@/hooks/use-theme-colors';
+import { useI18n } from '@/i18n/use-i18n';
+import { attempt } from '@/utils/attempt';
+import { dateOf, timeOf } from '@/utils/wall-time';
+
+import { useOverlaps } from './overlap-notice';
+import { PlanFields, usePlanProblems, type PlanChoice } from './plan-fields';
+import { useDescribePlan } from './use-describe-plan';
+
+const MAX_TITLE_LENGTH = 80;
+
+type Mode = 'write' | 'details';
+
+type OwnActivityEditorProps = {
+  screenTitle: string;
+  title: string;
+  categoryId: string;
+  /** The text as HTML from `toRichText`. */
+  text: string;
+  /** Only for a new activity. The time of an existing one has its own screen. */
+  plan?: PlanChoice;
+  onSave: (content: OwnContent, choice: PlanChoice | undefined) => void;
+  /** Runs once the screen may close. */
+  onSaved: (choice: PlanChoice | undefined) => void;
+  /** Offered until the user writes something. */
+  onChooseTemplate?: () => void;
+};
+
+/** Writes an activity without a template: a title, rich text, and when to do it. */
+export function OwnActivityEditor(props: OwnActivityEditorProps) {
+  const { screenTitle, text, onSave, onSaved, onChooseTemplate } = props;
+  const { t } = useI18n();
+  const insets = useSafeAreaInsets();
+  const headerHeight = useHeaderHeight();
+  const isKeyboardVisible = useKeyboardVisible();
+  const colors = useThemeColors();
+
+  const input = useRef<EnrichedTextInputInstance>(null);
+  const [mode, setMode] = useState<Mode>('write');
+  const [title, setTitle] = useState(props.title);
+  const [categoryId, setCategoryId] = useState(props.categoryId);
+  const [choice, setChoice] = useState(props.plan);
+  const [hasNewText, setHasNewText] = useState(false);
+  const [isEmpty, setIsEmpty] = useState(false);
+  const [isInText, setIsInText] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
+  const isSaving = useRef(false);
+  const problems = usePlanProblems(choice);
+
+  const hasChanges =
+    title !== props.title || categoryId !== props.categoryId || choice !== props.plan || hasNewText;
+  useConfirmDiscard(hasChanges, isSaved);
+
+  useEffect(() => {
+    if (!isSaved) return;
+    onSaved(choice);
+    if (choice && choice.reminder !== null && !problems.isReminderPast) void askForReminders();
+    // Only when it's saved: the callback may be a new function each time.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSaved]);
+
+  /** Saves, or shows what has to be corrected first. Returns whether it was saved. */
+  const saveText = (html: string) => {
+    const { markdown, firstLine } = readRichText(html);
+    const name = title.trim() || shorten(firstLine);
+    if (!name) {
+      setIsEmpty(true);
+      setMode('write');
+      return false;
+    }
+    if (problems.error) {
+      setMode('details');
+      return false;
+    }
+    onSave({ title: name, categoryId, markdown }, choice);
+    return true;
+  };
+
+  const save = async () => {
+    // Ignores a second tap while the editor hands over its text, or before the screen closes.
+    if (isSaving.current) return;
+    isSaving.current = true;
+    const html = await input.current?.getHTML().catch((error: unknown) => {
+      console.error('Reading the text failed', error);
+      return undefined;
+    });
+    let isDone = false;
+    attempt(t, () => {
+      if (html === undefined) throw new Error('The editor gave no text');
+      isDone = saveText(html);
+    });
+    isSaving.current = isDone;
+    if (isDone) setIsSaved(true);
+  };
+
+  return (
+    <KeyboardAvoidingView
+      behavior="padding"
+      keyboardVerticalOffset={headerHeight}
+      className="flex-1 bg-canvas"
+    >
+      <Stack.Screen
+        options={{
+          title: screenTitle,
+          headerRight: () => <HeaderButton label={t('plan.save')} onPress={() => void save()} />,
+        }}
+      />
+      <SegmentedControl
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: 'write', label: t('editor.mode.write') },
+          { value: 'details', label: t(choice ? 'own.mode.time' : 'editor.field.category') },
+        ]}
+      />
+      <View className="flex-1" style={{ paddingBottom: isKeyboardVisible ? 0 : insets.bottom }}>
+        {/* Hidden, not removed: the editor holds the text. */}
+        <View className="flex-1" style={mode === 'write' ? undefined : { display: 'none' }}>
+          <TextInput
+            autoFocus={!props.title}
+            value={title}
+            onChangeText={(value) => {
+              setTitle(value);
+              setIsEmpty(false);
+            }}
+            onSubmitEditing={() => input.current?.focus()}
+            submitBehavior="submit"
+            returnKeyType="next"
+            placeholder={t('editor.field.title')}
+            accessibilityLabel={t('editor.field.title')}
+            placeholderTextColor={colors['ink-muted']}
+            selectionColor={colors.accent}
+            className="min-h-touch px-gutter pt-3 text-title font-semibold text-ink"
+          />
+          {isEmpty ? (
+            <Text variant="label" tone="danger" accessibilityRole="alert" className="px-gutter">
+              {t('own.error.empty')}
+            </Text>
+          ) : null}
+          {/* Makes room for the text while typing it, which large text and the keyboard need. */}
+          {choice && !(isInText && isKeyboardVisible) ? (
+            <PlanSummary
+              choice={choice}
+              isReminderPast={problems.isReminderPast}
+              onPress={() => setMode('details')}
+            >
+              {onChooseTemplate && !hasChanges ? (
+                <Chip
+                  label={t('own.fromLibrary')}
+                  selected={false}
+                  onPress={onChooseTemplate}
+                  icon={<Ionicons name="library-outline" size={16} color={colors.accent} />}
+                />
+              ) : null}
+            </PlanSummary>
+          ) : null}
+          <RichTextInput
+            inputRef={input}
+            defaultValue={text}
+            label={t('own.text')}
+            placeholder={t('own.text.placeholder')}
+            onType={() => setIsEmpty(false)}
+            onFirstChange={() => setHasNewText(true)}
+            onFocusChange={setIsInText}
+          />
+        </View>
+        {mode === 'details' ? (
+          <ScrollView contentContainerClassName="gap-6 px-gutter py-5">
+            {choice ? <PlanFields {...choice} onChange={setChoice} /> : null}
+            <CategoryPicker value={categoryId} onChange={setCategoryId} />
+          </ScrollView>
+        ) : null}
+      </View>
+    </KeyboardAvoidingView>
+  );
+}
+
+const shorten = (line: string) =>
+  line.length > MAX_TITLE_LENGTH ? `${line.slice(0, MAX_TITLE_LENGTH).trimEnd()}…` : line;
+
+type PlanSummaryProps = {
+  choice: PlanChoice;
+  isReminderPast: boolean;
+  onPress: () => void;
+  children: ReactNode;
+};
+
+/** The chosen time and reminder, and what they overlap, while writing. */
+function PlanSummary({ choice, isReminderPast, onPress, children }: PlanSummaryProps) {
+  const { plan, reminder } = choice;
+  const { t } = useI18n();
+  const colors = useThemeColors();
+  const { describeDay } = useDescribePlan();
+  const overlaps = useOverlaps(plan);
+  const time = `${timeOf(plan.start)}–${timeOf(plan.end)}`;
+
+  return (
+    <View className="gap-2 px-gutter py-2">
+      <View className="flex-row flex-wrap gap-2">
+        <Chip
+          label={`${describeDay(dateOf(plan.start))}, ${time}`}
+          selected={false}
+          onPress={onPress}
+          icon={<Ionicons name="calendar-outline" size={16} color={colors.accent} />}
+        />
+        <Chip
+          label={reminder === null ? t('own.noReminder') : describeReminder(reminder, t)}
+          selected={false}
+          onPress={onPress}
+          icon={
+            <Ionicons
+              name={reminder === null ? 'notifications-off-outline' : 'notifications-outline'}
+              size={16}
+              color={colors.accent}
+            />
+          }
+        />
+        {children}
+      </View>
+      {isReminderPast ? (
+        <Text variant="label" tone="danger" accessibilityLiveRegion="polite">
+          {t('reminder.past')}
+        </Text>
+      ) : null}
+      {overlaps.length > 0 ? (
+        <Text variant="label" tone="danger" numberOfLines={2} accessibilityLiveRegion="polite">
+          {`${t('plan.overlaps')} ${overlaps.map((activity) => activity.title).join(', ')}`}
+        </Text>
+      ) : null}
+    </View>
+  );
+}

@@ -12,7 +12,13 @@ import {
   sql,
 } from 'drizzle-orm';
 
-import { activities, activityTemplates, checklistItems, type ActivityStatus } from '../schema';
+import {
+  activities,
+  activityTemplates,
+  checklistItems,
+  OWN_REVISION,
+  type ActivityStatus,
+} from '../schema';
 import { runInTransaction } from '../transaction';
 import type { Database, Transaction } from '../types';
 import type { WallTime } from '@/utils/wall-time';
@@ -46,10 +52,18 @@ type Dependencies = { createId: () => string; now?: () => Date };
 
 const { markdown: _markdown, ...summaryColumns } = getTableColumns(activities);
 
+/** What the user writes for an activity without a template. */
+export type OwnContent = Pick<Activity, 'title' | 'categoryId' | 'markdown'>;
+
+/** Whether the user wrote it without a template. */
+export const isOwn = ({ templateRevision }: Pick<Activity, 'templateRevision'>) =>
+  templateRevision === OWN_REVISION;
+
 /** The part of a template that an activity keeps its own copy of. */
 function copyContent(template: Template) {
   const { title, description, categoryId, icon, color, markdown, durationMinutes } = template;
   return {
+    templateId: template.id,
     templateRevision: template.revision,
     title,
     description,
@@ -58,6 +72,21 @@ function copyContent(template: Template) {
     color,
     markdown,
     durationMinutes,
+  };
+}
+
+function ownContent({ title, categoryId, markdown }: OwnContent) {
+  return {
+    templateId: null,
+    templateRevision: OWN_REVISION,
+    title,
+    description: '',
+    categoryId,
+    icon: null,
+    color: null,
+    markdown,
+    // The planned time says how long it takes.
+    durationMinutes: null,
   };
 }
 
@@ -91,9 +120,9 @@ export function createActivityRepository(
       .groupBy(activities.id);
   }
 
-  /** Saves a copy of the template. `checked` has the written state of each checkbox, in order. */
+  /** Saves an activity. `checked` has the written state of each checkbox, in order. */
   function insertActivity(
-    template: Template,
+    content: ReturnType<typeof copyContent> | ReturnType<typeof ownContent>,
     checked: boolean[],
     values: Pick<typeof activities.$inferInsert, 'status' | 'startedAt'> & Partial<PlanColumns>,
     createdAt: Date,
@@ -103,8 +132,7 @@ export function createActivityRepository(
       tx.insert(activities)
         .values({
           id,
-          templateId: template.id,
-          ...copyContent(template),
+          ...content,
           ...values,
           createdAt,
           updatedAt: createdAt,
@@ -127,6 +155,34 @@ export function createActivityRepository(
       .set({ status, finishedAt, updatedAt: finishedAt })
       .where(and(eq(activities.id, id), inArray(activities.status, from)))
       .run();
+  }
+
+  /** Replaces an unfinished activity's text and checkboxes. A template only updates its copies. */
+  function replaceContent(
+    id: string,
+    content: ReturnType<typeof copyContent> | ReturnType<typeof ownContent>,
+    items: ChecklistItemInput[],
+  ) {
+    const { templateId } = content;
+    runInTransaction(db, (tx) => {
+      const updated = tx
+        .update(activities)
+        .set({ ...content, updatedAt: now() })
+        .where(
+          and(
+            eq(activities.id, id),
+            inArray(activities.status, UNFINISHED),
+            templateId === null
+              ? eq(activities.templateRevision, OWN_REVISION)
+              : eq(activities.templateId, templateId),
+          ),
+        )
+        .returning({ id: activities.id })
+        .all();
+      if (updated.length === 0) throw new Error('This activity is finished or was deleted');
+      tx.delete(checklistItems).where(eq(checklistItems.activityId, id)).run();
+      insertItems(tx, id, items);
+    });
   }
 
   return {
@@ -208,7 +264,12 @@ export function createActivityRepository(
     /** Copies the template and starts now, without a planned time. */
     start(template: Template, checked: boolean[]): string {
       const startedAt = now();
-      return insertActivity(template, checked, { status: 'in_progress', startedAt }, startedAt);
+      return insertActivity(
+        copyContent(template),
+        checked,
+        { status: 'in_progress', startedAt },
+        startedAt,
+      );
     },
 
     /** Copies the template, to be started later. */
@@ -219,7 +280,18 @@ export function createActivityRepository(
       reminderMinutes: number | null,
     ): string {
       const values = { status: 'planned', ...planColumns(plan), reminderMinutes } as const;
-      return insertActivity(template, checked, values, now());
+      return insertActivity(copyContent(template), checked, values, now());
+    },
+
+    /** Plans an activity that the user wrote without a template. */
+    scheduleOwn(
+      content: OwnContent,
+      checked: boolean[],
+      plan: Plan,
+      reminderMinutes: number | null,
+    ): string {
+      const values = { status: 'planned', ...planColumns(plan), reminderMinutes } as const;
+      return insertActivity(ownContent(content), checked, values, now());
     },
 
     /** Changes the time and reminder of an activity that hasn't been started. */
@@ -302,17 +374,12 @@ export function createActivityRepository(
 
     /** Replaces the activity's copy with the template's current content. Its plan stays. */
     updateFromTemplate(id: string, template: Template, items: ChecklistItemInput[]): void {
-      runInTransaction(db, (tx) => {
-        const updated = tx
-          .update(activities)
-          .set({ ...copyContent(template), updatedAt: now() })
-          .where(and(eq(activities.id, id), inArray(activities.status, UNFINISHED)))
-          .returning({ id: activities.id })
-          .all();
-        if (updated.length === 0) throw new Error('This activity is finished or was deleted');
-        tx.delete(checklistItems).where(eq(checklistItems.activityId, id)).run();
-        insertItems(tx, id, items);
-      });
+      replaceContent(id, copyContent(template), items);
+    },
+
+    /** Changes the text of an activity the user wrote. Its plan stays. */
+    changeOwn(id: string, content: OwnContent, items: ChecklistItemInput[]): void {
+      replaceContent(id, ownContent(content), items);
     },
 
     delete(id: string): void {

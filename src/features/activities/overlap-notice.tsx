@@ -21,19 +21,24 @@ type OverlapNoticeProps = {
   activityId?: string;
 };
 
+/** The activities that a plan would overlap. */
+export function useOverlaps(plan: Plan, activityId?: string) {
+  const [from, to] = searchRange(dateOf(plan.start), dateOf(plan.end));
+  const nearby = useDatabaseQuery(
+    useCallback(() => activityRepository.listPlannedBetween(from, to), [from, to]),
+  );
+  return findOverlaps(
+    plan,
+    nearby.filter(({ id }) => id !== activityId),
+  );
+}
+
 /** Says which activities a plan would overlap. It never stops the user from saving. */
 export function OverlapNotice({ plan, activityId }: OverlapNoticeProps) {
   const { t } = useI18n();
   const themeColors = useThemeColors();
   const { describePlan } = useDescribePlan();
-  const [from, to] = searchRange(dateOf(plan.start), dateOf(plan.end));
-  const nearby = useDatabaseQuery(
-    useCallback(() => activityRepository.listPlannedBetween(from, to), [from, to]),
-  );
-  const overlaps = findOverlaps(
-    plan,
-    nearby.filter(({ id }) => id !== activityId),
-  );
+  const overlaps = useOverlaps(plan, activityId);
   if (overlaps.length === 0) return null;
 
   return (
