@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
+import type { ComponentProps } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
@@ -7,40 +8,37 @@ import type { ActivitySummary } from '@/db/repositories/activity-repository';
 import { CategoryIcon } from '@/features/templates/category-icon';
 import type { LabelledCategory } from '@/features/templates/use-categories';
 import { useThemeColors } from '@/hooks/use-theme-colors';
-import { useTimeZone } from '@/hooks/use-time-zone';
-import { useI18n } from '@/i18n/use-i18n';
-import { formatMoment } from '@/utils/format-date';
 
-type InProgressListProps = {
+export type RowDetail = { text: string; tone?: ComponentProps<typeof Text>['tone'] };
+
+type ActivityListProps = {
+  title: string;
   activities: ActivitySummary[];
   categories: ReadonlyMap<string, LabelledCategory>;
+  /** The line under each title. */
+  describe: (activity: ActivitySummary) => RowDetail;
 };
 
-export function InProgressList({ activities, categories }: InProgressListProps) {
-  const { t, language } = useI18n();
+/** A titled group of activities. Tapping one opens it. */
+export function ActivityList({ title, activities, categories, describe }: ActivityListProps) {
   const router = useRouter();
-  const timeZone = useTimeZone();
   const themeColors = useThemeColors();
+  if (activities.length === 0) return null;
 
   return (
-    <View className="pb-2">
+    <View className="pb-4">
       <Text variant="label" accessibilityRole="header" className="px-gutter pb-1 pt-2">
-        {t('activity.inProgress')}
+        {title}
       </Text>
       {activities.map((activity) => {
-        const { id, title, totalItems, checkedItems, startedAt } = activity;
         const category = categories.get(activity.categoryId);
-        const details = [
-          totalItems > 0 && t('activity.progress', { checked: checkedItems, total: totalItems }),
-          startedAt &&
-            t('activity.startedAt', { time: formatMoment(startedAt, { language, timeZone }) }),
-        ].filter(Boolean);
+        const detail = describe(activity);
         return (
           <Pressable
-            key={id}
+            key={activity.id}
             accessibilityRole="button"
-            accessibilityLabel={[title, ...details].join(', ')}
-            onPress={() => router.push({ pathname: '/activity/[id]', params: { id } })}
+            accessibilityLabel={`${activity.title}, ${detail.text}`}
+            onPress={() => router.push({ pathname: '/activity/[id]', params: { id: activity.id } })}
             className="flex-row items-center gap-4 px-gutter py-3 active:bg-surface"
           >
             <CategoryIcon
@@ -49,9 +47,11 @@ export function InProgressList({ activities, categories }: InProgressListProps) 
             />
             <View className="flex-1">
               <Text variant="strong" numberOfLines={2}>
-                {title}
+                {activity.title}
               </Text>
-              <Text variant="detail">{details.join(' · ')}</Text>
+              <Text variant="detail" tone={detail.tone}>
+                {detail.text}
+              </Text>
             </View>
             <Ionicons
               name="chevron-forward"

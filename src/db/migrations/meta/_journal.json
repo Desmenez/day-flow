@@ -29,6 +29,13 @@
       "when": 1798445885128,
       "tag": "0003_create_activities",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798447714644,
+      "tag": "0004_add_planned_time",
+      "breakpoints": true
     }
   ]
 }

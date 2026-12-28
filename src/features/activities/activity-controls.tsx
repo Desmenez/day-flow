@@ -14,7 +14,7 @@ import { useFinishedLabel } from './use-finished-label';
 
 type ActivityControlsProps = { activity: Activity; checked: readonly boolean[] };
 
-/** Always visible: progress, and the buttons to finish an activity or reopen it. */
+/** Always visible: progress, and the buttons to start, finish or reopen an activity. */
 export function ActivityControls({ activity, checked }: ActivityControlsProps) {
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
@@ -25,8 +25,14 @@ export function ActivityControls({ activity, checked }: ActivityControlsProps) {
       className="gap-3 border-t border-line bg-surface px-gutter pt-3"
       style={{ paddingBottom: insets.bottom + 12 }}
     >
-      {checked.length > 0 ? <Progress checked={checked} /> : null}
-      {status === 'in_progress' ? (
+      {checked.length > 0 ? (
+        status === 'planned' ? (
+          <Text variant="label">{t('activity.startToTick')}</Text>
+        ) : (
+          <Progress checked={checked} />
+        )
+      ) : null}
+      {status === 'planned' || status === 'in_progress' ? (
         <View className="flex-row gap-3">
           <View className="flex-1">
             <Button
@@ -36,11 +42,19 @@ export function ActivityControls({ activity, checked }: ActivityControlsProps) {
             />
           </View>
           <View className="flex-1">
-            <Button
-              label={t('activity.complete')}
-              icon="checkmark"
-              onPress={() => attempt(t, () => activityRepository.complete(id))}
-            />
+            {status === 'planned' ? (
+              <Button
+                label={t('activity.start')}
+                icon="play"
+                onPress={() => attempt(t, () => activityRepository.startPlanned(id))}
+              />
+            ) : (
+              <Button
+                label={t('activity.complete')}
+                icon="checkmark"
+                onPress={() => attempt(t, () => activityRepository.complete(id))}
+              />
+            )}
           </View>
         </View>
       ) : (

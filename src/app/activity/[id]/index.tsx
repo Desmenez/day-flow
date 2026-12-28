@@ -8,6 +8,7 @@ import { Text } from '@/components/ui/text';
 import { useDatabaseQuery } from '@/db/use-database-query';
 import { ActivityControls } from '@/features/activities/activity-controls';
 import { activityRepository } from '@/features/activities/activity-store';
+import { PlannedTime } from '@/features/activities/planned-time';
 import { UpdateNotice } from '@/features/activities/update-notice';
 import { MarkdownView } from '@/features/markdown/markdown-view';
 import { TaskStateContext } from '@/features/markdown/task-state';
@@ -58,10 +59,17 @@ export default function ActivityScreen() {
     );
   }
 
+  const { title, status, templateId } = activity;
+  const deleteBody =
+    status !== 'planned'
+      ? 'activity.delete.body'
+      : templateId
+        ? 'activity.delete.plannedBody'
+        : 'activity.delete.plannedLastCopy';
   const confirmDelete = () =>
     Alert.alert(
       t('activity.delete.title'),
-      t('activity.delete.body', { title: activity.title }),
+      t(deleteBody, { title }),
       [
         { text: t('common.cancel'), style: 'cancel' },
         {
@@ -86,6 +94,7 @@ export default function ActivityScreen() {
       />
       <ScrollView contentContainerClassName="px-gutter pb-8">
         <ContentHeader content={activity} />
+        <PlannedTime activity={activity} />
         <UpdateNotice activity={activity} />
         {activity.markdown.trim() ? (
           <TaskStateContext value={taskState}>

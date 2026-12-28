@@ -5,6 +5,7 @@ import { createTestDatabase } from '@/test/test-database';
 
 import { migrateDatabase } from './migrate';
 import migrations from './migrations/migrations';
+import { createActivityRepository } from './repositories/activity-repository';
 import { createSettingsRepository } from './repositories/settings-repository';
 import { createTemplateRepository } from './repositories/template-repository';
 import { appSettings } from './schema';
@@ -67,6 +68,49 @@ describe('migrateDatabase', () => {
     expect(templates.get(before[0]?.id ?? '')?.markdown).toBe('- [ ] x\r\n');
     expect(createSettingsRepository(old).getThemePreference()).toBe('dark');
     expect(old.all(sql`SELECT * FROM activities`)).toEqual([]);
+  });
+
+  it('upgrades an M2 database without changing activities or ticks', async () => {
+    const old = createTestDatabase();
+    const { journal } = migrations;
+    const executionRelease = { ...journal, entries: journal.entries.slice(0, 4) };
+    await migrate(old, { ...migrations, journal: executionRelease });
+    old.run(sql`PRAGMA foreign_keys = ON`);
+    // Written as M2 did, because the repository now expects the new columns.
+    for (const [id, status, finishedAt] of [
+      ['a', 'in_progress', null],
+      ['b', 'completed', 20],
+      ['c', 'skipped', 30],
+    ]) {
+      old.run(sql`INSERT INTO activities
+        (id, template_revision, title, description, category_id, markdown, status, started_at,
+          finished_at, created_at, updated_at)
+        VALUES (${id}, 1, 'แกง', '', 'cooking', ${'- [ ] x\r\n'}, ${status}, 10, ${finishedAt}, 10, 10)`);
+      old.run(sql`INSERT INTO checklist_items (id, activity_id, position, checked_at)
+        VALUES (${`item-${id}`}, ${id}, 0, 15)`);
+    }
+    const before = old.all<Record<string, unknown>>(sql`SELECT * FROM activities ORDER BY id`);
+    const ticks = () => old.all(sql`SELECT * FROM checklist_items ORDER BY id`);
+    const ticksBefore = ticks();
+
+    await migrateDatabase(old);
+
+    const noPlan = { planned_start: null, planned_end: null, planned_time_zone: null };
+    expect(before).toHaveLength(3);
+    expect(old.all(sql`SELECT * FROM activities ORDER BY id`)).toEqual(
+      before.map((row) => ({ ...row, ...noPlan })),
+    );
+    expect(ticks()).toEqual(ticksBefore);
+
+    const repository = createActivityRepository(old, { createId: () => 'new' });
+    repository.reopen('b');
+    expect(
+      repository
+        .listInProgress()
+        .map(({ id }) => id)
+        .sort(),
+    ).toEqual(['a', 'b']);
+    expect(repository.listPlanned()).toEqual([]);
   });
 
   it('leaves foreign keys enforced', () => {

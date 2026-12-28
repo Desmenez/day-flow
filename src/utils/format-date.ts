@@ -32,3 +32,14 @@ export function formatMoment(instant: Date, { language, timeZone }: FormatOption
     timeZone,
   }).format(instant);
 }
+
+/** A date such as "2026-12-29" as "Tue 29 Dec", with the year if it isn't this year's. */
+export function formatDay(date: string, today: string, language: Language): string {
+  return new Intl.DateTimeFormat(LOCALE_TAG[language], {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: date.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${date}T00:00Z`));
+}

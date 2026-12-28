@@ -1,8 +1,9 @@
-import { and, asc, count, desc, eq, getTableColumns, isNull, ne } from 'drizzle-orm';
+import { and, asc, count, desc, eq, getTableColumns, gte, inArray, isNull, sql } from 'drizzle-orm';
 
 import { activities, activityTemplates, checklistItems, type ActivityStatus } from '../schema';
 import { runInTransaction } from '../transaction';
 import type { Database, Transaction } from '../types';
+import type { WallTime } from '@/utils/wall-time';
 import type { Template } from './template-repository';
 
 export type Activity = typeof activities.$inferSelect & {
@@ -15,6 +16,9 @@ export type ActivitySummary = Omit<typeof activities.$inferSelect, 'markdown'> &
   checkedItems: number;
 };
 
+/** When an activity should happen, by the clock in `timeZone`. */
+export type Plan = { start: WallTime; end: WallTime; timeZone: string };
+
 export type ChecklistItem = Pick<
   typeof checklistItems.$inferSelect,
   'id' | 'position' | 'checkedAt'
@@ -22,6 +26,9 @@ export type ChecklistItem = Pick<
 
 /** Without an ID, the item is new. The order gives the position. */
 export type ChecklistItemInput = { id?: string; checkedAt: Date | null };
+
+const UNFINISHED = ['planned', 'in_progress'] as const satisfies ActivityStatus[];
+const FINISHED = ['completed', 'skipped'] as const satisfies ActivityStatus[];
 
 type Dependencies = { createId: () => string; now?: () => Date };
 
@@ -41,6 +48,14 @@ function copyContent(template: Template) {
     durationMinutes,
   };
 }
+
+const planColumns = ({ start, end, timeZone }: Plan) => ({
+  plannedStart: start,
+  plannedEnd: end,
+  plannedTimeZone: timeZone,
+});
+
+type PlanColumns = ReturnType<typeof planColumns>;
 
 export function createActivityRepository(
   db: Database,
@@ -64,11 +79,41 @@ export function createActivityRepository(
       .groupBy(activities.id);
   }
 
-  function finish(tx: Database | Transaction, id: string, status: ActivityStatus) {
+  /** Saves a copy of the template. `checked` has the written state of each checkbox, in order. */
+  function insertActivity(
+    template: Template,
+    checked: boolean[],
+    values: Pick<typeof activities.$inferInsert, 'status' | 'startedAt'> & Partial<PlanColumns>,
+    createdAt: Date,
+  ): string {
+    return runInTransaction(db, (tx) => {
+      const id = createId();
+      tx.insert(activities)
+        .values({
+          id,
+          templateId: template.id,
+          ...copyContent(template),
+          ...values,
+          createdAt,
+          updatedAt: createdAt,
+        })
+        .run();
+      const items = checked.map((isChecked) => ({ checkedAt: isChecked ? createdAt : null }));
+      insertItems(tx, id, items);
+      return id;
+    });
+  }
+
+  function finish(
+    tx: Database | Transaction,
+    id: string,
+    status: (typeof FINISHED)[number],
+    from: readonly ActivityStatus[],
+  ) {
     const finishedAt = now();
     tx.update(activities)
       .set({ status, finishedAt, updatedAt: finishedAt })
-      .where(and(eq(activities.id, id), eq(activities.status, 'in_progress')))
+      .where(and(eq(activities.id, id), inArray(activities.status, from)))
       .run();
   }
 
@@ -104,6 +149,22 @@ export function createActivityRepository(
         .all();
     },
 
+    /** Planned and not started. Ordered by the clock, so not exact across time zones. */
+    listPlanned(): ActivitySummary[] {
+      return selectSummaries()
+        .where(eq(activities.status, 'planned'))
+        .orderBy(asc(activities.plannedStart), asc(activities.createdAt))
+        .all();
+    },
+
+    /** Most recently completed or skipped first. */
+    listFinishedSince(since: Date): ActivitySummary[] {
+      return selectSummaries()
+        .where(and(inArray(activities.status, FINISHED), gte(activities.finishedAt, since)))
+        .orderBy(desc(activities.finishedAt))
+        .all();
+    },
+
     /** The newest activity still in progress, and the one finished last. */
     findLatest(templateId: string): { current?: ActivitySummary; finished?: ActivitySummary } {
       const ofTemplate = eq(activities.templateId, templateId);
@@ -114,33 +175,42 @@ export function createActivityRepository(
           .limit(1)
           .get(),
         finished: selectSummaries()
-          .where(and(ofTemplate, ne(activities.status, 'in_progress')))
+          .where(and(ofTemplate, inArray(activities.status, FINISHED)))
           .orderBy(desc(activities.finishedAt))
           .limit(1)
           .get(),
       };
     },
 
-    /** Copies the template. `checked` has the written state of each checkbox, in order. */
+    /** Copies the template and starts now, without a planned time. */
     start(template: Template, checked: boolean[]): string {
-      return runInTransaction(db, (tx) => {
-        const id = createId();
-        const startedAt = now();
-        tx.insert(activities)
-          .values({
-            id,
-            templateId: template.id,
-            ...copyContent(template),
-            status: 'in_progress',
-            startedAt,
-            createdAt: startedAt,
-            updatedAt: startedAt,
-          })
-          .run();
-        const items = checked.map((isChecked) => ({ checkedAt: isChecked ? startedAt : null }));
-        insertItems(tx, id, items);
-        return id;
-      });
+      const startedAt = now();
+      return insertActivity(template, checked, { status: 'in_progress', startedAt }, startedAt);
+    },
+
+    /** Copies the template, to be started later. */
+    schedule(template: Template, checked: boolean[], plan: Plan): string {
+      return insertActivity(template, checked, { status: 'planned', ...planColumns(plan) }, now());
+    },
+
+    /** Moves an activity that hasn't been started. */
+    changePlan(id: string, plan: Plan): void {
+      const changed = db
+        .update(activities)
+        .set({ ...planColumns(plan), updatedAt: now() })
+        .where(and(eq(activities.id, id), eq(activities.status, 'planned')))
+        .returning({ id: activities.id })
+        .all();
+      if (changed.length === 0) throw new Error('This activity was started, finished or deleted');
+    },
+
+    /** Starts a planned activity. Keeps its planned time. */
+    startPlanned(id: string): void {
+      const startedAt = now();
+      db.update(activities)
+        .set({ status: 'in_progress', startedAt, updatedAt: startedAt })
+        .where(and(eq(activities.id, id), eq(activities.status, 'planned')))
+        .run();
     },
 
     /**
@@ -176,33 +246,38 @@ export function createActivityRepository(
           .from(checklistItems)
           .where(and(eq(checklistItems.activityId, activityId), isNull(checklistItems.checkedAt)))
           .get();
-        if (unchecked?.value === 0) finish(tx, activityId, 'completed');
+        if (unchecked?.value === 0) finish(tx, activityId, 'completed', ['in_progress']);
       });
     },
 
     complete(id: string): void {
-      finish(db, id, 'completed');
+      finish(db, id, 'completed', ['in_progress']);
     },
 
+    /** Also for an activity that was never started. */
     skip(id: string): void {
-      finish(db, id, 'skipped');
+      finish(db, id, 'skipped', UNFINISHED);
     },
 
-    /** Undoes completing or skipping. Ticks are as they were. */
+    /** Undoes completing or skipping. Goes back to planned if it was never started. */
     reopen(id: string): void {
       db.update(activities)
-        .set({ status: 'in_progress', finishedAt: null, updatedAt: now() })
-        .where(eq(activities.id, id))
+        .set({
+          status: sql`CASE WHEN ${activities.startedAt} IS NULL THEN 'planned' ELSE 'in_progress' END`,
+          finishedAt: null,
+          updatedAt: now(),
+        })
+        .where(and(eq(activities.id, id), inArray(activities.status, FINISHED)))
         .run();
     },
 
-    /** Replaces the activity's copy with the template's current content. */
+    /** Replaces the activity's copy with the template's current content. Its plan stays. */
     updateFromTemplate(id: string, template: Template, items: ChecklistItemInput[]): void {
       runInTransaction(db, (tx) => {
         const updated = tx
           .update(activities)
           .set({ ...copyContent(template), updatedAt: now() })
-          .where(and(eq(activities.id, id), eq(activities.status, 'in_progress')))
+          .where(and(eq(activities.id, id), inArray(activities.status, UNFINISHED)))
           .returning({ id: activities.id })
           .all();
         if (updated.length === 0) throw new Error('This activity is finished or was deleted');

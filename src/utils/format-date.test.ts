@@ -1,4 +1,4 @@
-import { formatDayHeading, formatMoment } from './format-date';
+import { formatDay, formatDayHeading, formatMoment } from './format-date';
 
 const lateEveningUtc = new Date('2026-12-27T17:30:00Z');
 
@@ -21,4 +21,10 @@ it('shows a moment with a 24-hour time', () => {
     formatMoment(lateEveningUtc, { language, timeZone: 'Asia/Bangkok' });
   expect(moment('en')).toMatch(/28 Dec.*00:30/);
   expect(moment('th')).toMatch(/28 ธ\.ค\..*00:30/);
+});
+
+it('shows a date, with the year only if it is another year', () => {
+  expect(formatDay('2026-12-29', '2026-12-28', 'en')).toMatch(/^Tue,? 29 Dec$/);
+  expect(formatDay('2027-01-01', '2026-12-28', 'en')).toMatch(/^Fri,? 1 Jan 2027$/);
+  expect(formatDay('2027-01-01', '2026-12-28', 'th')).toMatch(/1 ม\.ค\. (พ\.ศ\. )?2570$/);
 });

@@ -2,7 +2,7 @@ import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqli
 
 import { activityTemplates, categories } from './templates';
 
-export const ACTIVITY_STATUSES = ['in_progress', 'completed', 'skipped'] as const;
+export const ACTIVITY_STATUSES = ['planned', 'in_progress', 'completed', 'skipped'] as const;
 export type ActivityStatus = (typeof ACTIVITY_STATUSES)[number];
 
 /** One time the user does something. Keeps its own copy of the template's content. */
@@ -27,6 +27,15 @@ export const activities = sqliteTable(
     markdown: text('markdown').notNull(),
     durationMinutes: integer('duration_minutes'),
     status: text('status', { enum: ACTIVITY_STATUSES }).notNull(),
+    /**
+     * When it should happen, as local clock times in `plannedTimeZone`, for example
+     * "2026-12-29T18:00". All three are set, or none for an activity never planned.
+     */
+    plannedStart: text('planned_start'),
+    plannedEnd: text('planned_end'),
+    /** An IANA name, for example "Asia/Bangkok". */
+    plannedTimeZone: text('planned_time_zone'),
+    /** Empty until it is started. */
     startedAt: integer('started_at', { mode: 'timestamp_ms' }),
     /** When it was completed or skipped. */
     finishedAt: integer('finished_at', { mode: 'timestamp_ms' }),

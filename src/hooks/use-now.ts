@@ -1,20 +1,28 @@
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
-const REFRESH_MS = 60_000;
+const MINUTE_MS = 60_000;
 
-/** The current time, refreshed every minute and whenever the app returns to the foreground. */
+/**
+ * The current time, refreshed as each minute begins and whenever the app returns
+ * to the foreground.
+ */
 export function useNow(): Date {
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
-    const refresh = () => setNow(new Date());
-    const timer = setInterval(refresh, REFRESH_MS);
+    let timer: ReturnType<typeof setTimeout>;
+    const refresh = () => {
+      clearTimeout(timer);
+      setNow(new Date());
+      timer = setTimeout(refresh, MINUTE_MS - (Date.now() % MINUTE_MS));
+    };
+    timer = setTimeout(refresh, MINUTE_MS - (Date.now() % MINUTE_MS));
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') refresh();
     });
     return () => {
-      clearInterval(timer);
+      clearTimeout(timer);
       subscription.remove();
     };
   }, []);

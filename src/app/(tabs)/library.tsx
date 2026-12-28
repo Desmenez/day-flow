@@ -7,11 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Screen, ScreenTitle } from '@/components/ui/screen';
-import { Text } from '@/components/ui/text';
 import type { TemplateFilter } from '@/db/repositories/template-repository';
 import { useDatabaseQuery } from '@/db/use-database-query';
-import { activityRepository } from '@/features/activities/activity-store';
-import { InProgressList } from '@/features/activities/in-progress-list';
 import { LibraryFilters } from '@/features/templates/library-filters';
 import { getSamples } from '@/features/templates/samples';
 import { TemplateListItem } from '@/features/templates/template-list-item';
@@ -29,7 +26,6 @@ export default function LibraryScreen() {
   const [filter, setFilter] = useState<TemplateFilter>({});
   const { categories, byId } = useCategories();
   const total = useDatabaseQuery(templateRepository.count);
-  const inProgress = useDatabaseQuery(activityRepository.listInProgress);
   const templates = useDatabaseQuery(useCallback(() => templateRepository.list(filter), [filter]));
 
   const openTemplate = useCallback(
@@ -41,11 +37,6 @@ export default function LibraryScreen() {
   if (total === 0) {
     return (
       <Screen title={t('tabs.library')}>
-        {inProgress.length > 0 ? (
-          <View className="-mx-gutter pb-6">
-            <InProgressList activities={inProgress} categories={byId} />
-          </View>
-        ) : null}
         <EmptyState
           icon="library-outline"
           title={t('library.empty.title')}
@@ -61,8 +52,6 @@ export default function LibraryScreen() {
       </Screen>
     );
   }
-
-  const isFiltered = Boolean(filter.search || filter.categoryId || filter.favoritesOnly);
 
   return (
     <View className="flex-1 bg-canvas" style={{ paddingTop: insets.top }}>
@@ -82,16 +71,6 @@ export default function LibraryScreen() {
         )}
         keyboardShouldPersistTaps="handled"
         contentContainerClassName="grow pb-24"
-        ListHeaderComponent={
-          inProgress.length > 0 && !isFiltered ? (
-            <>
-              <InProgressList activities={inProgress} categories={byId} />
-              <Text variant="label" accessibilityRole="header" className="px-gutter pb-1 pt-2">
-                {t('library.templates')}
-              </Text>
-            </>
-          ) : null
-        }
         ListEmptyComponent={
           <EmptyState
             icon="search-outline"

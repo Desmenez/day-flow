@@ -169,6 +169,110 @@ it('counts nothing for an activity without checkboxes', () => {
   expect(repository.listInProgress()).toMatchObject([{ totalItems: 0, checkedItems: 0 }]);
 });
 
+describe('planning', () => {
+  const plan = { start: '2026-12-29T18:00', end: '2026-12-29T19:00', timeZone: 'Asia/Bangkok' };
+  const later = { start: '2026-12-30T23:00', end: '2026-12-31T01:00', timeZone: 'Asia/Tokyo' };
+  const columns = ({ start, end, timeZone }: typeof plan) => ({
+    plannedStart: start,
+    plannedEnd: end,
+    plannedTimeZone: timeZone,
+  });
+  const schedule = (template = addTemplate()) => repository.schedule(template, [false, true], plan);
+
+  it('copies the template without starting it', () => {
+    const template = addTemplate();
+    const id = schedule(template);
+    templates.update(template.id, { ...input, title: 'New' });
+    templates.delete(template.id);
+
+    expect(repository.get(id)).toMatchObject({
+      title: 'Curry',
+      markdown: input.markdown,
+      status: 'planned',
+      startedAt: null,
+      finishedAt: null,
+      ...columns(plan),
+    });
+    expect(ticks(id)).toEqual([false, true]);
+    expect(repository.listPlanned()).toMatchObject([{ id, totalItems: 2, checkedItems: 1 }]);
+    expect(repository.listInProgress()).toEqual([]);
+  });
+
+  it('is not shown as the latest finished activity', () => {
+    const template = addTemplate();
+    schedule(template);
+    expect(repository.findLatest(template.id)).toEqual({ current: undefined, finished: undefined });
+  });
+
+  it('locks the checkboxes and Complete until it starts', () => {
+    const id = schedule();
+    toggle(id, 0);
+    repository.complete(id);
+    expect(repository.get(id)?.status).toBe('planned');
+    expect(ticks(id)).toEqual([false, true]);
+
+    repository.startPlanned(id);
+    toggle(id, 0);
+    expect(repository.get(id)).toMatchObject({ status: 'in_progress', ...columns(plan) });
+    expect(repository.get(id)?.startedAt).toBeInstanceOf(Date);
+    expect(ticks(id)).toEqual([true, true]);
+    expect(repository.listPlanned()).toEqual([]);
+  });
+
+  it('keeps the first start time when Start is tapped twice', () => {
+    const id = schedule();
+    repository.startPlanned(id);
+    const { startedAt } = repository.get(id) ?? {};
+    repository.startPlanned(id);
+    expect(repository.get(id)?.startedAt).toEqual(startedAt);
+  });
+
+  it('changes the plan only until it starts', () => {
+    const id = schedule();
+    repository.changePlan(id, later);
+    expect(repository.get(id)).toMatchObject(columns(later));
+
+    repository.startPlanned(id);
+    expect(() => repository.changePlan(id, plan)).toThrow('started');
+    expect(repository.get(id)).toMatchObject(columns(later));
+  });
+
+  it('reopens as it was before it was skipped', () => {
+    const [untouched, started] = [schedule(), schedule()];
+    repository.startPlanned(started);
+    for (const id of [untouched, started]) {
+      repository.skip(id);
+      expect(repository.get(id)?.status).toBe('skipped');
+      repository.reopen(id);
+      repository.reopen(id);
+    }
+    expect(repository.get(untouched)).toMatchObject({ status: 'planned', finishedAt: null });
+    expect(repository.get(untouched)).toMatchObject(columns(plan));
+    expect(repository.get(started)?.status).toBe('in_progress');
+  });
+
+  it('keeps its time when updated from the template', () => {
+    const template = addTemplate();
+    const id = schedule(template);
+    templates.update(template.id, { ...input, title: 'New', durationMinutes: 90 });
+    const latest = templates.get(template.id);
+    if (!latest) throw new Error('Missing test data');
+    repository.updateFromTemplate(id, latest, [{ checkedAt: null }]);
+    expect(repository.get(id)).toMatchObject({ title: 'New', status: 'planned', ...columns(plan) });
+    expect(ticks(id)).toEqual([false]);
+  });
+
+  it('lists what was finished since a moment', () => {
+    const [first, second] = [schedule(), start()];
+    repository.skip(first);
+    repository.complete(second);
+    const since = repository.get(first)?.finishedAt ?? new Date(NaN);
+    const finished = (from: Date) => repository.listFinishedSince(from).map(({ id }) => id);
+    expect(finished(since)).toEqual([second, first]);
+    expect(finished(new Date(since.getTime() + 1))).toEqual([second]);
+  });
+});
+
 describe('updateFromTemplate', () => {
   it('replaces the content and moves the items that were kept', () => {
     const template = addTemplate();

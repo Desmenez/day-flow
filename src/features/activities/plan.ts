@@ -1,0 +1,77 @@
+import type { ActivitySummary, Plan } from '@/db/repositories/activity-repository';
+import {
+  addMinutes,
+  dateOf,
+  minutesBetween,
+  timeOf,
+  toInstant,
+  toWallTime,
+  withDate,
+} from '@/utils/wall-time';
+
+const DAY_MINUTES = 24 * 60;
+const DEFAULT_MINUTES = 30;
+const STEP_MINUTES = 30;
+
+type PlannedColumns = Pick<ActivitySummary, 'plannedStart' | 'plannedEnd' | 'plannedTimeZone'>;
+
+/** The activity's plan, or null if it never had one. */
+export function planOf(activity: PlannedColumns): Plan | null {
+  const { plannedStart: start, plannedEnd: end, plannedTimeZone: timeZone } = activity;
+  return start && end && timeZone ? { start, end, timeZone } : null;
+}
+
+/** The exact moments a plan starts and ends. Reminders will use the start. */
+export function planMoments({ start, end, timeZone }: Plan): { start: Date; end: Date } {
+  const startsAt = toInstant(start, timeZone);
+  const endsAt = toInstant(end, timeZone);
+  // A daylight saving change can move the start past the end.
+  return { start: startsAt, end: endsAt < startsAt ? startsAt : endsAt };
+}
+
+export type PlanState = 'upcoming' | 'now' | 'overdue';
+
+/** Where a plan that hasn't been started stands. It's overdue once its end has passed. */
+export function planState(moments: { start: Date; end: Date }, now: Date): PlanState {
+  if (now >= moments.end) return 'overdue';
+  return now >= moments.start ? 'now' : 'upcoming';
+}
+
+/** A first suggestion: the next half hour, for as long as the template takes. */
+export function suggestPlan(durationMinutes: number | null, now: Date, timeZone: string): Plan {
+  const wall = toWallTime(now, timeZone);
+  const minutes = minutesBetween(`${dateOf(wall)}T00:00`, wall);
+  const start = addMinutes(wall, STEP_MINUTES - (minutes % STEP_MINUTES));
+  const length = Math.min(durationMinutes ?? DEFAULT_MINUTES, DAY_MINUTES - 1);
+  return { start, end: addMinutes(start, length), timeZone };
+}
+
+/** The same moments by the clock in another time zone. */
+export function movePlanTo(plan: Plan, timeZone: string): Plan {
+  if (plan.timeZone === timeZone) return plan;
+  const { start, end } = planMoments(plan);
+  return { start: toWallTime(start, timeZone), end: toWallTime(end, timeZone), timeZone };
+}
+
+/** Moves the start and keeps the length. */
+function moveStart(plan: Plan, start: string): Plan {
+  return { ...plan, start, end: addMinutes(start, minutesBetween(plan.start, plan.end)) };
+}
+
+export const setDate = (plan: Plan, date: string) => moveStart(plan, withDate(plan.start, date));
+
+export const setStartTime = (plan: Plan, time: string) =>
+  moveStart(plan, `${dateOf(plan.start)}T${time}`);
+
+/** An end earlier than the start is on the next day. */
+export function setEndTime(plan: Plan, time: string): Plan {
+  const end = `${dateOf(plan.start)}T${time}`;
+  return { ...plan, end: time < timeOf(plan.start) ? addMinutes(end, DAY_MINUTES) : end };
+}
+
+export type PlanError = 'noLength' | 'over';
+
+export function findPlanError(plan: Plan, now: Date): PlanError | undefined {
+  if (plan.end <= plan.start) return 'noLength';
+  return planMoments(plan).end <= now ? 'over' : undefined;
+}
