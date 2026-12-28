@@ -27,7 +27,7 @@ The owner ended the phone tests early and accepted the result. What wasn't teste
 - Settings: reminder status, a test reminder, help for vivo phones, "Save a copy" and "Use a saved copy"
 - Dayflow as its own installed app, `app.dayflow.planner`
 
-New code is in `src/features/reminders`, `src/features/settings/data-copy.ts`, `src/db/database-copy.ts`, `plugins/with-release-signing.js` and migration `0005`. Decisions 26–31 are in [DECISIONS.md](DECISIONS.md).
+New code is in `src/features/reminders`, `src/features/settings/data-copy.ts`, `src/db/database-copy.ts`, `plugins/with-release-signing.js` and migration `0005`. Decisions 26–32 are in [DECISIONS.md](DECISIONS.md).
 
 ### Results
 

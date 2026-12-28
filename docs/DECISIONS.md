@@ -127,3 +127,7 @@ Agreed with the owner. `allowBackup` is off, so Android doesn't send Dayflow's d
 ## 31. Ask for notifications when a reminder is saved (2026-12-28)
 
 The question makes sense at that moment. Android stops showing it after two refusals, so Dayflow can ask on each save without nagging. After that, the activity and Settings show that notifications are off, with a button to Android's settings.
+
+## 32. vivo's battery setting is explained, not worked around (2026-12-28)
+
+With its default setting, the owner's vivo phone (OriginOS 6) deletes an app's alarms about 10 seconds after the app is left. The owner allowed background power usage for Dayflow, and the alarms then stayed. We found no way for the app to read that setting, so Settings explains it on vivo phones and offers a test reminder. Alarm-clock alarms might survive without it, but they need our own Android code, show an alarm icon in the status bar, and weren't tested on this phone.
