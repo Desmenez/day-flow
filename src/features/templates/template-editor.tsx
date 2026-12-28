@@ -45,7 +45,7 @@ export function TemplateEditor({ template }: { template?: Template }) {
   const [pasteNotice, setPasteNotice] = useState<'done' | 'invalid'>();
   const [savedId, setSavedId] = useState<string>();
 
-  useConfirmDiscard(savedId === undefined && !isSameDraft(draft, initialDraft));
+  useConfirmDiscard(!isSameDraft(draft, initialDraft), savedId !== undefined);
 
   useEffect(() => {
     if (savedId === undefined) return;
@@ -151,11 +151,19 @@ export function TemplateEditor({ template }: { template?: Template }) {
   );
 }
 
-function useConfirmDiscard(hasChanges: boolean) {
+/**
+ * Asks before unsaved changes are lost. The guard stays on after saving and lets the screen close:
+ * turning it off at that moment updates the header of a closed screen, which crashes Android.
+ */
+function useConfirmDiscard(hasChanges: boolean, isSaved: boolean) {
   const { t } = useI18n();
   const navigation = useNavigation();
 
   usePreventRemove(hasChanges, ({ data }) => {
+    if (isSaved) {
+      navigation.dispatch(data.action);
+      return;
+    }
     Alert.alert(t('editor.discard.title'), t('editor.discard.body'), [
       { text: t('editor.discard.keep'), style: 'cancel' },
       {
