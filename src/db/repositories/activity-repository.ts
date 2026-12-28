@@ -55,7 +55,7 @@ const planColumns = ({ start, end, timeZone }: Plan) => ({
   plannedTimeZone: timeZone,
 });
 
-type PlanColumns = ReturnType<typeof planColumns>;
+type PlanColumns = ReturnType<typeof planColumns> & { reminderMinutes: number | null };
 
 export function createActivityRepository(
   db: Database,
@@ -189,15 +189,21 @@ export function createActivityRepository(
     },
 
     /** Copies the template, to be started later. */
-    schedule(template: Template, checked: boolean[], plan: Plan): string {
-      return insertActivity(template, checked, { status: 'planned', ...planColumns(plan) }, now());
+    schedule(
+      template: Template,
+      checked: boolean[],
+      plan: Plan,
+      reminderMinutes: number | null,
+    ): string {
+      const values = { status: 'planned', ...planColumns(plan), reminderMinutes } as const;
+      return insertActivity(template, checked, values, now());
     },
 
-    /** Moves an activity that hasn't been started. */
-    changePlan(id: string, plan: Plan): void {
+    /** Changes the time and reminder of an activity that hasn't been started. */
+    changePlan(id: string, plan: Plan, reminderMinutes: number | null): void {
       const changed = db
         .update(activities)
-        .set({ ...planColumns(plan), updatedAt: now() })
+        .set({ ...planColumns(plan), reminderMinutes, updatedAt: now() })
         .where(and(eq(activities.id, id), eq(activities.status, 'planned')))
         .returning({ id: activities.id })
         .all();

@@ -177,7 +177,8 @@ describe('planning', () => {
     plannedEnd: end,
     plannedTimeZone: timeZone,
   });
-  const schedule = (template = addTemplate()) => repository.schedule(template, [false, true], plan);
+  const schedule = (template = addTemplate()) =>
+    repository.schedule(template, [false, true], plan, 10);
 
   it('copies the template without starting it', () => {
     const template = addTemplate();
@@ -229,11 +230,11 @@ describe('planning', () => {
 
   it('changes the plan only until it starts', () => {
     const id = schedule();
-    repository.changePlan(id, later);
-    expect(repository.get(id)).toMatchObject(columns(later));
+    repository.changePlan(id, later, null);
+    expect(repository.get(id)).toMatchObject({ ...columns(later), reminderMinutes: null });
 
     repository.startPlanned(id);
-    expect(() => repository.changePlan(id, plan)).toThrow('started');
+    expect(() => repository.changePlan(id, plan, 10)).toThrow('started');
     expect(repository.get(id)).toMatchObject(columns(later));
   });
 
@@ -259,6 +260,7 @@ describe('planning', () => {
     if (!latest) throw new Error('Missing test data');
     repository.updateFromTemplate(id, latest, [{ checkedAt: null }]);
     expect(repository.get(id)).toMatchObject({ title: 'New', status: 'planned', ...columns(plan) });
+    expect(repository.get(id)?.reminderMinutes).toBe(10);
     expect(ticks(id)).toEqual([false]);
   });
 

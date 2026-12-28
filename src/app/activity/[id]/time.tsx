@@ -35,7 +35,8 @@ export default function ChangeTimeScreen() {
       <PlanForm
         title={activity.title}
         initialPlan={movePlanTo(plan, timeZone)}
-        onSave={(changed) => activityRepository.changePlan(id, changed)}
+        initialReminder={activity.reminderMinutes}
+        onSave={(changed, reminder) => activityRepository.changePlan(id, changed, reminder)}
         onSaved={() => router.back()}
       />
     </>

@@ -96,9 +96,10 @@ describe('migrateDatabase', () => {
     await migrateDatabase(old);
 
     const noPlan = { planned_start: null, planned_end: null, planned_time_zone: null };
+    const noReminder = { reminder_minutes: null };
     expect(before).toHaveLength(3);
     expect(old.all(sql`SELECT * FROM activities ORDER BY id`)).toEqual(
-      before.map((row) => ({ ...row, ...noPlan })),
+      before.map((row) => ({ ...row, ...noPlan, ...noReminder })),
     );
     expect(ticks()).toEqual(ticksBefore);
 
@@ -111,6 +112,26 @@ describe('migrateDatabase', () => {
         .sort(),
     ).toEqual(['a', 'b']);
     expect(repository.listPlanned()).toEqual([]);
+  });
+
+  it('upgrades an M3 database without changing plans, and adds no reminders', async () => {
+    const old = createTestDatabase();
+    const { journal } = migrations;
+    const schedulingRelease = { ...journal, entries: journal.entries.slice(0, 5) };
+    await migrate(old, { ...migrations, journal: schedulingRelease });
+    old.run(sql`INSERT INTO activities
+      (id, template_revision, title, description, category_id, markdown, status, planned_start,
+        planned_end, planned_time_zone, created_at, updated_at)
+      VALUES ('a', 1, 'แกง', '', 'cooking', ${'- [ ] x\r\n'}, 'planned', '2026-12-29T18:00',
+        '2026-12-29T19:00', 'Asia/Bangkok', 10, 10)`);
+    const before = old.all<Record<string, unknown>>(sql`SELECT * FROM activities`);
+
+    await migrateDatabase(old);
+
+    expect(before).toHaveLength(1);
+    expect(old.all(sql`SELECT * FROM activities`)).toEqual(
+      before.map((row) => ({ ...row, reminder_minutes: null })),
+    );
   });
 
   it('leaves foreign keys enforced', () => {

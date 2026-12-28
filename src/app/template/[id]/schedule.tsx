@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { scheduleActivity } from '@/features/activities/activity-store';
 import { suggestPlan } from '@/features/activities/plan';
 import { PlanForm } from '@/features/activities/plan-form';
+import { DEFAULT_REMINDER } from '@/features/reminders/reminders';
 import { templateRepository } from '@/features/templates/template-store';
 import { useTimeZone } from '@/hooks/use-time-zone';
 import { useI18n } from '@/i18n/use-i18n';
@@ -38,7 +39,8 @@ export default function ScheduleScreen() {
       <PlanForm
         title={template.title}
         initialPlan={suggestion}
-        onSave={(plan) => scheduleActivity(template, plan)}
+        initialReminder={DEFAULT_REMINDER}
+        onSave={(plan, reminder) => scheduleActivity(template, plan, reminder)}
         onSaved={() => router.back()}
       />
     </>

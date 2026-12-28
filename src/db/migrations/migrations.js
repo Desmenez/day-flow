@@ -6,6 +6,7 @@ import m0001 from './0001_create_templates.sql';
 import m0002 from './0002_seed_default_categories.sql';
 import m0003 from './0003_create_activities.sql';
 import m0004 from './0004_add_planned_time.sql';
+import m0005 from './0005_add_reminder.sql';
 
   export default {
     journal,
@@ -14,7 +15,8 @@ import m0004 from './0004_add_planned_time.sql';
 m0001,
 m0002,
 m0003,
-m0004
+m0004,
+m0005
     }
   }
   

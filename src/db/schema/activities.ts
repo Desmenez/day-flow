@@ -35,6 +35,8 @@ export const activities = sqliteTable(
     plannedEnd: text('planned_end'),
     /** An IANA name, for example "Asia/Bangkok". */
     plannedTimeZone: text('planned_time_zone'),
+    /** How long before the planned start to remind the user. Empty for no reminder. */
+    reminderMinutes: integer('reminder_minutes'),
     /** Empty until it is started. */
     startedAt: integer('started_at', { mode: 'timestamp_ms' }),
     /** When it was completed or skipped. */

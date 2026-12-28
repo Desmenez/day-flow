@@ -6,7 +6,7 @@ import { dateOf, daysBetween, timeOf, toWallTime } from '@/utils/wall-time';
 
 import { movePlanTo, planMoments, planState, type PlanState } from './plan';
 
-type DescribeOptions = { now: Date; timeZone: string; language: Language; t: Translate };
+export type DescribeOptions = { now: Date; timeZone: string; language: Language; t: Translate };
 
 export type PlanDescription = {
   state: PlanState;

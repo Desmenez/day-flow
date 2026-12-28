@@ -25,11 +25,16 @@ export function startActivity(template: Template): string {
 }
 
 /** Plans an activity with its own copy of the template, and returns its ID. */
-export function scheduleActivity(template: Template, plan: Plan): string {
+export function scheduleActivity(
+  template: Template,
+  plan: Plan,
+  reminderMinutes: number | null,
+): string {
   return activityRepository.schedule(
     template,
     readTasks(template.markdown).map((task) => task.checked),
     plan,
+    reminderMinutes,
   );
 }
 

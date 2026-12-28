@@ -7,6 +7,9 @@ import { Chip } from '@/components/ui/chip';
 import { DateTimeDialog } from '@/components/ui/date-time-dialog';
 import { Text } from '@/components/ui/text';
 import type { Plan } from '@/db/repositories/activity-repository';
+import { ReminderPicker } from '@/features/reminders/reminder-picker';
+import { askForReminders } from '@/features/reminders/reminder-store';
+import { reminderMoment } from '@/features/reminders/reminders';
 import { useI18n } from '@/i18n/use-i18n';
 import { attempt } from '@/utils/attempt';
 import { addDays, dateOf, daysBetween, timeOf, toWallTime } from '@/utils/wall-time';
@@ -17,16 +20,18 @@ import { useDescribePlan } from './use-describe-plan';
 type PlanFormProps = {
   title: string;
   initialPlan: Plan;
-  onSave: (plan: Plan) => void;
+  initialReminder: number | null;
+  onSave: (plan: Plan, reminderMinutes: number | null) => void;
   onSaved: () => void;
 };
 
-/** Chooses the date, start and end of an activity. */
-export function PlanForm({ title, initialPlan, onSave, onSaved }: PlanFormProps) {
+/** Chooses the date, start, end and reminder of an activity. */
+export function PlanForm({ title, initialPlan, initialReminder, onSave, onSaved }: PlanFormProps) {
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const { now, describeDay } = useDescribePlan();
   const [plan, setPlan] = useState(initialPlan);
+  const [reminder, setReminder] = useState(initialReminder);
   const [picking, setPicking] = useState<'date' | 'start' | 'end'>();
   const isSaved = useRef(false);
 
@@ -35,12 +40,15 @@ export function PlanForm({ title, initialPlan, onSave, onSaved }: PlanFormProps)
   const tomorrow = dateOf(addDays(`${today}T00:00`, 1));
   const isOtherDate = date !== today && date !== tomorrow;
   const error = findPlanError(plan, now);
+  const isReminderPast = reminder !== null && reminderMoment(plan, reminder) <= now;
 
   const save = () => {
     // Ignores a second tap that arrives before this screen closes.
     if (isSaved.current) return;
-    isSaved.current = attempt(t, () => onSave(plan));
-    if (isSaved.current) onSaved();
+    isSaved.current = attempt(t, () => onSave(plan, reminder));
+    if (!isSaved.current) return;
+    onSaved();
+    if (reminder !== null && !isReminderPast) void askForReminders();
   };
 
   return (
@@ -89,6 +97,7 @@ export function PlanForm({ title, initialPlan, onSave, onSaved }: PlanFormProps)
             </Text>
           ) : null}
         </View>
+        <ReminderPicker value={reminder} onChange={setReminder} isPast={isReminderPast && !error} />
       </ScrollView>
       <View
         className="border-t border-line bg-surface px-gutter pt-3"

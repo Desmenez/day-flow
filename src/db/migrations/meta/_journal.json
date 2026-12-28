@@ -36,6 +36,13 @@
       "when": 1798447714644,
       "tag": "0004_add_planned_time",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1798449729184,
+      "tag": "0005_add_reminder",
+      "breakpoints": true
     }
   ]
 }

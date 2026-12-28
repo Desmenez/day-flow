@@ -12,9 +12,15 @@ type Row = Record<string, unknown>;
  * migrations and repositories without a device.
  */
 export function createTestDatabase(): Database {
+  return openTestDatabase().db;
+}
+
+/** Also returns the bytes of the database, as saving a copy does. Can open such bytes again. */
+export function openTestDatabase(bytes?: Uint8Array) {
   // Jest 29 can't resolve modules that exist only under the node: prefix.
   const { DatabaseSync } = process.getBuiltinModule('node:sqlite');
   const sqlite = new DatabaseSync(':memory:');
+  if (bytes) sqlite.deserialize(bytes);
 
   const client = {
     prepareSync(source: string) {
@@ -54,5 +60,6 @@ export function createTestDatabase(): Database {
     },
   };
 
-  return drizzle(client as unknown as SQLiteDatabase, { schema });
+  const db: Database = drizzle(client as unknown as SQLiteDatabase, { schema });
+  return { db, serialize: () => new Uint8Array(sqlite.serialize()) };
 }

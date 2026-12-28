@@ -3,6 +3,8 @@ import { openDatabaseSync } from 'expo-sqlite';
 
 import * as schema from './schema';
 
-const sqlite = openDatabaseSync('dayflow.db', { enableChangeListener: true });
+export const DATABASE_NAME = 'dayflow.db';
+
+export const sqlite = openDatabaseSync(DATABASE_NAME, { enableChangeListener: true });
 
 export const db = drizzle(sqlite, { schema });

@@ -9,6 +9,15 @@
     "scheme": "dayflow",
     "userInterfaceStyle": "automatic",
     "android": {
+      "package": "app.dayflow.planner",
+      "versionCode": 1,
+      "allowBackup": false,
+      "permissions": ["android.permission.USE_EXACT_ALARM"],
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#F6F8F7",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -31,7 +40,15 @@
           }
         }
       ],
-      "expo-image"
+      "expo-image",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#17695A"
+        }
+      ],
+      "./plugins/with-release-signing"
     ],
     "experiments": {
       "typedRoutes": true
