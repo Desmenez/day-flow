@@ -81,12 +81,12 @@ The MVP is M0–M3 plus simple one-time reminders. Repeating activities and remi
 
 Import and export, with ZIP and sharing, came in M6. Photos aren't in these files.
 
-The user's own photos, for the cover, ingredients and steps of a plan, came after M9. They are added in Preview while editing.
+The user's own photos, for the cover, ingredients and steps of a plan, came after M9. They are added in Preview while editing, from the gallery, the camera or a web link.
 
 History and routines came in M7.
 
 Automatic backup, a list of copies to restore, and sending a copy came in M8. Sync is not planned while there is one phone.
 
-Planning with any AI by copy and paste came in M9. Suggesting new times for activities that are already planned was left out.
+Planning with any AI by copy and paste came in M9. Pictures in those plans came later: the AI describes them, and a free website makes them (decision 78). Suggesting new times for activities that are already planned was left out.
 
 Smart scheduling, sync between devices and accounts are not planned yet.

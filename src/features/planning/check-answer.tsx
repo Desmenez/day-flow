@@ -17,6 +17,7 @@ import { firstOf } from '@/features/activities/plan';
 import { findPlanProblems } from '@/features/activities/plan-problems';
 import { useDescribePlan } from '@/features/activities/use-describe-plan';
 import { returnTo, type ScheduleParams } from '@/features/calendar/schedule-params';
+import { startMakingPictures } from '@/features/photos/picture-store';
 import { askForReminders } from '@/features/reminders/reminder-store';
 import { describeReminder } from '@/features/reminders/reminders';
 import { templateRepository } from '@/features/templates/template-store';
@@ -107,6 +108,7 @@ function Check({ rows, isCutOff, leftOut, otherZone }: PastedAnswer) {
     );
     if (!isSaving.current) return;
     setIsSaved(true);
+    startMakingPictures();
     const hasReminder = chosen.some(
       ({ choice }) => choice.reminder !== null && !findPlanProblems(choice, savedAt).isReminderPast,
     );
@@ -183,7 +185,7 @@ const Row = memo(function Row({ row, now, overlaps = [], onEdit }: RowProps) {
   const { t, language } = useI18n();
   const themeColors = useThemeColors();
   const { describePlan } = useDescribePlan();
-  const { key, content, choice, notes, isChosen, missing } = row;
+  const { key, content, choice, notes, isChosen, missing, pictures } = row;
   const { reminder, repeat } = choice;
   const problem = findRowProblem(row, now);
   const isReminderPast = !problem && findPlanProblems(choice, now).isReminderPast;
@@ -235,6 +237,9 @@ const Row = memo(function Row({ row, now, overlaps = [], onEdit }: RowProps) {
             <Text variant="detail" numberOfLines={3}>
               {text}
             </Text>
+          ) : null}
+          {pictures.length > 0 ? (
+            <Text variant="detail">{t('ai.pictures.count', { count: pictures.length })}</Text>
           ) : null}
           {warnings.map((warning) => (
             <Text key={warning} variant="label" tone="danger">

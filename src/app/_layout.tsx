@@ -13,6 +13,7 @@ import { DatabaseProvider } from '@/db/database-provider';
 import { BackupListener } from '@/features/backup/backup-listener';
 import { ShareListener } from '@/features/files/share-listener';
 import { PhotoCleanup } from '@/features/photos/photo-cleanup';
+import { PictureListener } from '@/features/photos/picture-listener';
 import { ReminderListener } from '@/features/reminders/reminder-listener';
 import { ThemePreferenceProvider } from '@/features/settings/theme-preference';
 import { useThemeColors } from '@/hooks/use-theme-colors';
@@ -77,6 +78,7 @@ function RootNavigator() {
       <ReminderListener />
       <ShareListener />
       <PhotoCleanup />
+      <PictureListener />
       <BackupListener />
     </>
   );

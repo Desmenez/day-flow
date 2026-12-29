@@ -339,3 +339,23 @@ Agreed with the owner. After each start, Dayflow deletes its copy of photos that
 Found while testing photos. When the text size, bold text or display size changed, Android rebuilt Dayflow's window. Unsaved writing was lost, and the photo screen couldn't be opened until the app was started again, because Expo keeps it tied to the old window. `plugins/with-steady-window.js` makes Dayflow handle these changes itself. `Text` is drawn anew when the size changes, because it would otherwise be cut off.
 
 **Cost:** React Native only notices the new text size when Dayflow is opened again. If it is changed from the quick settings while Dayflow is on the screen, words can be cut off until then.
+
+## 77. A photo from a web link is downloaded once (2026-12-29)
+
+Asked for by the owner. "Paste a link" downloads the picture and saves it like any other photo, so it works offline and is in backups. The other way was to keep the link and load the picture each time. It would then disappear when the website removes it, and the website would see every time the plan is opened.
+
+Dayflow only connects when the user taps "Add photo", over HTTPS, without cookies and with nothing from the plan. It gives its name, because some websites refuse apps that don't. It stops after 30 seconds or 20 MB. The clipboard is read only after the user chose to paste.
+
+**Cost:** the link has to be the picture's own, and some websites refuse downloads. The app explains both.
+
+## 78. A free website makes the pictures of an AI's plan (2026-12-29)
+
+Asked for by the owner, who expected the pictures after pasting an answer. Copying an answer copies only text, so no picture can come with it. Now the prompt asks the AI to describe each picture in a few words, and after the user saves, Dayflow has them made by Pollinations. It needs no account or key.
+
+This changes decision 65: until now, Dayflow sent nothing. It sends only those words, over HTTPS and without cookies, never the plan, its title or its time. Nothing is sent for an answer that wasn't saved, or when "Pictures" is off. The switch says who gets the words. It is on at first, because the owner wants pictures without extra steps.
+
+A picture has its ID before it is made, from its words. So the text of a plan never changes afterwards, a repeat needs nothing extra, and two plans with the same words share one picture.
+
+Other ways that were tried or considered: free photo libraries had a good photo for only 3 of 10 items. One picture from the AI, cut into squares, needs the user to save and choose a file. Better picture services need an account and cost money.
+
+**Cost:** one picture takes about 45 seconds, only common things look right, and each has a small logo. The website can change or stop.

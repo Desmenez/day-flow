@@ -29,6 +29,7 @@ const context: RowContext = {
     { id: 'b', title: 'twice', categoryId: 'other', durationMinutes: null },
   ],
   untitled: 'New activity',
+  wantsPictures: true,
 };
 
 const rowsFrom = (text: string, changes: Partial<RowContext> = {}): ScheduleRow[] => {
@@ -154,6 +155,23 @@ it('takes out pictures, and shortens what is too long', () => {
   expect(kinds(long)).toEqual(['shortened']);
   expect(long.content.title).toHaveLength(81);
   expect(rowFrom(`## **\n${at('2026-12-30')}`).content.title).toBe('New activity');
+});
+
+it('gives described pictures a place, but never real ones or other photos', () => {
+  const text = `## a\n${at('2026-12-30')}\n\n![a shake](picture)\n\nHi\n- [ ] ![oats](picture) 🥣 Oats\n- [ ] ![x](https://a.com/x) Milk\n- [ ] ![](photo:0123456789abcdef) Tea`;
+  const row = rowFrom(text);
+  const [cover, oats] = row.pictures.map(({ id }) => id);
+  expect(row.pictures).toHaveLength(2);
+  expect(kinds(row)).toEqual(['pictures']);
+  const markdown = row.content.kind === 'own' ? row.content.markdown : '';
+  expect(markdown).toContain(`![](photo:${cover})\n\n`);
+  expect(markdown).toContain(`- [ ] ![](photo:${oats}) 🥣 Oats`);
+  expect(markdown).not.toMatch(/https:|0123456789abcdef/);
+  expect(previewOf(markdown)).toBe('Hi · 🥣 Oats · Milk · Tea');
+
+  const without = rowFrom(text, { wantsPictures: false });
+  expect(without.pictures).toEqual([]);
+  expect(without.content).toMatchObject({ markdown: expect.not.stringContaining('![') });
 });
 
 it('shows the words of a text on one line', () => {

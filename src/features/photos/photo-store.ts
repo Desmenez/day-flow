@@ -1,10 +1,28 @@
 import { Directory, File, Paths } from 'expo-file-system';
 
 import { db, sqlite } from '@/db/client';
-import { createPhotoRepository } from '@/db/repositories/photo-repository';
+import { createPhotoRepository, type NewPhoto } from '@/db/repositories/photo-repository';
 import { listPhotoIds } from '@/features/markdown/photo-text';
 
 export const photoRepository = createPhotoRepository(db, { readPhotoIds: listPhotoIds });
+
+/** Screens can be open while a picture arrives. */
+const subscribers = new Set<() => void>();
+let version = 0;
+export const photosVersion = (): number => version;
+export function subscribeToPhotos(notify: () => void) {
+  subscribers.add(notify);
+  return () => void subscribers.delete(notify);
+}
+export function notifyPhotos(): void {
+  version += 1;
+  subscribers.forEach((notify) => notify());
+}
+
+export function addPhoto(photo: NewPhoto): void {
+  photoRepository.add(photo);
+  notifyPhotos();
+}
 
 export type Photo = { uri: string; width: number; height: number };
 

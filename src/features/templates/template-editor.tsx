@@ -12,7 +12,13 @@ import { MarkdownInput } from '@/features/markdown/markdown-input';
 import { MarkdownView } from '@/features/markdown/markdown-view';
 import type { PhotoPlace } from '@/features/markdown/photo-edit-context';
 import { splitCover, writeCover, writeTaskPhoto } from '@/features/markdown/photo-text';
+import { takeAskedPictures } from '@/features/photos/asked-pictures';
 import { PhotoEditing } from '@/features/photos/photo-editing';
+import {
+  askForPictures,
+  startMakingPictures,
+  useWantsPictures,
+} from '@/features/photos/picture-store';
 import { useConfirmDiscard } from '@/hooks/use-confirm-discard';
 import { useKeyboardVisible } from '@/hooks/use-keyboard-visible';
 import { useI18n } from '@/i18n/use-i18n';
@@ -48,6 +54,7 @@ export function TemplateEditor({ template, imported }: TemplateEditorProps) {
   const headerHeight = useHeaderHeight();
   const isKeyboardVisible = useKeyboardVisible();
   const { categories } = useCategories();
+  const wantsPictures = useWantsPictures();
 
   const [initialDraft] = useState(() => (template ? toDraft(template) : EMPTY_DRAFT));
   const [draft, setDraft] = useState(() => (imported ? toDraft(imported.input) : initialDraft));
@@ -79,13 +86,16 @@ export function TemplateEditor({ template, imported }: TemplateEditorProps) {
         const added = { id: imported?.id, input: result.input };
         setSavedId(templateRepository.import({ add: [added], update: [] })[0]);
       }
+      startMakingPictures();
     });
   };
 
   const paste = (text: string) => {
     const replace = () => {
       const result = applyPaste(draft, text, (name) => findCategoryId(categories, name));
-      setDraft(result.draft);
+      const { markdown, pictures } = takeAskedPictures(result.draft.markdown, wantsPictures);
+      askForPictures(pictures);
+      setDraft({ ...result.draft, markdown });
       setErrors({});
       setPasteNotice(result.frontMatterIsInvalid ? 'invalid' : 'done');
     };
@@ -107,7 +117,12 @@ export function TemplateEditor({ template, imported }: TemplateEditorProps) {
     }));
 
   const categoryIds = categories.map((category) => category.id);
-  const prompt = buildAiPrompt({ language, categoryId: draft.categoryId, categoryIds });
+  const prompt = buildAiPrompt({
+    language,
+    categoryId: draft.categoryId,
+    categoryIds,
+    hasPictures: wantsPictures,
+  });
 
   return (
     <KeyboardAvoidingView

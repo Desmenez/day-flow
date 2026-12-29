@@ -120,7 +120,8 @@ export const hasOwnNumber = (title: PhrasingContent[]): boolean =>
   OWN_NUMBER.test(plainText(title));
 
 export type FactKind = 'time' | 'servings' | 'level' | 'other';
-export type Fact = { text: string; kind: FactKind };
+/** `emoji` is only there when no icon of our own says the same. */
+export type Fact = { text: string; kind: FactKind; emoji?: string };
 
 const FACT_KINDS: [FactKind, RegExp][] = [
   ['time', /\d.*(min|hour|hr|นาที|ชั่วโมง|ชม)/i],
@@ -136,10 +137,14 @@ export function readFacts({ children }: Paragraph): Fact[] | undefined {
   const texts = only.value.split(/\s+[·•|]\s+/).map((text) => text.trim());
   const isShort = texts.every((text) => text && text.length <= MAX_FACT_LENGTH);
   if (texts.length < 2 || texts.length > 4 || !isShort) return undefined;
-  return texts.map((text) => ({
-    text,
-    kind: FACT_KINDS.find(([, pattern]) => pattern.test(text))?.[0] ?? 'other',
-  }));
+  return texts.map((written) => {
+    const kind = FACT_KINDS.find(([, pattern]) => pattern.test(written))?.[0] ?? 'other';
+    const [start = '', emoji] = EMOJI.exec(written) ?? [];
+    const text = written.slice(start.length);
+    // Only an emoji: then it is the text.
+    if (!emoji || !text) return { text: written, kind };
+    return kind === 'other' ? { text, kind, emoji } : { text, kind };
+  });
 }
 
 export type Macro = 'protein' | 'carbs' | 'fat';

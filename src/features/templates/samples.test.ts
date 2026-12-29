@@ -20,7 +20,12 @@ it.each(['en', 'th'] as const)('has complete samples in %s', (language) => {
 });
 
 it('asks for a format that the app can read back', () => {
-  const prompt = buildAiPrompt({ language: 'th', categoryId: 'cooking', categoryIds });
+  const prompt = buildAiPrompt({
+    language: 'th',
+    categoryId: 'cooking',
+    categoryIds,
+    hasPictures: true,
+  });
   const example = prompt.slice(prompt.indexOf('---\n'), prompt.indexOf('\nRules:'));
   const { draft, frontMatterIsInvalid } = applyPaste(EMPTY_DRAFT, example, (id) => id);
 

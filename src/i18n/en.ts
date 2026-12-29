@@ -326,6 +326,10 @@ export const en = {
   'ai.request.placeholder':
     'For example: run tomorrow at 6:30 for 45 minutes, and every Saturday clean the house at 10 for an hour',
   'ai.request.clear': 'Clear',
+  'ai.pictures': 'Pictures',
+  'ai.pictures.detail':
+    'Your AI describes them in a few words. After you save, Dayflow sends only those words to Pollinations, a free website that makes the pictures. This takes about a minute for each while Dayflow is open.',
+  'ai.pictures.count': 'Pictures after you save: {count}',
   'ai.share': 'Also share with the AI',
   'ai.busy': 'My busy times',
   'ai.busy.detail': 'The next 14 days. Only times, not what you do.',
@@ -337,7 +341,7 @@ export const en = {
   'ai.templates.all': 'Show all ({count})',
   'ai.prompt': 'What will be copied',
   'ai.prompt.detail':
-    'This is everything the AI gets. Dayflow sends nothing itself. The company behind the AI will have this text.',
+    'This is everything the AI gets, and only when you paste it there. The company behind the AI will have this text.',
   'ai.problem.nothing':
     "No activities were found. Copy the AI's whole answer, or ask it to use the format from the prompt.",
   'ai.problem.newer': 'This answer is for a newer version of Dayflow.',
@@ -489,12 +493,26 @@ export const en = {
   'photo.body': 'Dayflow keeps its own smaller copy on this phone, without the place it was taken.',
   'photo.gallery': 'Choose from gallery',
   'photo.camera': 'Take a photo',
+  'photo.link': 'Paste a link',
+  'photo.link.body':
+    "Use the picture's own address, not the page it's on. In your browser, open the picture in a new tab and copy the address.\n\nDayflow downloads it once and keeps its own smaller copy.",
+  'photo.link.label': "Picture's address",
+  'photo.link.add': 'Add photo',
+  'photo.link.busy': 'Downloading the picture',
+  'photo.link.noLink': 'Paste an address that starts with https://',
+  'photo.link.notPicture':
+    'This address opens a page or a file, not a picture. Open the picture in a new tab and copy that address.',
+  'photo.link.tooLarge': 'This picture is larger than 20 MB. Choose a smaller one.',
+  'photo.link.failed':
+    "The picture couldn't be downloaded. Check the address and your internet. Some websites don't allow it: then save the picture to your phone and choose it from the gallery.",
   'photo.remove': 'Remove this photo',
   'photo.add': 'Add a photo',
   'photo.change': 'Change the photo',
   'photo.cover': 'Cover photo',
   'photo.cover.add': 'Add a cover photo',
   'photo.cover.change': 'Change cover',
+  'photo.waiting': 'The picture is being made. This can take a few minutes.',
+  'photo.failed': "This picture couldn't be made. You can add your own.",
   'photo.denied.title': 'Dayflow may not use the camera',
   'photo.denied.body':
     "Allow the camera for Dayflow in your phone's settings, or choose a photo from the gallery.",

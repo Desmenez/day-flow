@@ -16,6 +16,8 @@ import { repeats } from '@/features/activities/activity-store';
 import { searchRange } from '@/features/activities/overlaps';
 import { useDescribePlan } from '@/features/activities/use-describe-plan';
 import type { ScheduleParams } from '@/features/calendar/schedule-params';
+import { askForPictures, useWantsPictures } from '@/features/photos/picture-store';
+import { PicturesSwitch } from '@/features/photos/pictures-switch';
 import { templateRepository } from '@/features/templates/template-store';
 import { findCategoryId, useCategories } from '@/features/templates/use-categories';
 import { useAiClipboard } from '@/hooks/use-ai-clipboard';
@@ -43,6 +45,7 @@ export function PlanWithAi() {
   const { now, timeZone } = useDescribePlan();
   const { categories } = useCategories();
   const request = useRequest();
+  const wantsPictures = useWantsPictures();
 
   const [sharesBusy, setSharesBusy] = useState(false);
   const [keptPrivate, setKeptPrivate] = useState<ReadonlySet<string>>(new Set());
@@ -66,6 +69,7 @@ export function PlanWithAi() {
     templates: sharesTemplates
       ? templates.filter(({ id }) => chosenTemplates.has(id)).map(({ title }) => title)
       : [],
+    hasPictures: wantsPictures,
   });
 
   const openAnswer = (text: string) => {
@@ -91,8 +95,11 @@ export function PlanWithAi() {
         findCategoryId: (name) => findCategoryId(categories, name),
         templates,
         untitled: t('own.new'),
+        wantsPictures,
       }),
     );
+    // They wait until the user has saved the activities.
+    askForPictures(rows.flatMap(({ pictures }) => pictures));
     const saved = repeats.listPlannedBetween(...rowsRange(rows, pastedAt));
     setAnswer({
       rows: markDuplicates(rows, saved, pastedAt),
@@ -132,6 +139,7 @@ export function PlanWithAi() {
           textAlignVertical="top"
           style={{ minHeight: 120 }}
         />
+        <PicturesSwitch />
         <View className="gap-3">
           <Text variant="label">{t('ai.share')}</Text>
           <SwitchRow

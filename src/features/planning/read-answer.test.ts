@@ -38,6 +38,7 @@ const prompt = buildSchedulePrompt({
   categoryIds: ['exercise', 'other'],
   busyTimes: [],
   templates: ['Curry'],
+  hasPictures: true,
 });
 
 it('reads each activity with its fields and text', () => {

@@ -74,6 +74,15 @@ it('reads a line of short facts', () => {
   expect(readFacts(first(`Short · ${'long '.repeat(6)}`))).toBeUndefined();
 });
 
+it("leaves out an emoji that would stand next to the app's own icon", () => {
+  expect(readFacts(first('⏱️ Prep 5 min · 🥛 1 serving · 👨‍🍳 Easy · 🔥 Hot'))).toEqual([
+    { text: 'Prep 5 min', kind: 'time' },
+    { text: '1 serving', kind: 'servings' },
+    { text: 'Easy', kind: 'level' },
+    { text: 'Hot', kind: 'other', emoji: '🔥' },
+  ]);
+});
+
 describe('readNutrition', () => {
   const read = (markdown: string) => readNutrition(first<Table>(markdown));
 

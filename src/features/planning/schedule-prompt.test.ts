@@ -12,6 +12,7 @@ const options = {
   categoryIds: ['cooking', 'other'],
   busyTimes: [],
   templates: [],
+  hasPictures: true,
 };
 
 const planned = (start: string, end: string, status = 'planned', timeZone = 'Asia/Bangkok') =>
@@ -51,6 +52,17 @@ it('has nothing about busy times or templates unless they are shared', () => {
   );
   expect(shared).toContain('- Green ## curry\n');
   expect(shared).toContain('add a line "template: "');
+});
+
+it('asks for pictures only if the user wants them', () => {
+  const prompt = buildSchedulePrompt(options);
+  expect(prompt).toContain('- [ ] ![a glass of milk](picture) 🥛 Name — amount');
+  expect(prompt).toContain('- Pictures: write only words');
+  const without = buildSchedulePrompt({ ...options, hasPictures: false });
+  expect(without).not.toMatch(/!\[|\(picture\)/);
+  expect(without).toContain('reminder: 10\n\nOne or two sentences about it.');
+  expect(without).toContain('- [ ] 🥛 Name — amount');
+  expect(without).toContain('No pictures, links or HTML.');
 });
 
 it.each([

@@ -382,6 +382,7 @@ function rowsOf(pasted: string) {
       findCategoryId: (name) => name,
       templates,
       untitled: 'New',
+      wantsPictures: true,
     }),
   );
 }

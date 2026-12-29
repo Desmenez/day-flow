@@ -19,14 +19,18 @@ export function FactsRow({ facts }: { facts: Fact[] }) {
   const themeColors = useThemeColors();
   return (
     <View className="flex-row flex-wrap justify-between gap-x-4 gap-y-2">
-      {facts.map(({ text, kind }, index) => (
+      {facts.map(({ text, kind, emoji }, index) => (
         <View key={index} className="flex-row items-center gap-2">
-          <Ionicons
-            name={ICONS[kind]}
-            size={20}
-            color={themeColors['ink-muted']}
-            accessible={false}
-          />
+          {emoji ? (
+            <Text>{emoji}</Text>
+          ) : (
+            <Ionicons
+              name={ICONS[kind]}
+              size={20}
+              color={themeColors['ink-muted']}
+              accessible={false}
+            />
+          )}
           <Text>{text}</Text>
         </View>
       ))}

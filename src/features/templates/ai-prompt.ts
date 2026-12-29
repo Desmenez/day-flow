@@ -10,16 +10,30 @@ const CHECKLIST = '- [ ] one step per line';
 export const STEP_LINES = `- [ ] 🥣 **Short name of the step**
   What exactly to do, with amounts and times.`;
 
+/** How a picture is asked for in the layouts. Dayflow has it made from these words. */
+export const COVER_LINE = '![a glass of chocolate shake](picture)\n\n';
+
+/** The layouts have pictures. This takes them out when the user doesn't want any. */
+export const layoutFor = (layout: string, hasPictures: boolean): string =>
+  hasPictures ? layout : layout.replace(/!\[[^\]\n]*\]\(picture\)(?: |\n\n)/g, '');
+
 /** What makes a plan easy to follow, in both prompts. */
-export const WRITING_RULES = [
+export const writingRules = (hasPictures: boolean): string[] => [
   '- Write each step on two lines: "- [ ] ", one fitting emoji and its short name in bold, then the explanation on the next line, indented by two spaces. Don\'t number the steps.',
-  '- Write each ingredient, item or exercise on one line: "- [ ] ", one fitting emoji, its name, " — " and the amount.',
-  '- Tables are fine where they help. No pictures, links or HTML.',
+  `- Write each ingredient, item or exercise on one line: "- [ ] ", ${hasPictures ? 'its picture, ' : ''}one fitting emoji, its name, " — " and the amount.`,
+  ...(hasPictures ? PICTURE_RULES : []),
+  `- Tables are fine where they help. No ${hasPictures ? 'other pictures' : 'pictures'}, links or HTML.`,
+];
+
+const PICTURE_RULES = [
+  '- Pictures: write only words, and my app makes the picture. Use exactly this form, always with the word picture in the round brackets and never a link: ![a bowl of rolled oats](picture)',
+  '- Put one picture on the first line of the text, for the finished result, and one in each ingredient, item or exercise, right after "- [ ] ". None in the steps, and at most 10 in one activity.',
+  "- In the square brackets, say in 3 to 10 English words what the photo shows, as something easy to recognise. Show food in a bowl, glass or spoon, not in its package. No people's names, brands or private details.",
 ];
 
 const RECIPE: Outline = {
   request: 'Write a recipe for: [what you want to cook]',
-  sections: `One or two sentences about the dish.
+  sections: `${COVER_LINE}One or two sentences about the dish.
 
 Prep 5 min · 1 serving · Easy
 
@@ -29,7 +43,7 @@ Prep 5 min · 1 serving · Easy
 | 550 kcal | 23 g | 84 g | 14 g |
 
 ## 🛒 Ingredients
-- [ ] 🥣 Oats — 50 g — 190 kcal
+- [ ] ![a bowl of rolled oats](picture) 🥣 Oats — 50 g — 190 kcal
 
 ## 👩‍🍳 Instructions
 ${STEP_LINES}
@@ -44,7 +58,7 @@ const WORKOUT: Outline = {
 ${CHECKLIST}
 
 ## Exercises
-- [ ] 🏋️ Squats — 3 sets of 12, 60 seconds of rest
+- [ ] ![a person doing a squat in a gym](picture) 🏋️ Squats — 3 sets of 12, 60 seconds of rest
 
 ## Cool-down
 ${CHECKLIST}`,
@@ -67,7 +81,7 @@ const GENERAL: Outline = {
   sections: `One or two sentences about it.
 
 ## 🧺 What you need
-- [ ] 🔑 Name — amount
+- [ ] ![a set of house keys](picture) 🔑 Name — amount
 
 ## 📝 Steps
 ${STEP_LINES}`,
@@ -81,10 +95,16 @@ const OUTLINES: Partial<Record<string, Outline>> = {
   reading: STUDY,
 };
 
-type PromptOptions = { language: Language; categoryId: string; categoryIds: string[] };
+type PromptOptions = {
+  language: Language;
+  categoryId: string;
+  categoryIds: string[];
+  hasPictures: boolean;
+};
 
 /** A prompt that makes any assistant answer in the layout the app reads best. */
-export function buildAiPrompt({ language, categoryId, categoryIds }: PromptOptions): string {
+export function buildAiPrompt(options: PromptOptions): string {
+  const { language, categoryId, categoryIds, hasPictures } = options;
   const { request, sections } = OUTLINES[categoryId] ?? GENERAL;
   const languageName = LANGUAGE_NAME[language];
 
@@ -100,13 +120,13 @@ tags:
   - example
 ---
 
-${sections}
+${layoutFor(sections, hasPictures)}
 
 Rules:
 - category must be one of: ${categoryIds.join(', ')}.
 - duration is the total time in minutes, as a number only.
 - Use "- [ ]" for everything that can be ticked off.
-${WRITING_RULES.join('\n')}
+${writingRules(hasPictures).join('\n')}
 - Write all content, also the headings, facts and table, in ${languageName}. Keep the words title, category, duration and tags, and the category itself, in English.
 `;
 }

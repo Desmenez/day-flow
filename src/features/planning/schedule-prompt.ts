@@ -1,5 +1,5 @@
 import type { Language } from '@/i18n/translate';
-import { STEP_LINES, WRITING_RULES } from '@/features/templates/ai-prompt';
+import { COVER_LINE, layoutFor, STEP_LINES, writingRules } from '@/features/templates/ai-prompt';
 import { dateOf, shiftDate, timeOf, toWallTime } from '@/utils/wall-time';
 
 import { PROMPT_DAYS, type BusyTime } from './busy-times';
@@ -20,6 +20,8 @@ type PromptOptions = {
   busyTimes: BusyTime[];
   /** Titles of the templates the user chose to share. */
   templates: string[];
+  /** Whether the answer should say what pictures to make. */
+  hasPictures: boolean;
 };
 
 const dayName = (date: string) =>
@@ -42,7 +44,8 @@ const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
  * nothing may be added to it afterwards.
  */
 export function buildSchedulePrompt(options: PromptOptions): string {
-  const { request, now, timeZone, language, categoryIds, busyTimes, templates } = options;
+  const { request, now, timeZone, language, categoryIds, busyTimes, templates, hasPictures } =
+    options;
   const wall = toWallTime(now, timeZone);
   const today = dateOf(wall);
   const dates = Array.from({ length: PROMPT_DAYS }, (_, index) => {
@@ -67,7 +70,8 @@ ${busy.join('\n')}`,
       `I have these saved templates:
 ${templates.map((title) => `- ${oneLine(title)}`).join('\n')}`,
     `Reply with only one code block, in exactly this format:`,
-    `\`\`\`
+    layoutFor(
+      `\`\`\`
 ${START_LINE}
 timezone: ${timeZone}
 
@@ -78,16 +82,18 @@ end: HH:MM
 category: other
 reminder: 10
 
-One or two sentences about it.
+${COVER_LINE}One or two sentences about it.
 
 ### 🧺 What to prepare
-- [ ] 🥛 Name — amount
+- [ ] ![a glass of milk](picture) 🥛 Name — amount
 
 ### 📝 Steps
 ${STEP_LINES}
 
 ${END_LINE}
 \`\`\``,
+      hasPictures,
+    ),
     [
       'Rules:',
       '- Start each activity with "## " and its title. Use "## " for nothing else, and "### " for the headings in it.',
@@ -99,7 +105,7 @@ ${END_LINE}
       templates.length > 0 &&
         '- If one of my saved templates fits, add a line "template: " with its exact name, and write nothing below the details.',
       '- For something simple, such as a call or a meeting, write nothing below the details. For anything with steps, such as cooking, exercise or study, write everything I need to do it.',
-      ...WRITING_RULES,
+      ...writingRules(hasPictures),
       '- For food, add a line below the description such as "Prep 5 min · 1 serving · Easy", then "### Nutrition" with one table for one serving: columns Energy, Protein, Carbs and Fat, and one row such as 550 kcal, 23 g, 84 g, 14 g. Put the kcal of each ingredient after its amount, such as "- [ ] 🥣 Oats — 50 g — 190 kcal". These are estimates.',
       '- End with "### 💡 Tips" and a few bullet points if they are useful.',
       '- Plan only what I asked for.',

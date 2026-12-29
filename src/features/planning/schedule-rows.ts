@@ -23,6 +23,8 @@ import {
 import { findPlanProblems } from '@/features/activities/plan-problems';
 import { shortenTitle } from '@/features/activities/shorten-title';
 import { parseMarkdown } from '@/features/markdown/parse-markdown';
+import { photoIdOf } from '@/features/markdown/photo-text';
+import { takeAskedPictures, type AskedPicture } from '@/features/photos/asked-pictures';
 import { DEFAULT_REMINDER, REMINDER_CHOICES } from '@/features/reminders/reminders';
 import { DEFAULT_CATEGORY_ID } from '@/features/templates/template-draft';
 import { dateOf, shiftDate, toWallTime, type WallTime } from '@/utils/wall-time';
@@ -63,6 +65,8 @@ export type ScheduleRow = {
   missing?: 'date' | 'time';
   notes: RowNote[];
   isChosen: boolean;
+  /** What the answer wants pictures of. They are made after the row is saved. */
+  pictures: AskedPicture[];
 };
 
 export type RowContext = {
@@ -75,6 +79,7 @@ export type RowContext = {
   templates: readonly Pick<TemplateSummary, 'id' | 'title' | 'categoryId' | 'durationMinutes'>[];
   /** For an activity without a title. */
   untitled: string;
+  wantsPictures: boolean;
 };
 
 const sameText = (a: string, b: string) =>
@@ -89,13 +94,16 @@ export function toRow(activity: AnswerActivity, key: string, context: RowContext
   const { template, notes: templateNotes } = findTemplate(fields.template, context);
   notes.push(...templateNotes);
   let content: RowContent;
+  let pictures: AskedPicture[] = [];
   if (template) {
     const { id, title, categoryId } = template;
     content = { kind: 'template', id, title, categoryId };
   } else {
     const categoryId = fields.category ? context.findCategoryId(fields.category) : undefined;
     if (fields.category && !categoryId) notes.push({ kind: 'category', name: fields.category });
-    const { markdown, hadPictures, isShortened } = cleanMarkdown(activity.text);
+    const cleaned = cleanMarkdown(activity.text, context.wantsPictures);
+    const { markdown, hadPictures, isShortened } = cleaned;
+    pictures = cleaned.pictures;
     if (hadPictures) notes.push({ kind: 'pictures' });
     if (isShortened) notes.push({ kind: 'shortened' });
     const title = shortenTitle(activity.title) || untitled;
@@ -138,6 +146,7 @@ export function toRow(activity: AnswerActivity, key: string, context: RowContext
     missing,
     notes,
     isChosen: missing === undefined && !notes.some(({ kind }) => UNSURE.includes(kind)),
+    pictures,
   };
 }
 
@@ -153,9 +162,11 @@ function findTemplate(
   return { template, notes: [] };
 }
 
-function findPictures(markdown: string): (Image | ImageReference)[] {
+/** Those that Dayflow didn't put there itself. */
+function findPictures(markdown: string, ours: ReadonlySet<string>): (Image | ImageReference)[] {
   const pictures: (Image | ImageReference)[] = [];
   const visit = (node: Nodes) => {
+    if (node.type === 'image' && ours.has(photoIdOf(node.url) ?? '')) return;
     if (node.type === 'image' || node.type === 'imageReference') pictures.push(node);
     else if ('children' in node) node.children.forEach(visit);
   };
@@ -163,22 +174,33 @@ function findPictures(markdown: string): (Image | ImageReference)[] {
   return pictures;
 }
 
-/** Pictures are taken out, because showing one asks a website for it. */
-function cleanMarkdown(text: string) {
+/**
+ * What the answer describes gets a place for its picture. Real pictures are taken out, because
+ * showing one asks a website for it.
+ */
+function cleanMarkdown(text: string, wantsPictures: boolean) {
   const isShortened = text.length > MAX_TEXT_LENGTH;
   const lineEnd = text.lastIndexOf('\n', MAX_TEXT_LENGTH);
-  let markdown = isShortened ? text.slice(0, lineEnd > 0 ? lineEnd : MAX_TEXT_LENGTH) : text;
-  const pictures = findPictures(markdown);
-  for (const { position } of pictures.reverse()) {
+  const kept = isShortened ? text.slice(0, lineEnd > 0 ? lineEnd : MAX_TEXT_LENGTH) : text;
+  const asked = takeAskedPictures(kept, wantsPictures);
+  const ours = new Set(asked.pictures.map(({ id }) => id));
+  let { markdown } = asked;
+  const found = findPictures(markdown, ours);
+  for (const { position } of found.reverse()) {
     const [from, to] = [position?.start.offset, position?.end.offset];
     if (from === undefined || to === undefined) continue;
     markdown = `${markdown.slice(0, from)} ${markdown.slice(to)}`;
   }
   // What is left around a picture could be made to form another one.
-  if (pictures.length > 0 && findPictures(markdown).length > 0) {
+  if (found.length > 0 && findPictures(markdown, ours).length > 0) {
     markdown = markdown.replace(/!(?=\[)/g, '! ');
   }
-  return { markdown: markdown.trim(), hadPictures: pictures.length > 0, isShortened };
+  return {
+    markdown: markdown.trim(),
+    pictures: asked.pictures,
+    hadPictures: found.length > 0,
+    isShortened,
+  };
 }
 
 /** The words of a text on one line, for example "Warm up · Run 5 km". Tables don't fit on it. */

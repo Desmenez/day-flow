@@ -6,6 +6,7 @@ import { Text } from '@/components/ui/text';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useI18n } from '@/i18n/use-i18n';
 
+import { usePictureState } from './picture-store';
 import { usePhoto } from './use-photo';
 
 /** A tall picture would push the plan off the screen, so its middle is shown. */
@@ -16,11 +17,12 @@ const WIDEST = 2;
 export function Cover({ photo: id }: { photo: string | undefined }) {
   const { t } = useI18n();
   const photo = usePhoto(id);
+  const state = usePictureState(id);
   if (!id) return null;
   if (!photo) {
     return (
       <View className="rounded-card border border-line bg-surface p-4">
-        <Text variant="caption">{t('markdown.image.notImported')}</Text>
+        <Text variant="caption">{t(state ? `photo.${state}` : 'markdown.image.notImported')}</Text>
       </View>
     );
   }

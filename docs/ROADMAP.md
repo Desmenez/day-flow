@@ -16,10 +16,41 @@
 | M9        | Plan with any AI by copy and paste (decision 65)                              | Done   |
 | After M9  | Richer plans: descriptions, nutrition and explained steps on cards            | Done   |
 | After M9  | The user's own photos in plans                                                | Done   |
+| After M9  | Pictures in the plans of an AI (decision 78)                                  | Done   |
+
+## Pictures from an AI's plan (2026-12-29)
+
+Asked for by the owner: copy the prompt, paste the answer, and see pictures on the tasks. Tried in Dayflow Test. The owner then asked to stop testing and update the installed app, now version code 14.
+
+- The prompt asks the AI to describe a cover and a picture for each ingredient, item or exercise
+- After saving, Dayflow has them made one by one. The emoji is shown until then
+- "Pictures" on the writing screen and in the template editor turns this off
+- A picture can be changed or removed in Preview, like any photo
+
+### Results
+
+| Check                                               | Result                                         |
+| --------------------------------------------------- | ---------------------------------------------- |
+| Real answers of two AIs (Claude Haiku and Sonnet)   | Every picture got its place                    |
+| Paste, check, save                                  | Passed on the phone. The cover came in seconds |
+| Pictures arrive while the plan is open              | Passed. Eight of the ten were looked at        |
+| Dayflow closed and opened again                     | It went on with the next picture               |
+| Edit a plan with waiting pictures, and take one out | Passed on the phone                            |
+| Type check, lint, format, tests                     | Passed                                         |
+
+### Known limitations
+
+- The new template prompt, an answer from ChatGPT, turning "Pictures" off and having no internet weren't tried on the phone.
+- One picture takes about 45 seconds, and only while Dayflow is open. A shake with 8 takes about 6 minutes.
+- Common food looks good. Unusual items, such as creatine, can look wrong.
+- The pictures have the website's small logo.
+- The website can change its limits or stop. The emojis then stay.
 
 ## Photos report (2026-12-29)
 
 Asked for by the owner after the richer plans. Tested in Dayflow Test. The owner then asked for the installed app to be updated, now version code 12. It kept its data and opened without errors.
+
+"Paste a link" (decision 77) was added after that, in version code 13. The owner chose to have it installed without trying it on the phone first. Its automatic tests passed.
 
 ### Implemented
 
@@ -31,7 +62,7 @@ Asked for by the owner after the richer plans. Tested in Dayflow Test. The owner
 - Preview is now there for every activity the user writes
 - Changing the phone's text or display size no longer loses unsaved writing (decision 76)
 
-One migration adds the `photos` table. New packages are `expo-image-picker` and `expo-image-manipulator`. New code is in `src/features/photos`, `photo-text.ts` and `photo-repository.ts`. Decisions 72–76 are in [DECISIONS.md](DECISIONS.md).
+One migration adds the `photos` table. New packages are `expo-image-picker` and `expo-image-manipulator`. New code is in `src/features/photos`, `photo-text.ts` and `photo-repository.ts`. Decisions 72–77 are in [DECISIONS.md](DECISIONS.md).
 
 ### Results
 
@@ -49,9 +80,10 @@ One migration adds the `photos` table. New packages are `expo-image-picker` and 
 ### Known limitations
 
 - Taking a photo with the camera wasn't tried, only the question for permission.
+- "Paste a link" wasn't tried on a phone.
 - Tested with drawn pictures. The size of backups with real photos is an estimate (decision 72).
 - Removing unused copies is tested automatically, not on the phone, because it takes a day.
-- Photos aren't in shared or exported files, and an AI's pictures don't come with its copied text.
+- Photos aren't in shared or exported files, and pictures drawn by an AI in its chat don't come with its copied text.
 - If Android closes the app while the camera is open, unsaved writing is lost.
 - If the text size is changed while Dayflow stays on the screen, words can be cut off until it is opened again.
 

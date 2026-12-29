@@ -52,6 +52,9 @@ A tick must not read the text again or redraw other checkboxes. That is why `Mar
 - `markdown/photo-text.ts`: finds, adds and removes photos in a text, and changes nothing else in it. No React or phone code.
 - `photo-repository.ts`: the `photos` table, and which photos nothing uses any more.
 - `photos/choose-photo.ts`: Android's photo screen or the camera, and the smaller copy.
+- `photos/photo-link.ts`: finds the address in what was pasted and downloads the picture, with limits. No React or phone code.
+- `photos/asked-pictures.ts`: gives the pictures that an AI described their places in a text, and the address that makes each. No React or phone code.
+- `photos/picture-maker.ts`: makes them one after the other, at the pace the website allows. No React or phone code. `picture-store.ts` connects it to the phone.
 - `photos/photo-store.ts`: writes a photo to the cache, because Android draws from files. The database stays the source of truth, and a missing file is written again.
 - `photos/photo-editing.tsx`: put around a preview, it lets the user change photos. `PhotoEditContext` tells each task to show its tile as a button.
 
@@ -134,7 +137,7 @@ Another app can send text or files. `src/app/+native-intent.ts` hears about it a
 
 ## Plan with AI
 
-`src/features/planning`. Dayflow never calls an AI: the user carries the text both ways with copy and paste. The first group has no React or phone code:
+`src/features/planning`. Dayflow never calls the user's AI: they carry the text both ways with copy and paste. The first group has no React or phone code:
 
 - `schedule-prompt.ts` and `busy-times.ts`: the prompt, and the times in it. Busy times never have titles.
 - `read-answer.ts`: finds the activities in whatever was pasted, or says why there are none.
@@ -143,7 +146,7 @@ Another app can send text or files. `src/app/+native-intent.ts` hears about it a
 
 The screens are `plan-with-ai.tsx`, `check-answer.tsx` and `edit-row.tsx`. The last one uses the normal editors with `isDraft`. The pasted answer waits in `planning-store.ts`, in memory only. **Nothing is saved before the user taps Save**, and `scheduleAll` of the activity repository then saves all of it or none.
 
-An answer is text from outside. It can only add activities. Its size is limited, and pictures are taken out because showing one asks a website for it. Long lines are never matched against the patterns, which keeps reading fast.
+An answer is text from outside. It can only add activities. Its size is limited, and links to pictures are taken out because showing one asks a website for it. Described pictures, such as `![a bowl of oats](picture)`, get a place, and are made after the user saved. Long lines are never matched against the patterns, which keeps reading fast.
 
 `useAiClipboard` has the copying and pasting for this and for the template editor.
 

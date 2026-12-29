@@ -14,7 +14,7 @@ const PHOTO_ADDRESS = /^photo:([0-9a-f]{16})$/;
 const ANY_PHOTO = /photo:([0-9a-f]{16})/g;
 const TASK_PHOTO = /^!\[[^\]\n]*\]\(photo:[0-9a-f]{16}\)[ \t]*/;
 
-const writePhoto = (id: string) => `![](photo:${id})`;
+export const writePhoto = (id: string) => `![](photo:${id})`;
 
 export const photoIdOf = (url: string): string | undefined => PHOTO_ADDRESS.exec(url)?.[1];
 

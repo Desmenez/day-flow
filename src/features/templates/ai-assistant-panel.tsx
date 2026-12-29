@@ -2,6 +2,7 @@ import { View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
+import { PicturesSwitch } from '@/features/photos/pictures-switch';
 import { useAiClipboard } from '@/hooks/use-ai-clipboard';
 import { useI18n } from '@/i18n/use-i18n';
 
@@ -17,6 +18,7 @@ export function AiAssistantPanel({ prompt, onPaste }: AiAssistantPanelProps) {
         <Text variant="strong">{t('editor.ai.title')}</Text>
         <Text variant="detail">{t('editor.ai.body')}</Text>
       </View>
+      <PicturesSwitch />
       <Button
         label={t(isCopied ? 'editor.ai.copied' : 'editor.ai.copy')}
         icon={isCopied ? 'checkmark' : 'copy-outline'}

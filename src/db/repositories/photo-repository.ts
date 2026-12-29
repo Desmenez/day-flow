@@ -36,6 +36,8 @@ export function createPhotoRepository(
   }
 
   return {
+    listUsed: (): ReadonlySet<string> => runInTransaction(db, listUsed),
+
     /** Saves a picture. One that is there already is only marked as chosen again. */
     add(photo: NewPhoto): void {
       const addedAt = now();
