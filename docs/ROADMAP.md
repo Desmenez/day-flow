@@ -17,7 +17,7 @@
 
 ## M5 report (2026-12-28)
 
-Tested in Dayflow Test and accepted by the owner on 2026-12-29.
+Tested in Dayflow Test and accepted by the owner on 2026-12-29. The installed app was then updated to version code 6, and its templates were unchanged.
 
 ### Implemented
 
@@ -40,22 +40,22 @@ There is no new package. Migration `0006` adds three tables and two columns. New
 
 ### Results
 
-| What                                                                                  | Result                                                                               |
-| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Every pattern, with the 31st, 29 February, New Year and clock changes                 | Passed in tests. On the phone: daily, weekly, monthly on the 31st, and every 2 years |
-| Change and delete with each choice; earlier, started, finished and skipped dates stay | Passed on the phone and in tests                                                     |
-| Today, Calendar, overlaps and reminders show the same dates                           | Passed on the phone and in tests                                                     |
-| Missed dates leave Today and stay in Calendar                                         | Passed in tests                                                                      |
-| "Update from template" changes upcoming dates and leaves separate ones                | Passed on the phone and in tests                                                     |
-| Alarms on the phone match the dates, 60 days ahead, with the reminder to open Dayflow | Passed on the phone                                                                  |
-| Reminders survive an update of the app                                                | Passed on the phone                                                                  |
-| A reminder arrives with the app closed and the phone locked                           | Passed on the phone, after changing its battery setting                              |
-| All reminders are set again after a restart, without opening Dayflow                  | Passed on the phone. It took about a minute after unlocking                          |
-| Stop a repeat, make a planned activity repeat, reopen a skipped date                  | Passed on the phone and in tests                                                     |
-| A reminder arrives after a restart, and tapping it opens the right date               | Passed on the phone, checked by the owner                                            |
-| Setting 300 reminders is quick                                                        | Passed on the phone: all were set within about a second of opening the app           |
-| An M4 database upgrades with nothing lost                                             | Passed in tests. On the phone, only with an empty database                           |
-| Thai and English, light and dark, text at 150%                                        | Passed on the phone, in dark English at 100% and light Thai at 150%                  |
+| What                                                                                  | Result                                                                                              |
+| ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Every pattern, with the 31st, 29 February, New Year and clock changes                 | Passed in tests. On the phone: daily, weekly, monthly on the 31st, and every 2 years                |
+| Change and delete with each choice; earlier, started, finished and skipped dates stay | Passed on the phone and in tests                                                                    |
+| Today, Calendar, overlaps and reminders show the same dates                           | Passed on the phone and in tests                                                                    |
+| Missed dates leave Today and stay in Calendar                                         | Passed in tests                                                                                     |
+| "Update from template" changes upcoming dates and leaves separate ones                | Passed on the phone and in tests                                                                    |
+| Alarms on the phone match the dates, 60 days ahead, with the reminder to open Dayflow | Passed on the phone                                                                                 |
+| Reminders survive an update of the app                                                | Passed on the phone                                                                                 |
+| A reminder arrives with the app closed and the phone locked                           | Passed on the phone, after changing its battery setting                                             |
+| All reminders are set again after a restart, without opening Dayflow                  | Passed on the phone. It took about a minute after unlocking                                         |
+| Stop a repeat, make a planned activity repeat, reopen a skipped date                  | Passed on the phone and in tests                                                                    |
+| A reminder arrives after a restart, and tapping it opens the right date               | Passed on the phone, checked by the owner                                                           |
+| Setting 300 reminders is quick                                                        | Passed on the phone: all were set within about a second of opening the app                          |
+| An M4 database upgrades with nothing lost                                             | Passed in tests. On the phone, the templates of the installed app were kept. It had nothing planned |
+| Thai and English, light and dark, text at 150%                                        | Passed on the phone, in dark English at 100% and light Thai at 150%                                 |
 
 ### Problems found on the phone and fixed
 
