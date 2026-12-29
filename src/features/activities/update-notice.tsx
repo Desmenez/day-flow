@@ -1,6 +1,6 @@
 import { Alert, View } from 'react-native';
 
-import { Button } from '@/components/ui/button';
+import { HeaderButton } from '@/components/ui/header-button';
 import { Text } from '@/components/ui/text';
 import type { Activity } from '@/db/repositories/activity-repository';
 import { templateRepository } from '@/features/templates/template-store';
@@ -78,11 +78,9 @@ export function UpdateNotice({ activity }: { activity: Activity }) {
     });
 
   return (
-    <View className="mb-6 gap-3 rounded-card border border-line bg-surface p-4">
-      <Text variant="strong">
-        {t(isPlanned ? 'activity.update.availablePlanned' : 'activity.update.available')}
-      </Text>
-      <Button label={t('activity.update')} variant="secondary" onPress={confirmUpdate} />
+    <View className="mb-6 flex-row items-center gap-3 rounded-card border border-line bg-surface pl-4 pr-2">
+      <Text className="flex-1 py-3">{t('activity.update.available')}</Text>
+      <HeaderButton label={t('activity.update.confirm')} onPress={confirmUpdate} />
     </View>
   );
 }

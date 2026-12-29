@@ -444,3 +444,9 @@ An answer that the owner copied had no "## " before its title, so Dayflow found 
 Agreed with the owner. The screen had three long explanations and then the whole prompt. Now pictures, online parts and mini apps share one card with a short line for each. One button opens how they work and what is sent to which website. The prompt shows its first four lines, and "Show all of it" opens the rest. It is the same text that is copied, so what the user can see is still exactly what the AI gets.
 
 **Cost:** the names of the websites are one tap away. The button says that it has them.
+
+## 85. A small time box on an activity (2026-12-29)
+
+Agreed with the owner, to reach the steps sooner. The time, repeat and reminder were a line each, with a large button below. Now they are two short lines, and a tap on them changes the time or reminder. A changed template is one line with "Update", which still asks first. The other documents call that "Update from template".
+
+**Cost:** it is less obvious that the time can be changed. An arrow at the end of the line shows it.

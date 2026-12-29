@@ -21,6 +21,12 @@
 | After M9  | Mini apps remember what the user did (decision 80)                            | Done   |
 | After M9  | Weather, maps, photos and currency in a plan (decision 81)                    | Done   |
 
+## A small time box on an activity (2026-12-29)
+
+The second of the general UI improvements. The time, repeat and reminder are two short lines, and a tap on them changes the time or reminder. A changed template is one line (decision 85). Checked on the phone in Thai and English, and in Thai with text at 1.5 times the size: a planned, an overdue and a repeating activity, one with notifications off, and one with a changed template. Not seen on the phone: a date changed separately from its repeat.
+
+In the installed app since version code 19.
+
 ## Shorter "Plan with AI" (2026-12-29)
 
 The first of the general UI improvements. Pictures, online parts and mini apps are on one card with a short line each, and the prompt is folded (decision 84). Checked on the phone in Thai and English, and in Thai with text at 1.5 times the size.

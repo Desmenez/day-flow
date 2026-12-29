@@ -1,8 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import type { Activity } from '@/db/repositories/activity-repository';
 import { useDatabaseQuery } from '@/db/use-database-query';
@@ -18,7 +17,7 @@ import { planOf } from './plan';
 import { findBegun, isMissed, repeatOf } from './repeats';
 import { useDescribePlan } from './use-describe-plan';
 
-/** When an activity is planned for, and its reminder. Both can be changed until it starts. */
+/** When an activity is planned for, and its reminder. Until it starts, a tap changes both. */
 export function PlannedTime({ activity, onChange }: { activity: Activity; onChange: () => void }) {
   const { t, language } = useI18n();
   const themeColors = useThemeColors();
@@ -52,47 +51,52 @@ export function PlannedTime({ activity, onChange }: { activity: Activity; onChan
   const hasReminder =
     times !== null && reminderMinutes !== null && reminderMoment(times, reminderMinutes) > now;
   const isOverdue = plan.state === 'overdue';
+  const heading = isOverdue
+    ? t(missed ? 'plan.missed' : 'plan.overdue', { time })
+    : plan.state === 'now'
+      ? `${t('plan.now')} · ${plan.time}`
+      : time;
+  const details = [
+    repeatText,
+    hasReminder && t('reminder.label', { reminder: describeReminder(reminderMinutes, t) }),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const isSeparate = Boolean(repeatText && activity.hasRow);
   return (
-    <View className="mb-6 gap-3 rounded-card border border-line bg-surface p-4">
-      <View className="flex-row items-center gap-3">
+    <View className="mb-6 overflow-hidden rounded-card border border-line bg-surface">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={[heading, details].filter(Boolean).join(', ')}
+        accessibilityHint={t('plan.change')}
+        onPress={onChange}
+        className="min-h-touch flex-row items-center gap-3 px-4 py-3 active:bg-canvas"
+      >
         <Ionicons
           name="calendar-outline"
           size={22}
           color={themeColors[isOverdue ? 'danger' : 'accent']}
           accessible={false}
         />
-        <Text variant="strong" tone={isOverdue ? 'danger' : 'ink'} className="flex-1">
-          {isOverdue
-            ? t(missed ? 'plan.missed' : 'plan.overdue', { time })
-            : plan.state === 'now'
-              ? `${t('plan.now')} · ${plan.time}`
-              : time}
-        </Text>
-      </View>
-      {repeatText ? (
-        <View className="flex-row items-center gap-3">
-          <Ionicons name="repeat" size={22} color={themeColors.accent} accessible={false} />
-          <View className="flex-1">
-            <Text>{repeatText}</Text>
-            {activity.hasRow ? <Text variant="detail">{t('repeat.separate')}</Text> : null}
-          </View>
-        </View>
-      ) : null}
-      {hasReminder ? (
-        <View className="flex-row items-center gap-3">
-          <Ionicons
-            name="notifications-outline"
-            size={22}
-            color={themeColors.accent}
-            accessible={false}
-          />
-          <Text className="flex-1">
-            {t('reminder.label', { reminder: describeReminder(reminderMinutes, t) })}
+        <View className="flex-1">
+          <Text variant="strong" tone={isOverdue ? 'danger' : 'ink'}>
+            {heading}
           </Text>
+          {details ? <Text variant="detail">{details}</Text> : null}
         </View>
+        <Ionicons
+          name="chevron-forward"
+          size={18}
+          color={themeColors['ink-muted']}
+          accessible={false}
+        />
+      </Pressable>
+      {isSeparate ? (
+        <Text variant="detail" className="px-4 pb-3">
+          {t('repeat.separate')}
+        </Text>
       ) : null}
       {hasReminder ? <ReminderNotice activityId={activity.id} /> : null}
-      <Button label={t('plan.change')} variant="secondary" onPress={onChange} />
     </View>
   );
 }

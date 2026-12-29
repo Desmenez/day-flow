@@ -2,7 +2,7 @@ import { Pressable } from 'react-native';
 
 import { Text } from './text';
 
-/** A button with words in the header, such as Save. */
+/** A button with only words, in the header or at the end of a line, such as Save. */
 export function HeaderButton({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable

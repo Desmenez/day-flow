@@ -14,7 +14,7 @@ export function ReminderNotice({ activityId }: { activityId: string }) {
   if (!isOff && !failedIds.has(activityId)) return null;
 
   return (
-    <View className="gap-3" accessibilityLiveRegion="polite">
+    <View className="gap-3 px-4 pb-4" accessibilityLiveRegion="polite">
       <Text variant="label" tone="danger">
         {t(isOff ? 'reminder.off' : 'reminder.failed')}
       </Text>
