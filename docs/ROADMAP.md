@@ -17,7 +17,7 @@
 
 ## M6 report (2026-12-29)
 
-The owner ended the phone tests early and asked for the app to be updated. What wasn't tried is listed below.
+The owner ended the phone tests early and asked for the installed app to be updated, now version code 7. It opened without errors, and its new features were not tried there. What wasn't tried in Dayflow Test is listed below.
 
 ### Implemented
 
