@@ -1,7 +1,9 @@
 import type { ActivitySummary, Plan } from '@/db/repositories/activity-repository';
-import { shiftDate, type WallTime } from '@/utils/wall-time';
+import type { Repeat } from '@/db/repositories/occurrences';
+import { datesBetween } from '@/utils/recurrence';
+import { dateOf, shiftDate, type WallTime } from '@/utils/wall-time';
 
-import { planMoments, planOf } from './plan';
+import { planMoments, planOf, setDate } from './plan';
 
 type Moments = { start: Date; end: Date };
 
@@ -12,9 +14,15 @@ export const isSameTime = (a: Moments, b: Moments): boolean => a.start < b.end &
 export const takesTime = ({ status }: Pick<ActivitySummary, 'status'>): boolean =>
   status === 'planned' || status === 'in_progress';
 
-export type Overlap = {
+/** What has to be known about something to see what it overlaps. */
+export type Overlapping = Pick<
+  ActivitySummary,
+  'id' | 'seriesId' | 'status' | 'plannedStart' | 'plannedEnd' | 'plannedTimeZone'
+>;
+
+export type Overlap<Other extends Overlapping = ActivitySummary> = {
   /** The first one, if it repeats. */
-  activity: ActivitySummary;
+  activity: Other;
   /** How many of the plans it overlaps. */
   count: number;
 };
@@ -23,10 +31,10 @@ export type Overlap = {
  * The activities planned for some of the same time as any of these plans, in time order. The
  * plans have to be in time order too, and not overlap each other.
  */
-export function findOverlaps(
+export function findOverlaps<Other extends Overlapping>(
   plans: readonly Plan[],
-  activities: readonly ActivitySummary[],
-): Overlap[] {
+  activities: readonly Other[],
+): Overlap<Other>[] {
   const others = activities
     .flatMap((activity) => {
       const plan = planOf(activity);
@@ -34,7 +42,7 @@ export function findOverlaps(
     })
     .sort((a, b) => a.moments.start.getTime() - b.moments.start.getTime());
 
-  const found = new Map<string, { activity: ActivitySummary; plans: Set<Plan> }>();
+  const found = new Map<string, { activity: Other; plans: Set<Plan> }>();
   const own = plans.map((plan) => ({ plan, moments: planMoments(plan) }));
   // Both lists are in order of start, so plans that are over can be left behind.
   let first = 0;
@@ -51,6 +59,24 @@ export function findOverlaps(
     }
   }
   return [...found.values()].map(({ activity, plans: { size } }) => ({ activity, count: size }));
+}
+
+/** How many days of a repeat are checked. */
+const CHECKED_DAYS = 90;
+
+/** The dates to check for overlaps. `plan` is the first time, if it repeats. */
+export function checkedDates(plan: Plan, repeat: Repeat | null): [first: string, last: string] {
+  const first = dateOf(plan.start);
+  return [first, repeat ? shiftDate(first, CHECKED_DAYS) : dateOf(plan.end)];
+}
+
+/** Each time on those dates. */
+export function checkedPlans(plan: Plan, repeat: Repeat | null): Plan[] {
+  if (!repeat) return [plan];
+  const [first, last] = checkedDates(plan, repeat);
+  return datesBetween({ ...repeat, startDate: first }, first, last).map((date) =>
+    setDate(plan, date),
+  );
 }
 
 /**

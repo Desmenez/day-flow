@@ -10,7 +10,7 @@ import { writeTicks } from '@/features/markdown/write-ticks';
 import { REMINDER_CHOICES } from '@/features/reminders/reminders';
 import { DEFAULT_CATEGORY_ID } from '@/features/templates/template-draft';
 import { fromRRule, toRRule } from '@/utils/recurrence';
-import { addMinutes, dateOf, minutesBetween, toWallTime } from '@/utils/wall-time';
+import { addMinutes, dateOf, isTimeZone, minutesBetween } from '@/utils/wall-time';
 
 import {
   readDayflowFields,
@@ -227,16 +227,6 @@ function isWallTime(value: unknown): value is string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return false;
   try {
     return addMinutes(value, 0) === value && dateOf(value) >= '1970-01-01';
-  } catch {
-    return false;
-  }
-}
-
-function isTimeZone(value: unknown): value is string {
-  if (typeof value !== 'string' || !value) return false;
-  try {
-    toWallTime(new Date(0), value);
-    return true;
   } catch {
     return false;
   }

@@ -39,6 +39,17 @@ export function toWallTime(instant: Date, timeZone: string): WallTime {
   return `${year}-${month}-${day}T${hour}:${minute}`;
 }
 
+/** Whether this is a time zone that the phone knows. */
+export function isTimeZone(value: unknown): value is string {
+  if (typeof value !== 'string' || !value) return false;
+  try {
+    toWallTime(new Date(0), value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Reads a wall time as if it were UTC, which makes it easy to add and compare. */
 const asUtc = (wall: WallTime) => Date.parse(`${wall}:00Z`);
 const fromUtc = (time: number): WallTime => new Date(time).toISOString().slice(0, 16);

@@ -8,17 +8,12 @@ import type { Repeat } from '@/db/repositories/occurrences';
 import { useDatabaseQuery } from '@/db/use-database-query';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useI18n } from '@/i18n/use-i18n';
-import { datesBetween } from '@/utils/recurrence';
-import { dateOf, shiftDate } from '@/utils/wall-time';
 
 import { repeats } from './activity-store';
-import { findOverlaps, searchRange, type Overlap } from './overlaps';
-import { setDate } from './plan';
+import { checkedDates, checkedPlans, findOverlaps, searchRange, type Overlap } from './overlaps';
 import { useDescribePlan } from './use-describe-plan';
 
 const SHOWN = 3;
-/** How many days of a repeat are checked. */
-const CHECKED_DAYS = 90;
 
 type OverlapNoticeProps = {
   /** The first time, if it repeats. */
@@ -32,23 +27,18 @@ type OverlapNoticeProps = {
 
 /** The activities that a plan would overlap. */
 export function useOverlaps({ plan, repeat, activityId, seriesId }: OverlapNoticeProps): Overlap[] {
-  const first = dateOf(plan.start);
-  const last = repeat ? shiftDate(first, CHECKED_DAYS) : dateOf(plan.end);
-  const [from, to] = searchRange(first, last);
+  const [from, to] = searchRange(...checkedDates(plan, repeat));
   const nearby = useDatabaseQuery(
     useCallback(() => repeats.listPlannedBetween(from, to), [from, to]),
   );
   const { start, end, timeZone } = plan;
   return useMemo(() => {
-    const own = { start, end, timeZone };
-    const plans = repeat
-      ? datesBetween({ ...repeat, startDate: first }, first, last).map((date) => setDate(own, date))
-      : [own];
+    const plans = checkedPlans({ start, end, timeZone }, repeat);
     const others = nearby.filter(
       (other) => other.id !== activityId && (!seriesId || other.seriesId !== seriesId),
     );
     return findOverlaps(plans, others);
-  }, [start, end, timeZone, repeat, first, last, nearby, activityId, seriesId]);
+  }, [start, end, timeZone, repeat, nearby, activityId, seriesId]);
 }
 
 /** Says which activities a plan would overlap. It never stops the user from saving. */

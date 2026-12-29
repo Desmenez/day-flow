@@ -33,6 +33,7 @@ export default function NewActivityScreen() {
       onSave={(content, choice = initial) => scheduleOwnActivity(content, choice)}
       onSaved={({ plan } = initial) => returnTo(router, from, plan)}
       onChooseTemplate={() => router.push({ pathname: '/schedule', params: { date, time, from } })}
+      onPlanWithAi={() => router.push({ pathname: '/ai', params: { from } })}
     />
   );
 }

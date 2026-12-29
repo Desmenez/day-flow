@@ -121,6 +121,21 @@ Another app can send text or files. `src/app/+native-intent.ts` hears about it a
 
 `fitsRichText` in `src/features/markdown` tells whether the editor for own activities can hold a text. If not, the user is warned before editing.
 
+## Plan with AI
+
+`src/features/planning`. Dayflow never calls an AI: the user carries the text both ways with copy and paste. The first group has no React or phone code:
+
+- `schedule-prompt.ts` and `busy-times.ts`: the prompt, and the times in it. Busy times never have titles.
+- `read-answer.ts`: finds the activities in whatever was pasted, or says why there are none.
+- `read-values.ts`: one date, time, reminder or repeat. What isn't clear is reported, never guessed.
+- `schedule-rows.ts`: an activity of an answer as something the user can check, with what is wrong or unsure about it.
+
+The screens are `plan-with-ai.tsx`, `check-answer.tsx` and `edit-row.tsx`. The last one uses the normal editors with `isDraft`. The pasted answer waits in `planning-store.ts`, in memory only. **Nothing is saved before the user taps Save**, and `scheduleAll` of the activity repository then saves all of it or none.
+
+An answer is text from outside. It can only add activities. Its size is limited, and pictures are taken out because showing one asks a website for it. Long lines are never matched against the patterns, which keeps reading fast.
+
+`useAiClipboard` has the copying and pasting for this and for the template editor.
+
 ## Backup
 
 `src/features/backup`. The first group has no React or phone code:

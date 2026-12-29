@@ -426,3 +426,42 @@ describe('making a planned activity repeat', () => {
     expect(repository.listParts()).toEqual([]);
   });
 });
+
+describe('scheduleAll', () => {
+  const run = { own, when: on('2026-12-30'), reminderMinutes: 10, repeat: null };
+
+  it('saves activities, repeats and copies of templates together', () => {
+    const template = templates.get(templates.create([input])[0] ?? '') as Template;
+    const [first = '', second = '', third = ''] = repository.scheduleAll([
+      run,
+      { ...run, repeat: daily, reminderMinutes: null },
+      { template, when: on('2026-12-31'), reminderMinutes: 0, repeat: null },
+    ]);
+    expect(repository.get(first)).toMatchObject({
+      title: 'วิ่ง',
+      status: 'planned',
+      templateId: null,
+      plannedStart: '2026-12-30T18:00',
+      reminderMinutes: 10,
+    });
+    expect(readOccurrenceId(second)?.date).toBe('2026-12-30');
+    expect(repository.listParts()).toHaveLength(1);
+    expect(repository.get(third)).toMatchObject({ templateId: template.id, title: 'Curry' });
+    expect(repository.listItems(third).map(({ checkedAt }) => checkedAt !== null)).toEqual([
+      false,
+      true,
+    ]);
+  });
+
+  it('saves nothing if one of them fails', () => {
+    const existing = repository.scheduleOwn(own, [false], on('2026-12-29'), null);
+    const before = repository.get(existing);
+    const ended: Repeat = { ...daily, endDate: '2026-12-01' };
+    expect(() =>
+      repository.scheduleAll([run, { ...run, repeat: daily }, { ...run, repeat: ended }]),
+    ).toThrow();
+    expect(repository.listPlanned().map(({ id }) => id)).toEqual([existing]);
+    expect(repository.listParts()).toEqual([]);
+    expect(repository.get(existing)).toEqual(before);
+  });
+});

@@ -16,7 +16,7 @@ import { matchTicks, writtenTicks, type MatchedTicks } from './match-ticks';
 import type { PlanChoice, PlanTarget } from './plan';
 import { createRepeatReader } from './repeats';
 
-const readTasks = (markdown: string) => listTasks(parseMarkdown(markdown));
+export const readTasks = (markdown: string) => listTasks(parseMarkdown(markdown));
 
 export const activityRepository = createActivityRepository(db, {
   createId: randomUUID,

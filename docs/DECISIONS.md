@@ -271,3 +271,21 @@ Decided by the owner. Google Drive does appear in Android's folder screen on the
 ## 64. `expo-document-picker` also for choosing a copy (2026-12-29)
 
 "Choose a file" did nothing on the phone. The picker of `expo-file-system` reports every error as cancelled, so the cause stayed hidden. The picker from decision 50 works and gives its errors.
+
+## 65. AI by copy and paste (2026-12-29)
+
+Agreed with the owner. It is free, works with any AI, and needs no account, key or server. The user sees everything that leaves the phone. An AI inside the app would need a paid service with a key to protect, and a model on the phone is large and weak in Thai.
+
+**Cost:** more taps, and the user has to change apps twice.
+
+## 66. The answer is Markdown, not JSON (2026-12-29)
+
+One missing comma makes a JSON answer unreadable, and so does an answer that was cut off. With one heading and one line for each detail, the complete activities can still be used, and the user can read the answer too. The prompt asks for a last line, `end of schedule`, so Dayflow knows whether anything is missing.
+
+## 67. Unclear dates and times are not guessed (2026-12-29)
+
+05/01/2027 is 5 January in Thailand and 1 May in the United States. A wrong guess would look right and be noticed too late. The user picks the date, and the activity can't be saved before that.
+
+## 68. Busy times without titles, off at first (2026-12-29)
+
+Agreed with the owner. An AI only needs to know when the user is busy. Each time can be left out. Moving activities that are already planned was left out of M9, because the AI would need their titles.

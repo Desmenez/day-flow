@@ -23,6 +23,8 @@ type PlanFormProps = {
   activityId?: string;
   /** The repeat being changed. */
   seriesId?: string;
+  /** Saving only hands the plan to another screen, which plans the activity. */
+  isDraft?: boolean;
   /** Shown above the time. */
   intro?: ReactNode;
   /** Shown below the time and the reminder. */
@@ -38,6 +40,7 @@ export function PlanForm({
   target,
   activityId,
   seriesId,
+  isDraft,
   intro,
   children,
 }: PlanFormProps) {
@@ -54,7 +57,7 @@ export function PlanForm({
     isSaved.current = attempt(t, () => onSave({ ...choice, plan }));
     if (!isSaved.current) return;
     onSaved(plan);
-    if (choice.reminder !== null && !isReminderPast) void askForReminders();
+    if (!isDraft && choice.reminder !== null && !isReminderPast) void askForReminders();
   };
 
   return (

@@ -2,7 +2,7 @@
 
 Personal life planner: schedule an activity, get reminded, open it, and work through its Markdown checklist. Built for personal use first, with room to become a commercial product.
 
-**Status:** M0 (foundation), M1 (Activity Library), M2 (Activity Execution), M3 (Today and scheduling) and one-time reminders are done, which completes the MVP. M4 (Calendar), activities written without a template, M5 (Repeating reminders and recurrence), M6 (Markdown import and export, without pictures), M7 (Routines and history) and M8 (Backup, without sync) are done too. All of it is in the installed app. See `docs/ROADMAP.md`.
+**Status:** M0 (foundation), M1 (Activity Library), M2 (Activity Execution), M3 (Today and scheduling) and one-time reminders are done, which completes the MVP. M4 (Calendar), activities written without a template, M5 (Repeating reminders and recurrence), M6 (Markdown import and export, without pictures), M7 (Routines and history), M8 (Backup, without sync) and M9 (Plan with AI, by copy and paste) are done too. All of it except M9 is in the installed app. See `docs/ROADMAP.md`.
 
 ## Working agreement
 
@@ -47,6 +47,7 @@ pnpm db:check
 - **Shared text is never resolved** with `getResolvedSharedPayloadsAsync`: for a link, that opens it on the internet. Only files are.
 - **History and routines are calculated**, never saved, in `src/features/history`. Whether a date was missed is decided only by `isMissed` in `repeats.ts`.
 - **Backups:** only `backup-runner.ts` writes and deletes automatic copies. It writes and checks the new one before deleting an older one, and deletes only names that `backup-files.ts` made. What it remembers belongs to the phone, so it is in `expo-sqlite/kv-store` and never in the database.
+- **Plan with AI:** Dayflow never calls an AI. The prompt shown has to be exactly what is copied, and never has titles, notes, ticks or history. Answers are text from outside: they can only add activities, after the user checked them. When the format changes, change `schedule-prompt.ts` and `read-answer.ts` together, and keep reading old answers.
 - **Overlaps** are calculated in `src/features/activities/overlaps.ts`, never saved. They warn and never block. Two blocks side by side in Day view don't always overlap, because short ones are drawn taller.
 - **What the calendar shows** (view and date) is in `calendar-position.ts`. An empty date means today.
 - **Reminders** are worked out from the activities. Only `src/features/reminders/reminder-store.ts` schedules or cancels them.

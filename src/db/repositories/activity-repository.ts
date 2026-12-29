@@ -121,6 +121,11 @@ function ownContent({ title, categoryId, markdown }: OwnContent): Content {
   };
 }
 
+/** An activity to plan: a copy of a template, or one the user wrote. */
+export type NewActivity = { when: Plan; reminderMinutes: number | null; repeat: Repeat | null } & (
+  { template: Template; own?: undefined } | { template?: undefined; own: OwnContent }
+);
+
 const planColumns = ({ start, end, timeZone }: Plan) => ({
   plannedStart: start,
   plannedEnd: end,
@@ -200,43 +205,33 @@ export function createActivityRepository(
 
   /** Saves an activity, or a repeat and returns the ID of its first date. */
   function plan(
+    tx: Transaction,
     content: Content,
     checked: boolean[],
     when: Plan,
     reminderMinutes: number | null,
     repeat: Repeat | null,
   ): string {
-    if (repeat) {
-      return runInTransaction(db, (tx) =>
-        addSeries(tx, { createId, now }, content, when, reminderMinutes, repeat),
-      );
-    }
+    if (repeat) return addSeries(tx, { createId, now }, content, when, reminderMinutes, repeat);
     const values = { status: 'planned', ...planColumns(when), reminderMinutes } as const;
-    return insertActivity(content, checked, values, now());
+    return insertActivity(tx, content, checked, values, now());
   }
 
   /** Saves an activity. `checked` has the written state of each checkbox, in order. */
   function insertActivity(
+    tx: Transaction,
     content: Content,
     checked: boolean[],
     values: Pick<typeof activities.$inferInsert, 'status' | 'startedAt'> & Partial<PlanColumns>,
     createdAt: Date,
   ): string {
-    return runInTransaction(db, (tx) => {
-      const id = createId();
-      tx.insert(activities)
-        .values({
-          id,
-          ...content,
-          ...values,
-          createdAt,
-          updatedAt: createdAt,
-        })
-        .run();
-      const items = checked.map((isChecked) => ({ checkedAt: isChecked ? createdAt : null }));
-      insertItems(tx, id, items);
-      return id;
-    });
+    const id = createId();
+    tx.insert(activities)
+      .values({ id, ...content, ...values, createdAt, updatedAt: createdAt })
+      .run();
+    const items = checked.map((isChecked) => ({ checkedAt: isChecked ? createdAt : null }));
+    insertItems(tx, id, items);
+    return id;
   }
 
   function finish(
@@ -477,11 +472,9 @@ export function createActivityRepository(
     /** Copies the template and starts now, without a planned time. */
     start(template: Template, checked: boolean[]): string {
       const startedAt = now();
-      return insertActivity(
-        copyContent(template),
-        checked,
-        { status: 'in_progress', startedAt },
-        startedAt,
+      const values = { status: 'in_progress', startedAt } as const;
+      return runInTransaction(db, (tx) =>
+        insertActivity(tx, copyContent(template), checked, values, startedAt),
       );
     },
 
@@ -525,7 +518,9 @@ export function createActivityRepository(
       reminderMinutes: number | null,
       repeat: Repeat | null = null,
     ): string {
-      return plan(copyContent(template), checked, when, reminderMinutes, repeat);
+      return runInTransaction(db, (tx) =>
+        plan(tx, copyContent(template), checked, when, reminderMinutes, repeat),
+      );
     },
 
     /** Plans an activity that the user wrote without a template. */
@@ -536,7 +531,22 @@ export function createActivityRepository(
       reminderMinutes: number | null,
       repeat: Repeat | null = null,
     ): string {
-      return plan(ownContent(content), checked, when, reminderMinutes, repeat);
+      return runInTransaction(db, (tx) =>
+        plan(tx, ownContent(content), checked, when, reminderMinutes, repeat),
+      );
+    },
+
+    /**
+     * Plans several activities together: either all are saved or none. The checkboxes are as
+     * written in each text. Returns their IDs.
+     */
+    scheduleAll(items: readonly NewActivity[]): string[] {
+      return runInTransaction(db, (tx) =>
+        items.map(({ template, own, when, reminderMinutes, repeat }) => {
+          const content = template ? copyContent(template) : ownContent(own);
+          return plan(tx, content, readChecks(content.markdown), when, reminderMinutes, repeat);
+        }),
+      );
     },
 
     /** Changes the time and reminder of one activity that hasn't been started. */

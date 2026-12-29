@@ -46,6 +46,22 @@ describe('applyPaste', () => {
     expect(draft).toMatchObject({ duration: '30', markdown: RECIPE });
   });
 
+  it.each(['```', '```markdown'])('leaves out text around a code block with %s', (fence) => {
+    const answer = `Here is your recipe:\n\n${fence}\n${RECIPE}\n~~~text\n8 min\n~~~\n\`\`\`\n\nEnjoy!`;
+    const { draft } = applyPaste(EMPTY_DRAFT, answer, findCategoryId);
+    expect(draft).toMatchObject({
+      duration: '30',
+      markdown: `${RECIPE}\n~~~text\n8 min\n~~~\n`,
+    });
+  });
+
+  it('keeps all of a text that only has a code block in it', () => {
+    const texts = ['Intro\n\n```\nnpm install\n```\nEnd', `${RECIPE}\n~~~\n---\na: 1\n---\n~~~\n`];
+    for (const text of texts) {
+      expect(applyPaste(EMPTY_DRAFT, text, findCategoryId).draft.markdown).toBe(text);
+    }
+  });
+
   it('uses the first heading when there is no title', () => {
     const { draft } = applyPaste(EMPTY_DRAFT, 'Intro\n\n# **ไก่** ย่าง', findCategoryId);
     expect(draft.title).toBe('ไก่ ย่าง');

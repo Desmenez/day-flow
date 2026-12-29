@@ -27,9 +27,8 @@ import { describeRepeat } from './describe-repeat';
 import { useOverlaps } from './overlap-notice';
 import { firstOf, type PlanChoice } from './plan';
 import { PlanFields, usePlanProblems } from './plan-fields';
+import { shortenTitle } from './shorten-title';
 import { useDescribePlan } from './use-describe-plan';
-
-const MAX_TITLE_LENGTH = 80;
 
 type Mode = 'write' | 'details';
 
@@ -44,13 +43,18 @@ type OwnActivityEditorProps = {
   onSave: (content: OwnContent, choice: PlanChoice | undefined) => void;
   /** Runs once the screen may close. */
   onSaved: (choice: PlanChoice | undefined) => void;
-  /** Offered until the user writes something. */
+  /** Saving only hands the activity to another screen, which plans it. */
+  isDraft?: boolean;
+  /** Opens on the time, for example because it has to be corrected. */
+  startsOnPlan?: boolean;
+  /** These are offered until the user writes something. */
   onChooseTemplate?: () => void;
+  onPlanWithAi?: () => void;
 };
 
 /** Writes an activity without a template: a title, rich text, and when to do it. */
 export function OwnActivityEditor(props: OwnActivityEditorProps) {
-  const { screenTitle, text, onSave, onSaved, onChooseTemplate } = props;
+  const { screenTitle, text, isDraft, onSave, onSaved, onChooseTemplate, onPlanWithAi } = props;
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
@@ -58,7 +62,7 @@ export function OwnActivityEditor(props: OwnActivityEditorProps) {
   const colors = useThemeColors();
 
   const input = useRef<EnrichedTextInputInstance>(null);
-  const [mode, setMode] = useState<Mode>('write');
+  const [mode, setMode] = useState<Mode>(props.startsOnPlan ? 'details' : 'write');
   const [title, setTitle] = useState(props.title);
   const [categoryId, setCategoryId] = useState(props.categoryId);
   const [choice, setChoice] = useState(props.plan);
@@ -76,6 +80,7 @@ export function OwnActivityEditor(props: OwnActivityEditorProps) {
   useEffect(() => {
     if (!isSaved) return;
     onSaved(choice && { ...choice, plan: firstOf(choice, new Date()) });
+    if (isDraft) return;
     if (choice && choice.reminder !== null && !problems.isReminderPast) void askForReminders();
     // Only when it's saved: the callback may be a new function each time.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -84,7 +89,7 @@ export function OwnActivityEditor(props: OwnActivityEditorProps) {
   /** Saves, or shows what has to be corrected first. Returns whether it was saved. */
   const saveText = (html: string) => {
     const { markdown, firstLine } = readRichText(html);
-    const name = title.trim() || shorten(firstLine);
+    const name = title.trim() || shortenTitle(firstLine);
     if (!name) {
       setIsEmpty(true);
       setMode('write');
@@ -177,6 +182,14 @@ export function OwnActivityEditor(props: OwnActivityEditorProps) {
                   icon={<Ionicons name="library-outline" size={16} color={colors.accent} />}
                 />
               ) : null}
+              {onPlanWithAi && !hasChanges ? (
+                <Chip
+                  label={t('ai.title')}
+                  selected={false}
+                  onPress={onPlanWithAi}
+                  icon={<Ionicons name="sparkles-outline" size={16} color={colors.accent} />}
+                />
+              ) : null}
             </PlanSummary>
           ) : null}
           <RichTextInput
@@ -199,9 +212,6 @@ export function OwnActivityEditor(props: OwnActivityEditorProps) {
     </KeyboardAvoidingView>
   );
 }
-
-const shorten = (line: string) =>
-  line.length > MAX_TITLE_LENGTH ? `${line.slice(0, MAX_TITLE_LENGTH).trimEnd()}…` : line;
 
 type PlanSummaryProps = {
   choice: PlanChoice;

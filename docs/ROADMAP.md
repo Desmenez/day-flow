@@ -13,7 +13,62 @@
 | M6        | Markdown import and export, ZIP, Share Sheet                                  | Done   |
 | M7        | Routines and history                                                          | Done   |
 | M8        | Automatic backup and restore. Sync was left out (decision 56)                 | Done   |
-| M9        | AI features                                                                   |        |
+| M9        | Plan with any AI by copy and paste (decision 65)                              | Done   |
+
+## M9 report (2026-12-29)
+
+### Implemented
+
+- "Plan with AI" on the writing screen: describe your plans, copy a prompt into any AI, and paste its answer back
+- The whole prompt is on the screen. Busy times (without titles) and names of templates are added only when the user turns them on, and single ones can be left out
+- A screen to check the answer: change, fix or untick each activity, with warnings about unclear times, overlaps and activities that are already planned. Nothing is saved before that
+- One-time and repeating activities, reminders, and templates from the Library by name
+- The older "Paste answer" for templates also works when the AI writes something around the code block
+
+There is no database change, no new package and no new phone permission. New code is `src/features/planning`, `src/app/ai`, `src/hooks/use-ai-clipboard.ts` and `src/components/ui/check-row.tsx`. Decisions 65–68 are in [DECISIONS.md](DECISIONS.md).
+
+### How to test
+
+1. Tap +, then "Plan with AI". Write what you want to plan, in Thai or English.
+2. Turn on "My busy times" and tap a time to leave it out. Read the prompt below.
+3. Tap "Copy AI prompt", paste it into any AI and copy its answer.
+4. Come back and tap "Paste answer". Change one activity with the pencil, untick another, and save.
+5. Try pasting something else, such as a message. Dayflow says that it found no activities.
+
+### Results
+
+Tested in Dayflow Test. The installed app hasn't been updated.
+
+| What                                                                               | Result                                                                                                                                                 |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The prompt on the screen is what is copied                                         | Passed on the phone, compared as text. Busy times had no titles, and one that was left out was gone                                                    |
+| Real answers in English and Thai                                                   | Passed for Claude Haiku and Sonnet: 18 activities, all read correctly. One answer of each language also on the phone. ChatGPT and Gemini weren't tried |
+| Real answers to the older recipe prompt                                            | Passed in tests for both, also with text around the code block                                                                                         |
+| Thai digits, the year 2569, "18.00"                                                | Passed on the phone                                                                                                                                    |
+| Unclear date or time, wrong weekday, past time, already planned, cut off, pictures | Passed on the phone: each one was explained, and none was saved by itself                                                                              |
+| Text that isn't an answer, or the prompt itself                                    | Passed on the phone: explained, and nothing was changed                                                                                                |
+| Changing an activity before saving, templates and repeats                          | Passed on the phone                                                                                                                                    |
+| All or nothing when saving                                                         | Passed in tests                                                                                                                                        |
+| What the user wrote is kept if Android closes the app                              | Passed on the phone                                                                                                                                    |
+| Thai and English, light and dark, text at 150%                                     | Passed on the phone, in dark English at 100% and light Thai at 150%                                                                                    |
+
+### Problems found and fixed
+
+- The prompt told the AI to use this year, which would have put January's activities in the past at the end of December.
+- An answer could be made so that a new picture appeared where one was taken out.
+- An unclear time opened on the text. It now opens on the time.
+
+### Known limitations
+
+- An answer can't be shared to Dayflow with Android's Share button: that opens the import of a template. It has to be copied and pasted.
+- Two AIs can understand the same words differently. For "วันศุกร์หน้า", one chose 1 January and the other 8 January. That is why every date is shown before saving.
+- If Android closes Dayflow while an answer is being checked, it has to be pasted again.
+- Moving activities that are already planned was left out (decision 68).
+- TalkBack wasn't tested.
+
+### Next
+
+There is no milestone after M9 yet. The owner decides what comes next.
 
 ## M8 report (2026-12-29)
 
@@ -513,7 +568,7 @@ New code is in `src/features/templates`, `src/features/markdown`, `src/app/templ
 - Relative images show a placeholder. They were planned for M6 and moved to a later step (decision 45). Web images need a connection the first time.
 - Unsaved edits are lost if Android closes the app.
 - A 10 KB document takes about 260 ms to parse in development mode on the test phone. Not measured in a release build.
-- The AI prompt hasn't been tried with real answers from each assistant.
+- The AI prompt hasn't been tried with real answers from each assistant. (M9 tried it with two Claude models.)
 - Cover photos were planned for M6, and moved with image import.
 
 ### Next

@@ -131,6 +131,43 @@ dayflow:
 | A ZIP, also unpacked | 20 MB |
 | Texts in a ZIP       | 500   |
 
+## Answers from an AI
+
+M9 didn't change the database. "Plan with AI" asks for this format, in a code block:
+
+```markdown
+dayflow: schedule 1
+timezone: Asia/Bangkok
+
+## Clean the house
+
+date: 2027-01-02 Sat
+start: 10:00
+end: 11:00
+category: household
+reminder: 10
+repeat: weekly sat
+until: 2027-03-31
+
+- [ ] Vacuum
+
+end of schedule
+```
+
+- Only `## ` and a title, `date`, `start` and `end` are needed. `template` has the exact name of a template in the Library.
+- `repeat` is `daily`, `weekly mon,wed`, `monthly`, `yearly` or `every 2 weeks mon`. It isn't an RFC 5545 rule, because an AI writes plain words more reliably.
+- Reading is more forgiving than the prompt: Thai digits and month names, Buddhist Era years and `18.30` are understood. A date that can mean two days, such as 05/01/2027, is never guessed.
+- The number after `schedule` goes up only when an older Dayflow would read an answer wrongly. A higher number isn't read.
+- An answer isn't saved. Each activity the user chooses becomes a normal own activity, a copy of a template, or a repeat.
+
+| Limit                   | Value           |
+| ----------------------- | --------------- |
+| One answer              | 100,000 letters |
+| Activities in an answer | 50              |
+| Text of one activity    | 20,000 letters  |
+
+What the user wrote for the AI is in `expo-sqlite/kv-store` under the key `ai-request` until they save the answer or clear it. So it isn't in backups.
+
 ## Planned
 
 This is a design, not a schema. Each table is added by the milestone that needs it.

@@ -52,6 +52,9 @@ Fixed and flexible are not in the app. The user moves every activity, so the lab
 - Exporting never changes the text of a template or an activity. A file of an activity has its ticks, time and reminder.
 - With a backup folder chosen, Dayflow saves a copy there when the user leaves the app and something changed. It keeps the last copy of 7 days and of 3 months before them, and never deletes a copy the user saved.
 - If changes stay without a backup for 3 days because of a problem, Today says so. Once a month it reminds the user to send a copy off the phone, unless that is turned off.
+- Dayflow never sends anything to an AI. "Plan with AI" writes a prompt that the user copies into any AI, and reads the answer they paste. The prompt on the screen is exactly what is copied.
+- The prompt has what the user wrote, the date, time and time zone, the language and the category names. Busy times and names of templates are added only when the user turns them on. Titles of activities, notes, ticks and history are never in it.
+- An answer can only add activities. The user checks each one first, and what isn't clear has to be fixed or left out. Nothing is saved before that, and then all of it or nothing.
 - Restoring replaces everything. What was in the app is kept on the phone and can be brought back from the same list.
 - The original Markdown of a template is preserved exactly. Own activities are written with visible formatting, and the app writes their Markdown.
 
@@ -61,7 +64,7 @@ Today, Calendar, Library and Settings tabs, plus the activity execution screen.
 
 Today shows, in order: in progress, overdue, planned for today, upcoming days, and done today. A repeat is among the upcoming days once, at its next date. The upcoming list was added before the calendar. The owner will decide whether to keep it after using both.
 
-The + button on Today and Calendar, and a tap on a free time, open the writing screen: a title, text with visible formatting, the time and the reminder. "Choose from Library" is on that screen until the user writes something.
+The + button on Today and Calendar, and a tap on a free time, open the writing screen: a title, text with visible formatting, the time and the reminder. "Choose from Library" and "Plan with AI" are on that screen until the user writes something.
 
 The clock button on Today opens History and Routines. History has search and filters. Routines lists every repeat by its next date, with ended ones folded at the end. A routine is changed or deleted by opening one of its upcoming dates. A template has a link to every time it was done.
 
@@ -79,4 +82,6 @@ History and routines came in M7.
 
 Automatic backup, a list of copies to restore, and sending a copy came in M8. Sync is not planned while there is one phone.
 
-Smart scheduling, sync between devices, accounts and AI features come after the MVP.
+Planning with any AI by copy and paste came in M9. Suggesting new times for activities that are already planned was left out.
+
+Smart scheduling, sync between devices and accounts are not planned yet.

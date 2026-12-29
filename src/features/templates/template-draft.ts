@@ -3,7 +3,7 @@ import { toString } from 'mdast-util-to-string';
 import type { Template, TemplateInput } from '@/db/repositories/template-repository';
 import { MAX_DURATION_MINUTES, readFrontMatter } from '@/features/markdown/front-matter';
 import { parseMarkdown } from '@/features/markdown/parse-markdown';
-import { unwrapCodeFence } from '@/features/markdown/unwrap-code-fence';
+import { findFencedDocument, unwrapCodeFence } from '@/features/markdown/unwrap-code-fence';
 
 /** The editor's fields, as the user typed them. */
 export type TemplateDraft = {
@@ -87,7 +87,7 @@ export function applyPaste(
   pasted: string,
   findCategoryId: (name: string) => string | undefined,
 ): PasteResult {
-  const markdown = unwrapCodeFence(pasted);
+  const markdown = findFencedDocument(pasted) ?? unwrapCodeFence(pasted);
   const root = parseMarkdown(markdown);
   const frontMatter = readFrontMatter(root);
   const values = frontMatter.status === 'ok' ? frontMatter.values : {};

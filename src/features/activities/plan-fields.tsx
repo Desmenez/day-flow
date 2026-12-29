@@ -6,7 +6,6 @@ import { DateTimeDialog } from '@/components/ui/date-time-dialog';
 import { Text } from '@/components/ui/text';
 import type { Plan } from '@/db/repositories/activity-repository';
 import { ReminderPicker } from '@/features/reminders/reminder-picker';
-import { reminderMoment } from '@/features/reminders/reminders';
 import { useI18n } from '@/i18n/use-i18n';
 import { movePattern } from '@/utils/recurrence';
 import { addDays, addMinutes, dateOf, daysBetween, timeOf, toWallTime } from '@/utils/wall-time';
@@ -14,7 +13,6 @@ import { addDays, addMinutes, dateOf, daysBetween, timeOf, toWallTime } from '@/
 import { placeOf } from './describe-plan';
 import { OverlapNotice } from './overlap-notice';
 import {
-  findPlanError,
   firstOf,
   moveStart,
   nextHalfHour,
@@ -24,20 +22,14 @@ import {
   type PlanChoice,
   type PlanTarget,
 } from './plan';
+import { findPlanProblems, type PlanProblems } from './plan-problems';
 import { RepeatFields } from './repeat-fields';
 import { useDescribePlan } from './use-describe-plan';
 
-/** What is wrong with a choice at this moment. A past reminder doesn't stop the user. */
-export function usePlanProblems(choice: PlanChoice | undefined) {
+/** The same as `findPlanProblems`, following the clock. */
+export function usePlanProblems(choice: PlanChoice | undefined): PlanProblems {
   const { now } = useDescribePlan();
-  if (!choice) return { error: undefined, isReminderPast: false };
-  const { reminder, repeat } = choice;
-  const plan = firstOf(choice, now);
-  const error = findPlanError(plan, repeat, now);
-  // In a repeat, only the first one would be missing.
-  const isReminderPast =
-    !error && !repeat && reminder !== null && reminderMoment(plan, reminder) <= now;
-  return { error, isReminderPast };
+  return choice ? findPlanProblems(choice, now) : { error: undefined, isReminderPast: false };
 }
 
 type PlanFieldsProps = PlanChoice & {
