@@ -83,6 +83,20 @@ History and routines (M7) didn't change the database. Whether a date was missed 
 
 Rules are written and read only by `src/utils/recurrence.ts`. The 31st is saved as "the last of the days 28 to 31" (`BYMONTHDAY=28,29,30,31;BYSETPOS=-1`), which gives the last day of shorter months. A rule it didn't write is refused, not guessed at.
 
+## Backups
+
+M8 didn't change the database. A copy is the whole database as one file.
+
+| Name                                | What                                                                       |
+| ----------------------------------- | -------------------------------------------------------------------------- |
+| `dayflow-auto-2026-12-29-180512.db` | Automatic. Dayflow deletes old ones                                        |
+| `dayflow-2026-12-29-1805.db`        | Saved or sent by the user. Never deleted by Dayflow                        |
+| `before-restore/1798542312000.db`   | In the app's own storage: what was there before one of the last 5 restores |
+
+Dayflow Test's names begin with `dayflow-test-`, so both apps can use one folder.
+
+The backup folder, the last result and the monthly reminder are in `expo-sqlite/kv-store` under the key `backup` (`backup-state.ts`), not in the database, because they belong to one phone.
+
 ## Files
 
 Exported files are ordinary Markdown with details at the top. M6 didn't change the database.

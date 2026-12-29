@@ -231,3 +231,43 @@ Agreed with the owner. One missed day would set a streak back to zero, and a cou
 ## 55. Ended routines stay in the list (2026-12-29)
 
 Deleting the upcoming dates of a repeat keeps its past, so the routine moves to "Ended" instead of disappearing. They are folded, and can't be removed from the list yet: that would also take missed dates out of Calendar.
+
+## 56. Automatic backup without sync in M8 (2026-12-29)
+
+Agreed with the owner. Sync keeps two devices the same, and there is one phone. It would need an account or a service, and rules for changes made in two places. IDs are still UUIDs, so it can be added later.
+
+## 57. Copies in a folder on the phone, chosen once (2026-12-29)
+
+Agreed with the owner. It is free, needs no account and works offline, and the installed packages can already do it. Signing in to Google Drive from Dayflow needs a Google project and internet. Android's own backup stays off (30): it may never run, and the app can't show whether it did.
+
+**Cost:** these copies are lost with the phone. So Today reminds the user once a month to send one somewhere else, which can be turned off. Android doesn't say whether a file was really sent, so the month starts again when the Share Sheet has been open.
+
+## 58. Backing up when the user leaves the app (2026-12-29)
+
+A timer isn't reliable, because the owner's phone stops background work (32). Leaving the app is also when the data has just changed. If Android closes Dayflow too soon, opening it again catches up.
+
+## 59. Which copies are kept (2026-12-29)
+
+Agreed with the owner: the last copy of each of the last 7 days with a change, and the last one of each of 3 months before them. A mistake that is noticed late can still be undone, and the folder stays small. Only files with the exact name Dayflow gives to automatic copies are ever deleted.
+
+The newest automatic copy that was already in the folder when it was chosen is never deleted, because it may be from the user's old phone. An app without any data makes no backup, so a new installation can't replace good copies.
+
+## 60. No password on copies (2026-12-29)
+
+Agreed with the owner. A forgotten password would mean that the data is gone. The cost is that anyone who can open the folder can read the copies.
+
+## 61. A restore keeps what was there (2026-12-29)
+
+What was in the app before each of the last 5 restores stays in the app's own storage and is in the same list. One isn't enough: trying two copies after each other would lose the data the user started with.
+
+## 62. The backup folder isn't saved in the database (2026-12-29)
+
+The folder and the last result belong to this phone. In the database, a copy would bring them along to another phone, and saving them would count as a change to back up. They are in `expo-sqlite/kv-store`, a small separate file.
+
+## 63. No backup straight to Google Drive (2026-12-29)
+
+Decided by the owner. Google Drive does appear in Android's folder screen on the owner's phone, but its addresses hide the names of files, which Dayflow needs to know its own copies. Supporting it needs our own Android code, and we never tried whether Drive accepts the files. Dayflow says that such a folder can't be used. "Send or save a copy" can still send a file to Drive.
+
+## 64. `expo-document-picker` also for choosing a copy (2026-12-29)
+
+"Choose a file" did nothing on the phone. The picker of `expo-file-system` reports every error as cancelled, so the cause stayed hidden. The picker from decision 50 works and gives its errors.

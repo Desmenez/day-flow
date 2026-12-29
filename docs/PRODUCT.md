@@ -50,6 +50,9 @@ Fixed and flexible are not in the app. The user moves every activity, so the lab
 - Import shows what is in a file before anything is saved. A template that is already in the Library isn't added again. If the user's own is different, the app asks, and keeps both unless told otherwise.
 - An imported activity is a new, planned own activity. The user checks its time first. If a one-time activity's time has passed, the app suggests a new one.
 - Exporting never changes the text of a template or an activity. A file of an activity has its ticks, time and reminder.
+- With a backup folder chosen, Dayflow saves a copy there when the user leaves the app and something changed. It keeps the last copy of 7 days and of 3 months before them, and never deletes a copy the user saved.
+- If changes stay without a backup for 3 days because of a problem, Today says so. Once a month it reminds the user to send a copy off the phone, unless that is turned off.
+- Restoring replaces everything. What was in the app is kept on the phone and can be brought back from the same list.
 - The original Markdown of a template is preserved exactly. Own activities are written with visible formatting, and the app writes their Markdown.
 
 ## Screens
@@ -74,6 +77,6 @@ Import and export, with ZIP and sharing, came in M6. Pictures aren't included ye
 
 History and routines came in M7.
 
-"Save a copy" and "Use a saved copy" in Settings move or keep all data by hand. Automatic backup and sync are in M8.
+Automatic backup, a list of copies to restore, and sending a copy came in M8. Sync is not planned while there is one phone.
 
-Smart scheduling, sync, accounts and AI features come after the MVP.
+Smart scheduling, sync between devices, accounts and AI features come after the MVP.

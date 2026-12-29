@@ -21,16 +21,18 @@ export async function shareFile({ name, bytes, mimeType }: OutgoingFile): Promis
   await shareAsync(file.uri, { mimeType, dialogTitle: name });
 }
 
-/** Saves a file to a folder the user chooses. Returns its name, or nothing if cancelled. */
-export async function saveToFolder(name: string, bytes: Uint8Array): Promise<string | undefined> {
-  let folder: Directory;
+/** Opens Android's screen for choosing a folder. Nothing if cancelled. */
+export async function pickFolder(startAt?: string): Promise<Directory | undefined> {
   try {
-    folder = await Directory.pickDirectoryAsync();
+    return await Directory.pickDirectoryAsync(startAt);
   } catch (error) {
     if (isCancelled(error)) return undefined;
     throw error;
   }
+}
 
+/** Saves a file to a folder and checks it. Returns the file, whose name can be different. */
+export function writeToFolder(folder: Directory, name: string, bytes: Uint8Array): File {
   // With a more exact type, Android can change the name.
   const file = folder.createFile(name, 'application/octet-stream');
   try {
@@ -44,7 +46,13 @@ export async function saveToFolder(name: string, bytes: Uint8Array): Promise<str
     file.delete();
     throw error;
   }
-  return file.name;
+  return file;
+}
+
+/** Saves a file to a folder the user chooses. Returns its name, or nothing if cancelled. */
+export async function saveToFolder(name: string, bytes: Uint8Array): Promise<string | undefined> {
+  const folder = await pickFolder();
+  return folder && writeToFolder(folder, name, bytes).name;
 }
 
 export const toSource = (file: File, name = file.name): Source => ({
@@ -53,12 +61,19 @@ export const toSource = (file: File, name = file.name): Source => ({
   read: () => file.bytesSync(),
 });
 
-/** Lets the user choose files. Nothing if cancelled. */
-export async function pickSources(): Promise<Source[] | undefined> {
+async function pickFiles(multiple: boolean) {
   // Any type, because Android often doesn't know what a ".md" file is. The picker of
-  // expo-file-system doesn't give the names of files from Downloads or Drive.
-  const picked = await getDocumentAsync({ multiple: true, copyToCacheDirectory: false });
+  // expo-file-system doesn't give the names of files from Downloads or Drive, and it reports
+  // every error as cancelled.
+  const picked = await getDocumentAsync({ multiple, copyToCacheDirectory: false });
   return picked.canceled
     ? undefined
-    : picked.assets.map(({ uri, name }) => toSource(new File(uri), name));
+    : picked.assets.map(({ uri, name }) => ({ file: new File(uri), name }));
 }
+
+/** Lets the user choose files. Nothing if cancelled. */
+export const pickSources = async (): Promise<Source[] | undefined> =>
+  (await pickFiles(true))?.map(({ file, name }) => toSource(file, name));
+
+/** Lets the user choose one file. Nothing if cancelled. */
+export const pickFile = async (): Promise<File | undefined> => (await pickFiles(false))?.[0]?.file;

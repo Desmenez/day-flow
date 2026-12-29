@@ -9,6 +9,7 @@ import { useEffect } from 'react';
 
 import { ErrorScreen } from '@/components/error-screen';
 import { DatabaseProvider } from '@/db/database-provider';
+import { BackupListener } from '@/features/backup/backup-listener';
 import { ShareListener } from '@/features/files/share-listener';
 import { ReminderListener } from '@/features/reminders/reminder-listener';
 import { ThemePreferenceProvider } from '@/features/settings/theme-preference';
@@ -71,6 +72,7 @@ function RootNavigator() {
       </Stack>
       <ReminderListener />
       <ShareListener />
+      <BackupListener />
     </>
   );
 }

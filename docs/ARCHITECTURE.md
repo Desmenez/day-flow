@@ -121,6 +121,18 @@ Another app can send text or files. `src/app/+native-intent.ts` hears about it a
 
 `fitsRichText` in `src/features/markdown` tells whether the editor for own activities can hold a text. If not, the user is warned before editing.
 
-## Saved copies
+## Backup
 
-`src/db/database-copy.ts` checks a copy and `src/features/settings/data-copy.ts` reads and writes files. A copy is the whole SQLite database. It is opened in memory, checked and upgraded there before the user is asked, so a bad file never touches the current data. SQLite's backup then replaces the database in one step, and the app restarts.
+`src/features/backup`. The first group has no React or phone code:
+
+- `backup-files.ts`: names of copies, and which ones are no longer needed.
+- `backup-state.ts`: what is remembered about backups on this phone, and when Today shows a notice.
+- `backup-runner.ts`: one backup. The folder is passed in, so tests use a pretend one.
+
+`backup-store.ts` connects them to the phone. `backup-listener.tsx` backs up 3 seconds after opening and when the user leaves. Nothing is written if the data is the same as in the last copy, which is compared by a SHA-256 fingerprint.
+
+Android can close the app at any moment. So a new file is written and read back before an older one is deleted. The name of a file being written is saved first, and the next run removes it if it wasn't finished.
+
+Android remembers the permission for a chosen folder until the folder is moved or deleted. `expo-file-system` asks for that itself. A folder is tried out when it is chosen: files must be saved and found again by name, which not every cloud app can do.
+
+`src/db/database-copy.ts` checks a copy, and `saved-copy.ts` opens and restores it. A copy is opened in memory, checked and upgraded there before the user is asked, so a bad file never touches the current data. What is in the app is kept first. SQLite's backup then replaces the database in one step, and the app restarts.

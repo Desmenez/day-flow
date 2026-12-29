@@ -15,9 +15,12 @@ export type ExportRequest = {
 /** Asks whether to share a file or save it to a folder, and does it. Open while on screen. */
 export function ExportDialog({
   request,
+  onShared,
   onClose,
 }: {
   request: ExportRequest;
+  /** After Android's Share Sheet closes. It doesn't say whether the file was sent. */
+  onShared?: () => void;
   onClose: () => void;
 }) {
   const { t } = useI18n();
@@ -29,6 +32,10 @@ export function ExportDialog({
       Alert.alert(t('common.failed.title'), t('export.failed'));
     }
   };
+  const share = async (file: OutgoingFile) => {
+    await shareFile(file);
+    onShared?.();
+  };
   const save = async ({ name, bytes }: OutgoingFile) => {
     const saved = await saveToFolder(name, bytes);
     if (saved) Alert.alert(t('export.saved.title'), t('data.saved.body', { name: saved }));
@@ -39,7 +46,7 @@ export function ExportDialog({
       title={t('export.title')}
       body={request.body}
       choices={[
-        { label: t('export.share'), onPress: () => void run(shareFile) },
+        { label: t('export.share'), onPress: () => void run(share) },
         { label: t('export.save'), onPress: () => void run(save) },
       ]}
       onClose={onClose}

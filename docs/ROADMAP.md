@@ -12,8 +12,69 @@
 | M5        | Repeating reminders and recurrence                                            | Done   |
 | M6        | Markdown import and export, ZIP, Share Sheet                                  | Done   |
 | M7        | Routines and history                                                          | Done   |
-| M8        | Backup and optional sync                                                      |        |
+| M8        | Automatic backup and restore. Sync was left out (decision 56)                 | Done   |
 | M9        | AI features                                                                   |        |
+
+## M8 report (2026-12-29)
+
+Tested in Dayflow Test. The installed app has not been updated yet.
+
+### Implemented
+
+- Automatic backup to a folder the user chooses once. It saves a copy when they leave the app, if something changed
+- Old copies are removed: the last one of 7 days and of 3 months before them stay
+- "Restore a copy" lists the copies by date with what is in each, and opens any other file
+- What was in the app before each of the last 5 restores can be brought back
+- "Send or save a copy", and a reminder on Today once a month to send one off the phone
+- A notice on Today if changes stay without a backup for 3 days, and what is wrong in Settings
+
+There is no database change, no new package and no new phone permission. New code is `src/features/backup`, `src/app/backups.tsx` and `src/components/ui/switch-row.tsx`. Decisions 56–64 are in [DECISIONS.md](DECISIONS.md).
+
+### How to test
+
+1. In Settings, under "Your data", tap "Choose backup folder". Make a folder in Documents and choose it.
+2. Change something and leave the app. The time of the last backup in Settings changes.
+3. Tap "Restore a copy", choose one and replace. Then bring back what you had from the same list.
+4. Rename the folder in the phone's file manager and tap "Back up now". Dayflow asks for the folder again.
+5. Tap "Send or save a copy" and send it to Drive or your computer.
+
+### Results
+
+The phone tests used the sample data from M7: 2,672 activities, a copy of 3.9 MB.
+
+| What                                               | Result                                                                       |
+| -------------------------------------------------- | ---------------------------------------------------------------------------- |
+| A copy is saved on leaving the app                 | Passed on the phone, finished in about 0.6 seconds                           |
+| Closing the app by force during a backup           | Passed on the phone 6 times: a complete copy stayed, and reopening caught up |
+| A half-written file is removed                     | Passed in tests. The phone was always fast enough                            |
+| Backup still works after the phone restarts        | Passed on the phone                                                          |
+| Uninstall, install and restore                     | Passed on the phone: all data came back                                      |
+| Which copies are kept, over 200 days               | Passed in tests                                                              |
+| A damaged file, another file, and a missing folder | Passed on the phone: explained, and nothing was changed                      |
+| Choosing a file by hand                            | Passed on the phone after a fix, up to the last question                     |
+| The notices on Today                               | Passed on the phone in a build without the waiting time. The times in tests  |
+| No space left on the phone                         | Passed in tests. Not tried on the phone                                      |
+| Sending a copy                                     | Passed on the phone up to the Share Sheet. Nothing was sent to Drive or LINE |
+| Thai and English, light and dark, text at 150%     | Passed on the phone, in dark English at 100% and light Thai at 150%          |
+
+### Problems found on the phone and fixed
+
+- "Choose a file" did nothing (decision 64).
+- With the folder missing, the button to choose it again was hidden under "Change or turn off".
+
+### Known limitations
+
+- Copies in the folder are lost with the phone. Only a copy that was sent somewhere else helps then.
+- Android doesn't say whether a file was really sent, so opening the Share Sheet counts for the monthly reminder.
+- A Google Drive folder can't be used (decision 63).
+- Copies have no password (decision 60).
+- If Android closes the app just before the old copy of the day is deleted, both stay until the next backup.
+- After restoring on a new phone, notifications and vivo's battery setting have to be allowed again.
+- TalkBack wasn't tested.
+
+### Next
+
+M9 after approval.
 
 ## M7 report (2026-12-29)
 

@@ -14,6 +14,7 @@ import { activityRepository, repeats } from '@/features/activities/activity-stor
 import { groupPlanned, startOfToday } from '@/features/activities/today';
 import { useDescribePlan } from '@/features/activities/use-describe-plan';
 import { useFinishedLabel } from '@/features/activities/use-finished-label';
+import { BackupNotice } from '@/features/backup/backup-notice';
 import { useCategories } from '@/features/templates/use-categories';
 import { useI18n } from '@/i18n/use-i18n';
 import { formatDayHeading, formatMoment } from '@/utils/format-date';
@@ -78,6 +79,7 @@ export default function TodayScreen() {
   if (inProgress.length + planned.length + done.length === 0) {
     return (
       <Screen {...heading}>
+        <BackupNotice now={now} />
         <EmptyState
           icon="today-outline"
           title={t('today.empty.title')}
@@ -91,6 +93,7 @@ export default function TodayScreen() {
 
   return (
     <Screen {...heading}>
+      <BackupNotice now={now} />
       <View className="-mx-gutter">
         <ActivityList
           title={t('activity.inProgress')}
