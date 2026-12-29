@@ -51,6 +51,21 @@ const fromUtc = (time: number): WallTime => new Date(time).toISOString().slice(0
  * for example 03:30 instead of 02:30.
  */
 export function toInstant(wall: WallTime, timeZone: string): Date {
+  const key = `${wall} ${timeZone}`;
+  let time = instants.get(key);
+  if (time === undefined) {
+    if (instants.size >= MAX_INSTANTS) instants.clear();
+    time = findInstant(wall, timeZone);
+    instants.set(key, time);
+  }
+  return new Date(time);
+}
+
+// Formatting is slow, and a month with repeats needs the same few hundred moments every time.
+const instants = new Map<string, number>();
+const MAX_INSTANTS = 5000;
+
+function findInstant(wall: WallTime, timeZone: string): number {
   const local = asUtc(wall);
   const offsetAt = (time: number) => asUtc(toWallTime(new Date(time), timeZone)) - time;
   const before = offsetAt(local - DAY_MS);
@@ -60,7 +75,7 @@ export function toInstant(wall: WallTime, timeZone: string): Date {
     .map((offset) => ({ offset, time: local - offset }))
     .filter(({ offset, time }) => offsetAt(time) === offset)
     .sort((a, b) => a.time - b.time)[0];
-  return new Date(match?.time ?? local - before);
+  return match?.time ?? local - before;
 }
 
 export const addMinutes = (wall: WallTime, minutes: number): WallTime =>

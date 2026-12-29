@@ -13,15 +13,43 @@ const activity = (id: string, start: string, end: string, status = 'planned') =>
   }) as ActivitySummary;
 
 it('finds unfinished activities that share some of the time', () => {
-  const found = findOverlaps(plan, [
-    activity('before', '17:00', '18:00'),
-    activity('into the start', '17:00', '18:01'),
-    activity('inside', '18:10', '18:20', 'in_progress'),
-    activity('done', '18:10', '18:20', 'completed'),
-    activity('after', '19:00', '20:00'),
-    { id: 'never planned', status: 'in_progress' } as ActivitySummary,
+  const found = findOverlaps(
+    [plan],
+    [
+      activity('before', '17:00', '18:00'),
+      activity('into the start', '17:00', '18:01'),
+      activity('inside', '18:10', '18:20', 'in_progress'),
+      activity('done', '18:10', '18:20', 'completed'),
+      activity('after', '19:00', '20:00'),
+      { id: 'never planned', status: 'in_progress' } as ActivitySummary,
+    ],
+  );
+  expect(found.map(({ activity: { id } }) => id)).toEqual(['into the start', 'inside']);
+});
+
+it('groups the dates of a repeat, and counts each of the plans once', () => {
+  const next = { ...plan, start: '2026-12-30T18:00', end: '2026-12-30T19:00' };
+  const meeting = (id: string, date: string) =>
+    ({
+      ...activity(id, '18:30', '19:30'),
+      seriesId: 'meeting',
+      plannedStart: `${date}T18:30`,
+      plannedEnd: `${date}T19:30`,
+    }) as ActivitySummary;
+  const found = findOverlaps(
+    [plan, next],
+    [
+      meeting('second', '2026-12-30'),
+      activity('once', '18:10', '18:20'),
+      meeting('first', '2026-12-29'),
+      meeting('moved to the same day', '2026-12-29'),
+      meeting('elsewhere', '2026-12-31'),
+    ],
+  );
+  expect(found.map(({ activity: { id }, count }) => [id, count])).toEqual([
+    ['once', 1],
+    ['first', 2],
   ]);
-  expect(found.map(({ id }) => id)).toEqual(['into the start', 'inside']);
 });
 
 it('searches some days around the dates', () => {

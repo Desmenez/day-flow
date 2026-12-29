@@ -2,7 +2,7 @@
 
 Personal life planner: schedule an activity, get reminded, open it, and work through its Markdown checklist. Built for personal use first, with room to become a commercial product.
 
-**Status:** M0 (foundation), M1 (Activity Library), M2 (Activity Execution), M3 (Today and scheduling) and one-time reminders are done, which completes the MVP. M4 (Calendar) and activities written without a template are done too. All of it is in the installed app. M5 has not started. See `docs/ROADMAP.md`.
+**Status:** M0 (foundation), M1 (Activity Library), M2 (Activity Execution), M3 (Today and scheduling) and one-time reminders are done, which completes the MVP. M4 (Calendar), activities written without a template and M5 (Repeating reminders and recurrence) are done too. See `docs/ROADMAP.md`.
 
 ## Working agreement
 
@@ -41,6 +41,8 @@ pnpm db:check
 - **Markdown is the only saved format.** The editor for own activities works in HTML; convert with `src/features/markdown/rich-text.ts`.
 - **Planned times** are clock times with a time zone, never UTC. Convert them only with `src/utils/wall-time.ts` and `planMoments`. "Now" and "overdue" are calculated, never saved.
 - **Plans change only in the activity repository** (`schedule`, `changePlan`, `startPlanned`, `skip`, `reopen`, `delete`), because reminders follow every change there.
+- **Dates of a repeat aren't saved** until one is started, skipped or changed by itself. For lists, use `repeats` in `activity-store.ts`: `listPlanned` and `listPlannedBetween` of the repository return only saved ones. The ID (`occurrenceId`) is the same either way.
+- **A change to a repeat never touches earlier dates.** It ends one part and begins another, in `src/db/repositories/series.ts`. Repeat rules are read and written only by `src/utils/recurrence.ts`.
 - **Overlaps** are calculated in `src/features/activities/overlaps.ts`, never saved. They warn and never block. Two blocks side by side in Day view don't always overlap, because short ones are drawn taller.
 - **What the calendar shows** (view and date) is in `calendar-position.ts`. An empty date means today.
 - **Reminders** are worked out from the activities. Only `src/features/reminders/reminder-store.ts` schedules or cancels them.

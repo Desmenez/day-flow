@@ -1,4 +1,3 @@
-import { getCalendars } from 'expo-localization';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -16,10 +15,10 @@ import { useCategories } from '@/features/templates/use-categories';
 import { useNow } from '@/hooks/use-now';
 import { useTimeZone } from '@/hooks/use-time-zone';
 import { useI18n } from '@/i18n/use-i18n';
+import { readFirstWeekday } from '@/utils/first-weekday';
 import { formatDateRange, formatDay, formatMonth } from '@/utils/format-date';
 import { dateOf, timeOf, toWallTime } from '@/utils/wall-time';
 
-const MONDAY = 2;
 /** How far a finger has to move sideways to change the date. */
 const SWIPE_DISTANCE = 60;
 
@@ -32,8 +31,7 @@ export default function CalendarScreen() {
   const now = toWallTime(useNow(), timeZone);
   const today = dateOf(now);
   const { view, date = today } = useCalendarPosition();
-  // Follows the phone's region and settings.
-  const firstWeekday = getCalendars()[0]?.firstWeekday ?? MONDAY;
+  const firstWeekday = readFirstWeekday();
   const [first, last] = visibleDates(view, date, firstWeekday);
   const items = useCalendarItems(first, last, timeZone);
 

@@ -9,41 +9,46 @@ import { askForReminders } from '@/features/reminders/reminder-store';
 import { useI18n } from '@/i18n/use-i18n';
 import { attempt } from '@/utils/attempt';
 
+import { firstOf, type PlanChoice, type PlanTarget } from './plan';
 import { PlanFields, usePlanProblems } from './plan-fields';
 
 type PlanFormProps = {
   title: string;
-  initialPlan: Plan;
-  initialReminder: number | null;
-  onSave: (plan: Plan, reminderMinutes: number | null) => void;
+  initial: PlanChoice;
+  /** The plan is the first time, if it repeats. */
+  onSave: (choice: PlanChoice) => void;
   onSaved: (plan: Plan) => void;
+  target?: PlanTarget;
   /** The activity being changed. Empty when scheduling a new one. */
   activityId?: string;
+  /** The repeat being changed. */
+  seriesId?: string;
 };
 
 /** Schedules an activity, or changes when it is. */
 export function PlanForm({
   title,
-  initialPlan,
-  initialReminder,
+  initial,
   onSave,
   onSaved,
+  target,
   activityId,
+  seriesId,
 }: PlanFormProps) {
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
-  const [choice, setChoice] = useState({ plan: initialPlan, reminder: initialReminder });
+  const [choice, setChoice] = useState(initial);
   const { error, isReminderPast } = usePlanProblems(choice);
   const isSaved = useRef(false);
 
   const save = () => {
     // Ignores a second tap that arrives before this screen closes.
     if (isSaved.current) return;
-    const { plan, reminder } = choice;
-    isSaved.current = attempt(t, () => onSave(plan, reminder));
+    const plan = firstOf(choice, new Date());
+    isSaved.current = attempt(t, () => onSave({ ...choice, plan }));
     if (!isSaved.current) return;
     onSaved(plan);
-    if (reminder !== null && !isReminderPast) void askForReminders();
+    if (choice.reminder !== null && !isReminderPast) void askForReminders();
   };
 
   return (
@@ -52,7 +57,13 @@ export function PlanForm({
         <Text variant="heading" accessibilityRole="header">
           {title}
         </Text>
-        <PlanFields {...choice} onChange={setChoice} activityId={activityId} />
+        <PlanFields
+          {...choice}
+          onChange={setChoice}
+          target={target}
+          activityId={activityId}
+          seriesId={seriesId}
+        />
       </ScrollView>
       <View
         className="border-t border-line bg-surface px-gutter pt-3"

@@ -114,7 +114,7 @@ Android grants it when the app is installed, so there is no second permission to
 
 ## 28. Reminder as a column, not a table (2026-12-28)
 
-Each activity has at most one reminder, so `activities.reminder_minutes` is enough. It needs no extra writes to stay correct when an activity changes. If M5 needs several reminders for one activity, a table can be filled from this column.
+Each activity has at most one reminder, so `activities.reminder_minutes` is enough. It needs no extra writes to stay correct when an activity changes. If M5 needs several reminders for one activity, a table can be filled from this column. (M5 kept one reminder.)
 
 ## 29. Copies made by hand before M8 (2026-12-28)
 
@@ -169,3 +169,21 @@ Limits we accept: no lists inside lists, and Android's undo can remove formattin
 ## 40. Dayflow Test for trying changes (2026-12-28)
 
 Agreed with the owner. Changes 26: Expo Go can't run the editor. A separate app with its own ID keeps the owner's data safe while something is being tried, and reminders work in it. The cost is a native build after changing native packages.
+
+## 41. A repeat is a series of parts, not saved dates (2026-12-28)
+
+Agreed with the owner: past dates never change, and "this and later" can change everything after them. With one row for each repeat, that needs copies of the past. With parts, the past is simply another part. The plan spoke of one table; the parent table `recurrence_series` was added so that activities and deleted dates still belong together when a repeat has several parts.
+
+This also changes the first sketch in the data model. A date is known by its original date, not its start time, so its time can change. Reminders don't save activities, because hundreds of rows that nobody touched would have to follow every change.
+
+## 42. Our own small repeat rules (2026-12-28)
+
+Agreed with the owner. The `rrule` package does far more than our four patterns, and its work with time zones doesn't match ours. We save standard RFC 5545 rules, so a later export or import can use them. Not included: "the first Monday", "after 10 times" and several times a day.
+
+## 43. Only the latest missed date stays on Today (2026-12-28)
+
+Agreed with the owner. Otherwise a daily activity that wasn't started for a week would fill Today with seven overdue rows. Nothing is deleted: missed dates stay in Calendar.
+
+## 44. Reminders for 60 days, and at most 300 (2026-12-28)
+
+Agreed with the owner. Android has a limit on alarms, and a repeat without an end has no last one. We didn't add a background task: vivo's battery setting stops those too, and opening the app is enough. One reminder says so before the others run out.

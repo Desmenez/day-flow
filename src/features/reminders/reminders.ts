@@ -11,6 +11,13 @@ const DAY_MINUTES = 24 * 60;
 export const REMINDER_CHOICES = [null, 0, 10, 30, 60, DAY_MINUTES] as const;
 export const DEFAULT_REMINDER = 10;
 
+/** How many days ahead the reminders of repeats are set. */
+export const REMINDER_DAYS = 60;
+/** Android refuses more than 500 alarms from one app, and each takes a moment to set. */
+export const MAX_REMINDERS = 300;
+/** Takes the place of an activity's ID in the reminder to open Dayflow. */
+export const TOP_UP_ID = 'top-up';
+
 export type Reminder = { activityId: string; at: Date; title: string; body: string };
 
 type PlannedActivity = {
@@ -53,4 +60,26 @@ export function listReminders(
     const body = startsSameDay ? time : `${day}, ${time}`;
     return [{ activityId: activity.id, at, title: activity.title, body }];
   });
+}
+
+/**
+ * The reminders to set now. A repeat without an end has more than fit, so the nearest are
+ * taken. If Dayflow isn't opened to set the rest, one that says so arrives a day before the
+ * first that would be missing. `later` has reminders that are known to come after these.
+ */
+export function selectReminders(
+  planned: readonly Reminder[],
+  later: readonly Reminder[],
+  now: Date,
+  topUp: Pick<Reminder, 'title' | 'body'>,
+): Reminder[] {
+  const past = planned.filter(({ at }) => at <= now);
+  const coming = planned
+    .filter(({ at }) => at > now)
+    .sort((a, b) => a.at.getTime() - b.at.getTime());
+  const left = [...coming.slice(MAX_REMINDERS), ...later].map(({ at }) => at.getTime());
+  const selected = [...past, ...coming.slice(0, MAX_REMINDERS)];
+  if (left.length === 0) return selected;
+  const at = new Date(Math.min(...left) - DAY_MINUTES * MINUTE_MS);
+  return [...selected, { activityId: TOP_UP_ID, at, ...topUp }];
 }

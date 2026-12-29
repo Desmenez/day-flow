@@ -13,7 +13,8 @@ import { useI18n } from '@/i18n/use-i18n';
 export default function EditActivityScreen() {
   const { t } = useI18n();
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  /** `repeat` changes the repeat from this date on. */
+  const { id, repeat } = useLocalSearchParams<{ id: string; repeat?: '1' }>();
   // Read once: the editor keeps its own copy until the user saves.
   const [saved] = useState(() => {
     const activity = activityRepository.get(id);
@@ -40,7 +41,14 @@ export default function EditActivityScreen() {
       title={activity.title}
       categoryId={activity.categoryId}
       text={text}
-      onSave={(content) => changeOwnActivity(activity, content)}
+      onSave={(content) => {
+        const { seriesId, occurrenceDate } = activity;
+        if (repeat && seriesId && occurrenceDate) {
+          activityRepository.changeOwnSeries(seriesId, occurrenceDate, content);
+        } else {
+          changeOwnActivity(activity, content);
+        }
+      }}
       onSaved={() => router.back()}
     />
   );

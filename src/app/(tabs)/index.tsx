@@ -9,7 +9,7 @@ import { Text } from '@/components/ui/text';
 import type { ActivitySummary } from '@/db/repositories/activity-repository';
 import { useDatabaseQuery } from '@/db/use-database-query';
 import { ActivityList, type RowDetail } from '@/features/activities/activity-list';
-import { activityRepository } from '@/features/activities/activity-store';
+import { activityRepository, repeats } from '@/features/activities/activity-store';
 import { groupPlanned, startOfToday } from '@/features/activities/today';
 import { useDescribePlan } from '@/features/activities/use-describe-plan';
 import { useFinishedLabel } from '@/features/activities/use-finished-label';
@@ -25,7 +25,7 @@ export default function TodayScreen() {
   const categories = useCategories().byId;
 
   const inProgress = useDatabaseQuery(activityRepository.listInProgress);
-  const planned = useDatabaseQuery(activityRepository.listPlanned);
+  const planned = useDatabaseQuery(useCallback(() => repeats.listCurrent(now), [now]));
   // A number stays equal all day, so the query runs again only when the day changes.
   const dayStart = startOfToday(now, timeZone).getTime();
   const done = useDatabaseQuery(
@@ -45,9 +45,14 @@ export default function TodayScreen() {
   const describeTime = (activity: ActivitySummary): RowDetail => {
     const plan = describePlan(activity);
     if (!plan) return { text: '' };
-    if (plan.state === 'overdue') return { text: `${plan.day}, ${plan.time}`, tone: 'danger' };
-    if (plan.state === 'now') return { text: `${t('plan.now')} · ${plan.time}`, tone: 'accent' };
-    return { text: plan.time };
+    const icon = activity.seriesId ? 'repeat' : undefined;
+    if (plan.state === 'overdue') {
+      return { text: `${plan.day}, ${plan.time}`, tone: 'danger', icon };
+    }
+    if (plan.state === 'now') {
+      return { text: `${t('plan.now')} · ${plan.time}`, tone: 'accent', icon };
+    }
+    return { text: plan.time, icon };
   };
 
   const openLibrary = (

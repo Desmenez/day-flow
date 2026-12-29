@@ -13,6 +13,7 @@ For something that won't be reused, the user writes the activity itself, without
 | Activity template | A reusable Markdown document in the Library: a recipe, workout or routine                                         |
 | Activity          | One time the user does something, with its own content and its own checklist progress. It can have a planned time |
 | Own activity      | An activity the user wrote without a template                                                                     |
+| Repeat            | An activity that happens on many dates. Each date has its own ticks                                               |
 | Fixed activity    | Has a set time, such as a meeting                                                                                 |
 | Flexible activity | Can move when the day changes, such as cooking or exercise                                                        |
 
@@ -31,6 +32,12 @@ Fixed and flexible are not in the app. The user moves every activity, so the lab
 - The calendar shows activities with a planned time, at that time, also when they are finished or skipped.
 - Changing the template never changes a planned time or its reminder.
 - A planned time stays the same moment when the user travels: 18:00 in Bangkok is shown as 20:00 in Tokyo.
+- A repeat is daily, weekly on chosen days, monthly on a date or yearly, every 1 to 99 of them, with or without an end date. Months without the day use their last one.
+- Changing or deleting a repeat asks which dates: only this one, this and later, or all upcoming. Dates that have begun never change, and what was started, finished or skipped is never deleted with the others.
+- A date the user changed separately keeps its changes when the repeat changes. The app says how many there are. Deleting includes them, and says so too.
+- A date is missed when it wasn't started and a later one has begun. It leaves Today and stays in Calendar, where it can still be started. So Today never shows more than the latest missed one.
+- A repeat keeps the clock time of the time zone it was made in, also when the clocks change there.
+- "Update from template" changes all upcoming dates of a repeat. Deleting the template doesn't end it.
 - Ticks follow a step only when the match is certain. The app says how many would be lost before updating.
 - Completing and skipping can be undone with Reopen, which keeps the ticks. An activity skipped before it started goes back to planned.
 - Each occurrence has independent checklist progress.
@@ -42,7 +49,7 @@ Fixed and flexible are not in the app. The user moves every activity, so the lab
 
 Today, Calendar, Library and Settings tabs, plus the activity execution screen.
 
-Today shows, in order: in progress, overdue, planned for today, upcoming days, and done today. The upcoming list was added before the calendar. The owner will decide whether to keep it after using both.
+Today shows, in order: in progress, overdue, planned for today, upcoming days, and done today. A repeat is among the upcoming days once, at its next date. The upcoming list was added before the calendar. The owner will decide whether to keep it after using both.
 
 The + button on Today and Calendar, and a tap on a free time, open the writing screen: a title, text with visible formatting, the time and the reminder. "Choose from Library" is on that screen until the user writes something.
 
@@ -50,7 +57,7 @@ Calendar has three views. Day is a timeline, where an activity that passes midni
 
 ## Scope
 
-The MVP is M0–M3 plus simple one-time reminders. Repeating reminders are in M5.
+The MVP is M0–M3 plus simple one-time reminders. Repeating activities and reminders came in M5.
 
 "Save a copy" and "Use a saved copy" in Settings move or keep all data by hand. Automatic backup and sync are in M8.
 

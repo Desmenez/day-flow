@@ -2,7 +2,15 @@ import type { Plan } from '@/db/repositories/activity-repository';
 import { translate } from '@/i18n/translate';
 import type { Translate } from '@/i18n/use-i18n';
 
-import { describeReminder, listReminders, reminderMoment, REMINDER_CHOICES } from './reminders';
+import {
+  describeReminder,
+  listReminders,
+  MAX_REMINDERS,
+  reminderMoment,
+  REMINDER_CHOICES,
+  selectReminders,
+  TOP_UP_ID,
+} from './reminders';
 
 const t: Translate = (key, values) => translate('en', key, values);
 const plan = (start: string, end: string, timeZone = 'Asia/Bangkok'): Plan => ({
@@ -74,5 +82,46 @@ describe('listReminders', () => {
 
   it('uses the clock where the phone is', () => {
     expect(bodyOf(evening, 10, 'Asia/Tokyo')).toBe('20:00–21:00 · 18:00 in Bangkok');
+  });
+});
+
+describe('selectReminders', () => {
+  const HOUR = 60 * 60_000;
+  const now = new Date('2026-12-29T00:00Z');
+  const reminder = (hours: number) => ({
+    activityId: `h${hours}`,
+    at: new Date(now.getTime() + hours * HOUR),
+    title: '',
+    body: '',
+  });
+  const topUp = { title: 'Open Dayflow', body: '' };
+  const select = (planned: number[], later: number[] = []) =>
+    selectReminders(planned.map(reminder), later.map(reminder), now, topUp).map((r) => [
+      r.activityId,
+      (r.at.getTime() - now.getTime()) / HOUR,
+    ]);
+
+  it('keeps everything if nothing is left out', () => {
+    expect(select([5, -3])).toEqual([
+      ['h-3', -3],
+      ['h5', 5],
+    ]);
+  });
+
+  it('adds a reminder to open Dayflow a day before the first that is left out', () => {
+    expect(select([5], [2000, 1500])).toEqual([
+      ['h5', 5],
+      [TOP_UP_ID, 1476],
+    ]);
+  });
+
+  it('takes the nearest when there are too many', () => {
+    const hours = Array.from({ length: MAX_REMINDERS + 20 }, (_, index) => 400 - index);
+    const selected = select([-1, ...hours], [2000]);
+    expect(selected).toHaveLength(MAX_REMINDERS + 2);
+    expect(selected[0]).toEqual(['h-1', -1]);
+    expect(selected[1]).toEqual(['h81', 81]);
+    expect(selected.at(-2)).toEqual(['h380', 380]);
+    expect(selected.at(-1)).toEqual([TOP_UP_ID, 381 - 24]);
   });
 });

@@ -1,5 +1,6 @@
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
+import { recurrenceSeries } from './recurrence';
 import { activityTemplates, categories } from './templates';
 
 export const ACTIVITY_STATUSES = ['planned', 'in_progress', 'completed', 'skipped'] as const;
@@ -40,6 +41,10 @@ export const activities = sqliteTable(
     plannedTimeZone: text('planned_time_zone'),
     /** How long before the planned start to remind the user. Empty for no reminder. */
     reminderMinutes: integer('reminder_minutes'),
+    /** The repeat it is one time of. Empty if it doesn't repeat, or the repeat was deleted. */
+    seriesId: text('series_id').references(() => recurrenceSeries.id, { onDelete: 'set null' }),
+    /** Its date in the repeat, such as "2026-12-29". Stays the same when it is moved. */
+    occurrenceDate: text('occurrence_date'),
     /** Empty until it is started. */
     startedAt: integer('started_at', { mode: 'timestamp_ms' }),
     /** When it was completed or skipped. */
@@ -50,6 +55,10 @@ export const activities = sqliteTable(
   (table) => [
     index('activities_template_id_index').on(table.templateId),
     index('activities_status_index').on(table.status),
+    uniqueIndex('activities_series_id_occurrence_date_unique').on(
+      table.seriesId,
+      table.occurrenceDate,
+    ),
   ],
 );
 

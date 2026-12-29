@@ -87,18 +87,21 @@ export function toCalendarItems(activities: ActivitySummary[], timeZone: string)
     })
     .sort((a, b) => a.moments.start.getTime() - b.moments.start.getTime());
 
-  return planned.map(({ activity, moments, local }) => ({
+  const overlapping = new Set<ActivitySummary>();
+  const busy = planned.filter(({ activity }) => takesTime(activity));
+  busy.forEach(({ activity, moments }, index) => {
+    for (const other of busy.slice(index + 1)) {
+      // In order of start, so none of the rest overlaps this one either.
+      if (!isSameTime(moments, other.moments)) break;
+      overlapping.add(activity).add(other.activity);
+    }
+  });
+
+  return planned.map(({ activity, local }) => ({
     activity,
     start: local.start,
     end: local.end,
-    overlaps:
-      takesTime(activity) &&
-      planned.some(
-        (other) =>
-          other.activity !== activity &&
-          takesTime(other.activity) &&
-          isSameTime(moments, other.moments),
-      ),
+    overlaps: overlapping.has(activity),
   }));
 }
 

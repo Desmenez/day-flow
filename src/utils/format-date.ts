@@ -48,6 +48,13 @@ const formatDate = (date: string, language: Language, options: Intl.DateTimeForm
     new Date(`${date}T00:00Z`),
   );
 
+/** A day of any year, for example "15 Mar". `month` is 1 to 12. */
+export function formatYearDay(month: number, day: number, language: Language): string {
+  // A leap year, so that 29 February exists.
+  const date = `2028-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  return formatDate(date, language, { day: 'numeric', month: 'short' });
+}
+
 /** For example "28 Dec – 3 Jan", with the year at the end if it isn't this year's. */
 export function formatDateRange(
   first: string,

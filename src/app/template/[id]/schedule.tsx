@@ -19,9 +19,11 @@ export default function ScheduleScreen() {
   const { id, date, time, from } = useLocalSearchParams<ScheduleParams & { id: string }>();
   // Read once: what is saved should be what the user saw when opening this.
   const [template] = useState(() => templateRepository.get(id));
-  const [suggestion] = useState(() =>
-    suggestPlan(template?.durationMinutes ?? null, new Date(), timeZone, { date, time }),
-  );
+  const [suggestion] = useState(() => ({
+    plan: suggestPlan(template?.durationMinutes ?? null, new Date(), timeZone, { date, time }),
+    reminder: DEFAULT_REMINDER,
+    repeat: null,
+  }));
 
   if (!template) {
     return (
@@ -39,9 +41,8 @@ export default function ScheduleScreen() {
       <Stack.Screen options={{ title: t('plan.schedule') }} />
       <PlanForm
         title={template.title}
-        initialPlan={suggestion}
-        initialReminder={DEFAULT_REMINDER}
-        onSave={(plan, reminder) => scheduleActivity(template, plan, reminder)}
+        initial={suggestion}
+        onSave={(choice) => scheduleActivity(template, choice)}
         onSaved={(plan) => {
           if (from) returnTo(router, from, plan);
           else router.back();

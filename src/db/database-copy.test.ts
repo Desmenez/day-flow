@@ -41,14 +41,14 @@ describe('checkCopy', () => {
   it('accepts a copy and keeps every row', async () => {
     const original = await createFilled();
     const copy = reopen(original.serialize());
-    expect(await checkCopy(copy)).toEqual({ summary: { templates: 0, activities: 1 } });
+    expect(await checkCopy(copy)).toEqual({ summary: { templates: 0, activities: 1, repeats: 0 } });
     const rows = sql`SELECT * FROM activities`;
     expect(copy.all(rows)).toEqual(original.db.all(rows));
   });
 
   it('upgrades a copy from M3', async () => {
     const copy = reopen((await createFilled(5)).serialize());
-    expect(await checkCopy(copy)).toEqual({ summary: { templates: 0, activities: 1 } });
+    expect(await checkCopy(copy)).toEqual({ summary: { templates: 0, activities: 1, repeats: 0 } });
     expect(copy.all(sql`SELECT * FROM __drizzle_migrations`)).toHaveLength(
       migrations.journal.entries.length,
     );
@@ -77,5 +77,5 @@ describe('checkCopy', () => {
 it('counts nothing in a new database', async () => {
   const db = createTestDatabase();
   await migrateDatabase(db);
-  expect(summarize(db)).toEqual({ templates: 0, activities: 0 });
+  expect(summarize(db)).toEqual({ templates: 0, activities: 0, repeats: 0 });
 });

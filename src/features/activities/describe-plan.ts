@@ -44,4 +44,5 @@ export function describePlan(plan: Plan, options: DescribeOptions): PlanDescript
 }
 
 /** "America/New_York" as "New York". */
-const placeOf = (timeZone: string) => (timeZone.split('/').at(-1) ?? timeZone).replace(/_/g, ' ');
+export const placeOf = (timeZone: string) =>
+  (timeZone.split('/').at(-1) ?? timeZone).replace(/_/g, ' ');

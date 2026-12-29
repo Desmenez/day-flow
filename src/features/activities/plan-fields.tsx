@@ -8,38 +8,71 @@ import type { Plan } from '@/db/repositories/activity-repository';
 import { ReminderPicker } from '@/features/reminders/reminder-picker';
 import { reminderMoment } from '@/features/reminders/reminders';
 import { useI18n } from '@/i18n/use-i18n';
+import { movePattern } from '@/utils/recurrence';
 import { addDays, addMinutes, dateOf, daysBetween, timeOf, toWallTime } from '@/utils/wall-time';
 
+import { placeOf } from './describe-plan';
 import { OverlapNotice } from './overlap-notice';
-import { findPlanError, moveStart, nextHalfHour, setDate, setEndTime, setStartTime } from './plan';
+import {
+  findPlanError,
+  firstOf,
+  moveStart,
+  nextHalfHour,
+  setDate,
+  setEndTime,
+  setStartTime,
+  type PlanChoice,
+  type PlanTarget,
+} from './plan';
+import { RepeatFields } from './repeat-fields';
 import { useDescribePlan } from './use-describe-plan';
-
-/** When to do an activity, and how many minutes before it to remind the user. */
-export type PlanChoice = { plan: Plan; reminder: number | null };
 
 /** What is wrong with a choice at this moment. A past reminder doesn't stop the user. */
 export function usePlanProblems(choice: PlanChoice | undefined) {
   const { now } = useDescribePlan();
   if (!choice) return { error: undefined, isReminderPast: false };
-  const { plan, reminder } = choice;
-  const error = findPlanError(plan, now);
-  const isReminderPast = !error && reminder !== null && reminderMoment(plan, reminder) <= now;
+  const { reminder, repeat } = choice;
+  const plan = firstOf(choice, now);
+  const error = findPlanError(plan, repeat, now);
+  // In a repeat, only the first one would be missing.
+  const isReminderPast =
+    !error && !repeat && reminder !== null && reminderMoment(plan, reminder) <= now;
   return { error, isReminderPast };
 }
 
 type PlanFieldsProps = PlanChoice & {
   onChange: (choice: PlanChoice) => void;
+  target?: PlanTarget;
   /** The activity being changed. Empty for a new one. */
   activityId?: string;
+  /** The repeat being changed. */
+  seriesId?: string;
 };
 
-/** Chooses the date, start, end and reminder. */
-export function PlanFields({ plan, reminder, onChange, activityId }: PlanFieldsProps) {
+/** Chooses the date, start, end, repeat and reminder. */
+export function PlanFields({
+  onChange,
+  target = 'activity',
+  activityId,
+  seriesId,
+  ...choice
+}: PlanFieldsProps) {
+  const { plan, reminder, repeat } = choice;
   const { t } = useI18n();
-  const { now, describeDay } = useDescribePlan();
-  const { error, isReminderPast } = usePlanProblems({ plan, reminder });
+  const { now, timeZone, describeDay } = useDescribePlan();
+  const { error, isReminderPast } = usePlanProblems(choice);
   const [picking, setPicking] = useState<'date' | 'start' | 'end'>();
-  const changePlan = (changed: Plan) => onChange({ plan: changed, reminder });
+  const first = firstOf(choice, now);
+  const changePlan = (changed: Plan) => {
+    const changedDate = dateOf(changed.start);
+    // Moving the date moves a pattern such as "every Monday" along with it.
+    const isMoved = repeat !== null && changedDate !== dateOf(plan.start);
+    onChange({
+      plan: changed,
+      reminder,
+      repeat: isMoved ? { ...repeat, pattern: movePattern(repeat.pattern, changedDate) } : repeat,
+    });
+  };
 
   const date = dateOf(plan.start);
   const today = dateOf(toWallTime(now, plan.timeZone));
@@ -48,26 +81,28 @@ export function PlanFields({ plan, reminder, onChange, activityId }: PlanFieldsP
 
   return (
     <View className="gap-6">
-      <View>
-        <Text variant="label" className="mb-2">
-          {t('plan.date')}
-        </Text>
-        <View className="flex-row flex-wrap gap-2">
-          {[today, tomorrow].map((day) => (
+      {target === 'repeat' ? null : (
+        <View>
+          <Text variant="label" className="mb-2">
+            {t('plan.date')}
+          </Text>
+          <View className="flex-row flex-wrap gap-2">
+            {[today, tomorrow].map((day) => (
+              <Chip
+                key={day}
+                label={describeDay(day)}
+                selected={day === date}
+                onPress={() => changePlan(setDate(plan, day))}
+              />
+            ))}
             <Chip
-              key={day}
-              label={describeDay(day)}
-              selected={day === date}
-              onPress={() => changePlan(setDate(plan, day))}
+              label={isOtherDate ? describeDay(date) : t('plan.otherDate')}
+              selected={isOtherDate}
+              onPress={() => setPicking('date')}
             />
-          ))}
-          <Chip
-            label={isOtherDate ? describeDay(date) : t('plan.otherDate')}
-            selected={isOtherDate}
-            onPress={() => setPicking('date')}
-          />
+          </View>
         </View>
-      </View>
+      )}
       <View>
         <View className="flex-row gap-3">
           <TimeField
@@ -87,8 +122,13 @@ export function PlanFields({ plan, reminder, onChange, activityId }: PlanFieldsP
             {t(`plan.error.${error}`)}
           </Text>
         ) : null}
+        {plan.timeZone === timeZone ? null : (
+          <Text variant="detail" className="mt-2">
+            {t('plan.otherZone', { place: placeOf(plan.timeZone) })}
+          </Text>
+        )}
       </View>
-      {activityId ? (
+      {activityId && target !== 'repeat' && !repeat ? (
         <View>
           <Text variant="label" className="mb-2">
             {t('plan.move')}
@@ -112,10 +152,22 @@ export function PlanFields({ plan, reminder, onChange, activityId }: PlanFieldsP
           </View>
         </View>
       ) : null}
-      {error ? null : <OverlapNotice plan={plan} activityId={activityId} />}
+      {target === 'date' ? null : (
+        <RepeatFields
+          value={repeat}
+          onChange={(changed) => onChange({ plan, reminder, repeat: changed })}
+          date={date}
+          firstDate={dateOf(first.start)}
+          today={today}
+          isExisting={target === 'repeat'}
+        />
+      )}
+      {error ? null : (
+        <OverlapNotice plan={first} repeat={repeat} activityId={activityId} seriesId={seriesId} />
+      )}
       <ReminderPicker
         value={reminder}
-        onChange={(minutes) => onChange({ plan, reminder: minutes })}
+        onChange={(minutes) => onChange({ plan, reminder: minutes, repeat })}
         isPast={isReminderPast}
       />
       {picking === 'date' ? (

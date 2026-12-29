@@ -21,6 +21,8 @@ beforeEach(async () => {
   await migrateDatabase(db);
 });
 
+const noRepeat = { series_id: null, occurrence_date: null };
+
 describe('migrateDatabase', () => {
   const appliedMigrations = () => db.all(sql`SELECT * FROM __drizzle_migrations`).length;
 
@@ -99,11 +101,14 @@ describe('migrateDatabase', () => {
     const noReminder = { reminder_minutes: null };
     expect(before).toHaveLength(3);
     expect(old.all(sql`SELECT * FROM activities ORDER BY id`)).toEqual(
-      before.map((row) => ({ ...row, ...noPlan, ...noReminder })),
+      before.map((row) => ({ ...row, ...noPlan, ...noReminder, ...noRepeat })),
     );
     expect(ticks()).toEqual(ticksBefore);
 
-    const repository = createActivityRepository(old, { createId: () => 'new' });
+    const repository = createActivityRepository(old, {
+      createId: () => 'new',
+      readChecks: () => [],
+    });
     repository.reopen('b');
     expect(
       repository
@@ -130,8 +135,59 @@ describe('migrateDatabase', () => {
 
     expect(before).toHaveLength(1);
     expect(old.all(sql`SELECT * FROM activities`)).toEqual(
-      before.map((row) => ({ ...row, reminder_minutes: null })),
+      before.map((row) => ({ ...row, reminder_minutes: null, ...noRepeat })),
     );
+  });
+
+  it('upgrades an M4 database without changing anything, and can then repeat', async () => {
+    const old = createTestDatabase();
+    const { journal } = migrations;
+    const calendarRelease = { ...journal, entries: journal.entries.slice(0, 6) };
+    await migrate(old, { ...migrations, journal: calendarRelease });
+    old.run(sql`PRAGMA foreign_keys = ON`);
+    let id = 0;
+    const templates = createTemplateRepository(old, { createId: () => `id-${++id}` });
+    const input = { title: 'แกง', description: '', categoryId: 'cooking', durationMinutes: 30 };
+    const [templateId = ''] = templates.create([
+      { ...input, tags: ['a'], markdown: '- [ ] x\r\n' },
+    ]);
+    for (const [key, status, template, revision, reminder] of [
+      ['copy', 'planned', templateId, 1, 10],
+      ['own', 'in_progress', null, 0, null],
+      ['done', 'completed', templateId, 1, 0],
+    ]) {
+      old.run(sql`INSERT INTO activities
+        (id, template_id, template_revision, title, description, category_id, markdown, status,
+          planned_start, planned_end, planned_time_zone, reminder_minutes, created_at, updated_at)
+        VALUES (${key}, ${template}, ${revision}, 'แกง', '', 'cooking', ${'- [ ] x\r\n'}, ${status},
+          '2026-12-29T18:00', '2026-12-29T19:00', 'Asia/Bangkok', ${reminder}, 10, 10)`);
+      old.run(sql`INSERT INTO checklist_items (id, activity_id, position, checked_at)
+        VALUES (${`item-${key}`}, ${key}, 0, 15)`);
+    }
+    const read = () =>
+      ['activity_templates', 'tags', 'template_tags', 'checklist_items'].map((table) =>
+        old.all(sql.raw(`SELECT * FROM ${table} ORDER BY 1`)),
+      );
+    const before = old.all<Record<string, unknown>>(sql`SELECT * FROM activities ORDER BY id`);
+    const othersBefore = read();
+
+    await migrateDatabase(old);
+
+    expect(before).toHaveLength(3);
+    expect(old.all(sql`SELECT * FROM activities ORDER BY id`)).toEqual(
+      before.map((row) => ({ ...row, ...noRepeat })),
+    );
+    expect(read()).toEqual(othersBefore);
+
+    const repository = createActivityRepository(old, {
+      createId: () => `new-${++id}`,
+      readChecks: () => [false],
+    });
+    const plan = { start: '2026-12-29T18:00', end: '2026-12-29T19:00', timeZone: 'Asia/Bangkok' };
+    const repeat = { pattern: { unit: 'day', interval: 1 }, endDate: null } as const;
+    const first = repository.startRepeating('copy', plan, 10, repeat);
+    expect(repository.get(first)).toMatchObject({ title: 'แกง', templateId, reminderMinutes: 10 });
+    expect(repository.get('copy')).toBeUndefined();
   });
 
   it('leaves foreign keys enforced', () => {

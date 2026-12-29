@@ -3,13 +3,19 @@ import * as Notifications from 'expo-notifications';
 import { useSyncExternalStore } from 'react';
 import { Linking } from 'react-native';
 
-import { activityRepository } from '@/features/activities/activity-store';
+import { repeats } from '@/features/activities/activity-store';
 import { readTimeZone } from '@/hooks/use-time-zone';
 import { resolveLanguage, translate } from '@/i18n/translate';
 import type { Translate } from '@/i18n/use-i18n';
 
 import { createReminderSync, type ReminderPhone } from './reminder-sync';
-import { listReminders, type Reminder } from './reminders';
+import {
+  listReminders,
+  REMINDER_DAYS,
+  selectReminders,
+  TOP_UP_ID,
+  type Reminder,
+} from './reminders';
 
 const CHANNEL_ID = 'reminders';
 const ID_PREFIX = 'reminder:';
@@ -33,7 +39,8 @@ async function scheduleNotification(
 ) {
   await Notifications.scheduleNotificationAsync({
     identifier,
-    content: { title, body, data: activityId ? { activityId } : {} },
+    // Without an activity, tapping it only opens Dayflow.
+    content: { title, body, data: activityId && activityId !== TOP_UP_ID ? { activityId } : {} },
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.DATE,
       date: at,
@@ -70,9 +77,19 @@ function setState(change: Partial<ReminderState>) {
   subscribers.forEach((notify) => notify());
 }
 
+function loadReminders(): Reminder[] {
+  const now = new Date();
+  const device = readDevice();
+  const { planned, later } = repeats.listForReminders(now, REMINDER_DAYS);
+  return selectReminders(listReminders(planned, device), listReminders(later, device), now, {
+    title: device.t('reminder.topUp.title'),
+    body: device.t('reminder.topUp.body'),
+  });
+}
+
 const syncPhone = createReminderSync({
   phone,
-  load: () => listReminders(activityRepository.listPlanned(), readDevice()),
+  load: loadReminders,
   onDone: (failedIds) => setState({ failedIds }),
 });
 

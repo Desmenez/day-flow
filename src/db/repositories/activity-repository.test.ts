@@ -22,7 +22,11 @@ beforeEach(async () => {
   await migrateDatabase(db);
   let id = 0;
   let time = 0;
-  const dependencies = { createId: () => `id-${++id}`, now: () => new Date(++time) };
+  const dependencies = {
+    createId: () => `id-${++id}`,
+    readChecks: () => [],
+    now: () => new Date(++time),
+  };
   templates = createTemplateRepository(db, dependencies);
   repository = createActivityRepository(db, dependencies);
 });
@@ -69,7 +73,7 @@ describe('start', () => {
 
   it('saves nothing if a checkbox cannot be saved', () => {
     const template = addTemplate();
-    const broken = createActivityRepository(db, { createId: () => 'same' });
+    const broken = createActivityRepository(db, { createId: () => 'same', readChecks: () => [] });
     expect(() => broken.start(template, [false, false])).toThrow();
     expect(db.select().from(activities).all()).toHaveLength(0);
     expect(db.select().from(checklistItems).all()).toHaveLength(0);

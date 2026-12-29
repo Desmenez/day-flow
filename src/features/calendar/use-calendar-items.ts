@@ -2,8 +2,9 @@ import { useCallback, useMemo } from 'react';
 
 import { useDatabaseQuery } from '@/db/use-database-query';
 import type { RowDetail } from '@/features/activities/activity-list';
-import { activityRepository } from '@/features/activities/activity-store';
+import { activityRepository, repeats } from '@/features/activities/activity-store';
 import { searchRange } from '@/features/activities/overlaps';
+import { findBegun, isMissed } from '@/features/activities/repeats';
 import { useDescribePlan } from '@/features/activities/use-describe-plan';
 import { useI18n } from '@/i18n/use-i18n';
 
@@ -13,7 +14,7 @@ import { toCalendarItems, type CalendarItem } from './calendar';
 export function useCalendarItems(first: string, last: string, timeZone: string): CalendarItem[] {
   const [from, to] = searchRange(first, last);
   const activities = useDatabaseQuery(
-    useCallback(() => activityRepository.listPlannedBetween(from, to), [from, to]),
+    useCallback(() => repeats.listPlannedBetween(from, to), [from, to]),
   );
   return useMemo(() => toCalendarItems(activities, timeZone), [activities, timeZone]);
 }
@@ -21,7 +22,9 @@ export function useCalendarItems(first: string, last: string, timeZone: string):
 /** The line under an activity's title, such as "Overlaps · 18:00–19:00". */
 export function useDescribeItem() {
   const { t } = useI18n();
-  const { describePlan } = useDescribePlan();
+  const { describePlan, now } = useDescribePlan();
+  const parts = useDatabaseQuery(activityRepository.listParts);
+  const begun = useMemo(() => findBegun(parts, now), [parts, now]);
 
   return ({ activity, overlaps }: CalendarItem): RowDetail => {
     const plan = describePlan(activity);
@@ -37,6 +40,9 @@ export function useDescribeItem() {
       const text = withTime(t('calendar.skipped'));
       return { text, icon: 'play-skip-forward-circle', isFaded: true };
     }
+    if (isMissed(activity, begun, now)) {
+      return { text: withTime(t('calendar.missed')), icon: 'repeat', isFaded: true };
+    }
     if (activity.status === 'planned' && plan?.state === 'overdue') {
       return { text: withTime(t('today.overdue')), tone: 'danger' };
     }
@@ -46,6 +52,10 @@ export function useDescribeItem() {
         : plan?.state === 'now' && t('plan.now');
     const text = withTime(state, overlaps && t('calendar.overlaps'));
     if (overlaps) return { text, tone: 'danger', icon: 'alert-circle-outline' };
-    return { text, tone: state ? 'accent' : undefined };
+    return {
+      text,
+      tone: state ? 'accent' : undefined,
+      icon: activity.seriesId ? 'repeat' : undefined,
+    };
   };
 }

@@ -31,7 +31,10 @@ export function ReminderListener() {
     const appState = AppState.addEventListener('change', (state) => {
       if (state === 'active') void syncReminders({ setAll: true });
     });
-    const stopListening = onTableChange('activities', () => void syncReminders());
+    const stopListening = onTableChange(
+      ['activities', 'recurrence_parts', 'recurrence_removed_dates'],
+      () => void syncReminders(),
+    );
     return () => {
       appState.remove();
       stopListening();
@@ -48,7 +51,8 @@ function useOpenTappedReminder() {
   const response = Notifications.useLastNotificationResponse();
   const currentPath = useRef(pathname);
   useEffect(() => {
-    currentPath.current = pathname;
+    // The ID of a repeat's date has an "@", which a path can write as "%40".
+    currentPath.current = decodeURIComponent(pathname);
   }, [pathname]);
 
   useEffect(() => {

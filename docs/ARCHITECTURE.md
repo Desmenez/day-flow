@@ -61,6 +61,15 @@ A tick must not read the text again or redraw other checkboxes. That is why `Mar
 
 These have no React or database code. `useDescribePlan` connects them to the clock, time zone and language. `useNow` updates as each minute begins, so Today changes by itself, at midnight too.
 
+## Repeats
+
+- `src/utils/recurrence.ts`: which dates a pattern gives. Dates only, without times or zones.
+- `src/db/repositories/occurrences.ts`: one date of a repeat as an activity, and its ID. The ID is the same with and without a row, so screens and reminders don't need to know which it is.
+- `src/db/repositories/series.ts`: changes to the parts of a repeat, for use inside the activity repository.
+- `repeats.ts` in `src/features/activities`: joins saved activities with the dates that have no row, for Today, Calendar, overlaps and reminders. It also decides which dates count as missed, and which choices to offer when changing or deleting.
+
+`listPlanned` and `listPlannedBetween` of the repository return only rows. Screens use the ones of `repeats`, in `activity-store.ts`.
+
 ## Calendar
 
 `src/features/calendar`. `calendar.ts` has no React or database code: it works out which dates a view shows, turns activities into items in the phone's time zone, and places a day's items on the timeline.
@@ -77,9 +86,11 @@ These have no React or database code. `useDescribePlan` connects them to the clo
 - `reminders.ts`: when each reminder is due and what it says. No React, database or notification code.
 - `reminder-sync.ts`: compares the database with the phone and fixes the difference. The phone is passed in, so tests use a pretend one.
 - `reminder-store.ts`: the only code that talks to `expo-notifications`. It also knows whether notifications are allowed and which reminders failed.
-- `reminder-listener.tsx`: runs the sync after any change to `activities`, on opening, on returning to the app, and when the language or time zone changes. It also opens the activity of a tapped reminder.
+- `reminder-listener.tsx`: runs the sync after any change to activities or repeats, on opening, on returning to the app, and when the language or time zone changes. It also opens the activity of a tapped reminder.
 
 Screens never set a reminder themselves. They change the activity, and the sync follows.
+
+A repeat can go on for ever, so its reminders are set for 60 days ahead, and always for its next date. Android refuses more than 500 alarms from one app, so only the nearest 300 are set. Opening Dayflow sets the next ones. If it isn't opened, a last reminder that asks for it arrives a day before the first one that would be missing (`selectReminders`).
 
 The phone's own list isn't proof that a reminder will arrive: Android drops the alarms of an app that is force-stopped, but `expo-notifications` still lists them. So opening or returning to the app sets them all again. Setting one with the same ID replaces it.
 

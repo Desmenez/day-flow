@@ -2,10 +2,10 @@ import { count, sql } from 'drizzle-orm';
 
 import { migrateDatabase } from './migrate';
 import migrations from './migrations/migrations';
-import { activities, activityTemplates } from './schema';
+import { activities, activityTemplates, recurrenceSeries } from './schema';
 import type { Database } from './types';
 
-export type CopySummary = { templates: number; activities: number };
+export type CopySummary = { templates: number; activities: number; repeats: number };
 export type CopyProblem = 'notACopy' | 'damaged' | 'newer';
 
 const SQLITE_HEADER = 'SQLite format 3\0';
@@ -25,9 +25,13 @@ export function withoutWriteAheadLog(bytes: Uint8Array): Uint8Array | undefined 
 }
 
 export function summarize(db: Database): CopySummary {
-  const rowsIn = (table: typeof activities | typeof activityTemplates) =>
+  const rowsIn = (table: typeof activities | typeof activityTemplates | typeof recurrenceSeries) =>
     db.select({ value: count() }).from(table).all()[0]?.value ?? 0;
-  return { templates: rowsIn(activityTemplates), activities: rowsIn(activities) };
+  return {
+    templates: rowsIn(activityTemplates),
+    activities: rowsIn(activities),
+    repeats: rowsIn(recurrenceSeries),
+  };
 }
 
 /**

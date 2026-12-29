@@ -13,6 +13,7 @@ Defined once in `src/theme/palette.json` for light and dark. Tailwind turns each
 | `line`                | Borders and dividers                            |
 | `accent`, `on-accent` | Primary actions and selection; text on accent   |
 | `danger`              | Errors and destructive actions                  |
+| `scrim`               | Darkens the screen behind a dialog              |
 | `category-*`          | One for each of the ten default categories      |
 
 A test checks that every text colour meets WCAG AA contrast (4.5:1) on both backgrounds in both themes.
@@ -29,7 +30,7 @@ System font, so Thai uses the device's own Thai typeface. Use the `Text` compone
 
 ## Components
 
-`Screen`, `Text`, `Button`, `Chip`, `TextField`, `SegmentedControl`, `EmptyState`, `FloatingButton`, `HeaderButton` and `DateTimeDialog`, in `src/components/ui`.
+`Screen`, `Text`, `Button`, `Chip`, `TextField`, `SegmentedControl`, `EmptyState`, `FloatingButton`, `HeaderButton`, `DateTimeDialog` and `ChoiceDialog`, in `src/components/ui`.
 
 ## App icon
 

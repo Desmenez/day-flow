@@ -3,7 +3,13 @@ import type { ActivitySummary } from '@/db/repositories/activity-repository';
 import { groupPlanned, startOfToday } from './today';
 
 const activity = (id: string, start: string, end: string, timeZone = 'Asia/Bangkok') =>
-  ({ id, plannedStart: start, plannedEnd: end, plannedTimeZone: timeZone }) as ActivitySummary;
+  ({
+    id,
+    seriesId: null as string | null,
+    plannedStart: start,
+    plannedEnd: end,
+    plannedTimeZone: timeZone,
+  }) as ActivitySummary;
 
 const ids = (activities: ActivitySummary[]) => activities.map(({ id }) => id);
 
@@ -32,6 +38,37 @@ it('sorts activities into sections in time order', () => {
     upcoming: [
       ['2026-12-30', 'tomorrow'],
       ['2027-01-01', 'friday early', 'friday late'],
+    ],
+  });
+});
+
+it('shows a repeat once among later days', () => {
+  const repeat = (id: string, day: string) =>
+    ({
+      ...activity(id, `2026-12-${day}T18:00`, `2026-12-${day}T19:00`),
+      seriesId: 'series',
+    }) as ActivitySummary;
+  const planned = [
+    repeat('moved', '31'),
+    repeat('next', '30'),
+    activity('other', '2026-12-31T08:00', '2026-12-31T09:00'),
+  ];
+  const now = '2026-12-29T12:00:00+07:00';
+  expect(group(planned, now).upcoming).toEqual([
+    ['2026-12-30', 'next'],
+    ['2026-12-31', 'other'],
+  ]);
+  // Today's is already the next one.
+  expect(group([...planned, repeat('today', '29')], now)).toMatchObject({
+    today: ['today'],
+    upcoming: [['2026-12-31', 'other']],
+  });
+  // One that is under way doesn't hide the next.
+  expect(group([repeat('now', '29'), ...planned], '2026-12-29T18:30:00+07:00')).toMatchObject({
+    today: ['now'],
+    upcoming: [
+      ['2026-12-30', 'next'],
+      ['2026-12-31', 'other'],
     ],
   });
 });

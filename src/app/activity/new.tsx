@@ -20,6 +20,7 @@ export default function NewActivityScreen() {
   const [initial] = useState(() => ({
     plan: suggestPlan(null, new Date(), timeZone, { date, time }),
     reminder: DEFAULT_REMINDER,
+    repeat: null,
   }));
 
   return (
@@ -29,9 +30,7 @@ export default function NewActivityScreen() {
       categoryId={DEFAULT_CATEGORY_ID}
       text=""
       plan={initial}
-      onSave={(content, { plan, reminder } = initial) =>
-        scheduleOwnActivity(content, plan, reminder)
-      }
+      onSave={(content, choice = initial) => scheduleOwnActivity(content, choice)}
       onSaved={({ plan } = initial) => returnTo(router, from, plan)}
       onChooseTemplate={() => router.push({ pathname: '/schedule', params: { date, time, from } })}
     />

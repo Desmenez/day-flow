@@ -9,11 +9,70 @@
 | After M3  | Simple one-time reminders, the last part of the MVP                           | Done   |
 | M4        | Calendar: day, week, month, conflicts, rescheduling                           | Done   |
 | After M4  | Activities written without a template                                         | Done   |
-| M5        | Repeating reminders and recurrence                                            |        |
+| M5        | Repeating reminders and recurrence                                            | Done   |
 | M6        | Markdown import and export, ZIP, Share Sheet                                  |        |
 | M7        | Routines and history                                                          |        |
 | M8        | Backup and optional sync                                                      |        |
 | M9        | AI features                                                                   |        |
+
+## M5 report (2026-12-28)
+
+Tested in Dayflow Test and accepted by the owner on 2026-12-29.
+
+### Implemented
+
+- Repeat daily, weekly on chosen days, monthly or yearly, every 1 to 99 of them, with or without an end date. For templates, own activities, and activities that are already planned
+- Change or delete only this one, this and later, or all upcoming
+- Each date has its own ticks, and can be started, skipped, moved or edited by itself
+- Repeats in Today, all three calendar views, the overlap warnings and the reminders
+- "Update from template" for all upcoming dates
+- Reminders for 60 days ahead, and one that asks to open Dayflow before they run out
+
+There is no new package. Migration `0006` adds three tables and two columns. New code is `src/utils/recurrence.ts`, `occurrences.ts` and `series.ts` in `src/db/repositories`, `repeats.ts`, `repeat-fields.tsx`, `describe-repeat.ts` and `scope-dialog.tsx` in `src/features/activities`, and `choice-dialog.tsx` in `src/components/ui`. Decisions 41–44 are in [DECISIONS.md](DECISIONS.md).
+
+### How to test
+
+1. Open a template, tap Schedule, choose Weekly and two days, and save.
+2. In Calendar, open a later date. Change its time with "Only this one", then another with "This and later".
+3. On Today, tap + and write an activity that repeats daily, at the same time as the first. Read the overlap warning.
+4. Start one date and tick a step. Open the next date: it has no ticks.
+5. Delete "This and later" from a date, and look at Calendar.
+
+### Results
+
+| What                                                                                  | Result                                                                               |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Every pattern, with the 31st, 29 February, New Year and clock changes                 | Passed in tests. On the phone: daily, weekly, monthly on the 31st, and every 2 years |
+| Change and delete with each choice; earlier, started, finished and skipped dates stay | Passed on the phone and in tests                                                     |
+| Today, Calendar, overlaps and reminders show the same dates                           | Passed on the phone and in tests                                                     |
+| Missed dates leave Today and stay in Calendar                                         | Passed in tests                                                                      |
+| "Update from template" changes upcoming dates and leaves separate ones                | Passed on the phone and in tests                                                     |
+| Alarms on the phone match the dates, 60 days ahead, with the reminder to open Dayflow | Passed on the phone                                                                  |
+| Reminders survive an update of the app                                                | Passed on the phone                                                                  |
+| A reminder arrives with the app closed and the phone locked                           | Passed on the phone, after changing its battery setting                              |
+| All reminders are set again after a restart, without opening Dayflow                  | Passed on the phone. It took about a minute after unlocking                          |
+| Stop a repeat, make a planned activity repeat, reopen a skipped date                  | Passed on the phone and in tests                                                     |
+| A reminder arrives after a restart, and tapping it opens the right date               | Passed on the phone, checked by the owner                                            |
+| Setting 300 reminders is quick                                                        | Passed on the phone: all were set within about a second of opening the app           |
+| An M4 database upgrades with nothing lost                                             | Passed in tests. On the phone, only with an empty database                           |
+| Thai and English, light and dark, text at 150%                                        | Passed on the phone, in dark English at 100% and light Thai at 150%                  |
+
+### Problems found on the phone and fixed
+
+- In Thai, "Never" under "Repeat ends" said "doesn't repeat".
+- An activity gave the end of the whole repeat, even when its pattern changes earlier.
+- "Every day" was shown twice.
+
+### Known limitations
+
+- Without vivo's battery setting, the phone deletes all reminders of a repeat about 10 seconds after the app is left, and again after a reminder arrives. With "Allow background power usage" they stay. Allow it for Dayflow Test separately.
+- After a restart, no reminder arrives until the phone has been unlocked, and for about a minute after that.
+- A repeat keeps the time zone it was made in. Its times can be changed only in that zone.
+- TalkBack wasn't tested.
+
+### Next
+
+M6 after approval.
 
 ## Own activities report (2026-12-28)
 

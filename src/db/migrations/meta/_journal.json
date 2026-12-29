@@ -43,6 +43,13 @@
       "when": 1798449729184,
       "tag": "0005_add_reminder",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798465383496,
+      "tag": "0006_add_recurrence",
+      "breakpoints": true
     }
   ]
 }

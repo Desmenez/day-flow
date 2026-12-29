@@ -12,13 +12,45 @@ export const isSameTime = (a: Moments, b: Moments): boolean => a.start < b.end &
 export const takesTime = ({ status }: Pick<ActivitySummary, 'status'>): boolean =>
   status === 'planned' || status === 'in_progress';
 
-/** The activities planned for some of the same time. */
-export function findOverlaps<T extends ActivitySummary>(plan: Plan, activities: readonly T[]): T[] {
-  const moments = planMoments(plan);
-  return activities.filter((activity) => {
-    const other = planOf(activity);
-    return other !== null && takesTime(activity) && isSameTime(moments, planMoments(other));
-  });
+export type Overlap = {
+  /** The first one, if it repeats. */
+  activity: ActivitySummary;
+  /** How many of the plans it overlaps. */
+  count: number;
+};
+
+/**
+ * The activities planned for some of the same time as any of these plans, in time order. The
+ * plans have to be in time order too, and not overlap each other.
+ */
+export function findOverlaps(
+  plans: readonly Plan[],
+  activities: readonly ActivitySummary[],
+): Overlap[] {
+  const others = activities
+    .flatMap((activity) => {
+      const plan = planOf(activity);
+      return plan && takesTime(activity) ? [{ activity, moments: planMoments(plan) }] : [];
+    })
+    .sort((a, b) => a.moments.start.getTime() - b.moments.start.getTime());
+
+  const found = new Map<string, { activity: ActivitySummary; plans: Set<Plan> }>();
+  const own = plans.map((plan) => ({ plan, moments: planMoments(plan) }));
+  // Both lists are in order of start, so plans that are over can be left behind.
+  let first = 0;
+  for (const { activity, moments } of others) {
+    for (let plan = own[first]; plan && plan.moments.end <= moments.start; plan = own[first]) {
+      first += 1;
+    }
+    for (const { plan, moments: ownMoments } of own.slice(first)) {
+      if (!isSameTime(ownMoments, moments)) break;
+      const key = activity.seriesId ?? activity.id;
+      const overlap = found.get(key) ?? { activity, plans: new Set() };
+      found.set(key, overlap);
+      overlap.plans.add(plan);
+    }
+  }
+  return [...found.values()].map(({ activity, plans: { size } }) => ({ activity, count: size }));
 }
 
 /**

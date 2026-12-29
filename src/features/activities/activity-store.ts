@@ -5,17 +5,26 @@ import {
   createActivityRepository,
   type Activity,
   type OwnContent,
-  type Plan,
 } from '@/db/repositories/activity-repository';
+import { occurrenceId, readOccurrenceId } from '@/db/repositories/occurrences';
 import type { Template } from '@/db/repositories/template-repository';
 import { listTasks } from '@/features/markdown/list-tasks';
 import { parseMarkdown } from '@/features/markdown/parse-markdown';
+import { dateOf } from '@/utils/wall-time';
 
 import { matchTicks, writtenTicks, type MatchedTicks } from './match-ticks';
-
-export const activityRepository = createActivityRepository(db, { createId: randomUUID });
+import type { PlanChoice, PlanTarget } from './plan';
+import { createRepeatReader } from './repeats';
 
 const readTasks = (markdown: string) => listTasks(parseMarkdown(markdown));
+
+export const activityRepository = createActivityRepository(db, {
+  createId: randomUUID,
+  readChecks: (markdown) => readTasks(markdown).map((task) => task.checked),
+});
+
+/** Reads activities together with the dates of repeats. */
+export const repeats = createRepeatReader(activityRepository);
 
 /** Starts an activity with its own copy of the template, and returns its ID. */
 export function startActivity(template: Template): string {
@@ -25,28 +34,53 @@ export function startActivity(template: Template): string {
   );
 }
 
-/** Plans an activity with its own copy of the template, and returns its ID. */
+/** Plans an activity or a repeat with its own copy of the template, and returns its first ID. */
 export function scheduleActivity(
   template: Template,
-  plan: Plan,
-  reminderMinutes: number | null,
+  { plan, reminder, repeat }: PlanChoice,
 ): string {
   return activityRepository.schedule(
     template,
     readTasks(template.markdown).map((task) => task.checked),
     plan,
-    reminderMinutes,
+    reminder,
+    repeat,
   );
 }
 
-/** Plans an activity that the user wrote without a template, and returns its ID. */
+/** The same for one that the user wrote without a template. */
 export function scheduleOwnActivity(
   content: OwnContent,
-  plan: Plan,
-  reminderMinutes: number | null,
+  { plan, reminder, repeat }: PlanChoice,
 ): string {
   const checked = readTasks(content.markdown).map((task) => task.checked);
-  return activityRepository.scheduleOwn(content, checked, plan, reminderMinutes);
+  return activityRepository.scheduleOwn(content, checked, plan, reminder, repeat);
+}
+
+/**
+ * Changes the time, reminder and pattern of an activity, one date of a repeat, or a repeat from
+ * this date on. Returns the ID of what it now is.
+ */
+export function changeTime(
+  id: string,
+  target: PlanTarget,
+  { plan, reminder, repeat }: PlanChoice,
+): string {
+  if (target === 'activity' && repeat) {
+    return activityRepository.startRepeating(id, plan, reminder, repeat);
+  }
+  if (target !== 'repeat') {
+    activityRepository.changePlan(id, plan, reminder);
+    return id;
+  }
+  if (!repeat) {
+    activityRepository.stopRepeating(id, plan, reminder);
+    return id;
+  }
+  const key = readOccurrenceId(id);
+  if (!key) throw new Error('This activity does not repeat');
+  activityRepository.changeSeriesPlan(key.seriesId, key.date, plan, reminder, repeat);
+  return occurrenceId(key.seriesId, dateOf(plan.start));
 }
 
 /** Changes the text of an activity the user wrote, with the ticks as the editor shows them. */

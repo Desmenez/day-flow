@@ -29,7 +29,7 @@ async function setUp() {
   await migrateDatabase(db);
   let id = 0;
   let time = at('12:00');
-  const dependencies = { createId: () => `id-${++id}`, now: () => time };
+  const dependencies = { createId: () => `id-${++id}`, readChecks: () => [false], now: () => time };
   const templates = createTemplateRepository(db, dependencies);
   const activities = createActivityRepository(db, dependencies);
   const templateId = templates.create([input])[0] ?? '';

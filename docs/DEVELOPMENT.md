@@ -104,7 +104,7 @@ The round gear is Expo Go's, not Dayflow's, and can cover the Save button. Drag 
 ## Changing the database
 
 1. Edit `src/db/schema`.
-2. Run `pnpm db:generate --name=...` and read the SQL.
+2. Run `pnpm db:generate --name=...` and read the SQL. For a new column that refers to another table, drizzle-kit leaves out `ON DELETE`. Add it by hand before the migration ships.
 3. Restart with `pnpm start -c`. Migrations are inlined by Babel, so Metro can otherwise serve an old one.
 
 ## Dependencies

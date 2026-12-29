@@ -11,7 +11,7 @@ import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useI18n } from '@/i18n/use-i18n';
 import { attempt } from '@/utils/attempt';
 
-import { activityRepository, startActivity } from './activity-store';
+import { activityRepository, repeats, startActivity } from './activity-store';
 import { groupPlanned } from './today';
 import { useDescribePlan } from './use-describe-plan';
 import { useFinishedLabel } from './use-finished-label';
@@ -26,8 +26,8 @@ export function TemplateActivityPanel({ template }: { template: Template }) {
     useCallback(() => activityRepository.findLatest(templateId), [templateId]),
   );
 
-  const allPlanned = useDatabaseQuery(activityRepository.listPlanned);
   const { now, timeZone, describePlan } = useDescribePlan();
+  const allPlanned = useDatabaseQuery(useCallback(() => repeats.listCurrent(now), [now]));
 
   const { overdue, today, upcoming } = groupPlanned(
     allPlanned.filter((activity) => activity.templateId === templateId),

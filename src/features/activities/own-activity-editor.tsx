@@ -21,10 +21,12 @@ import { useKeyboardVisible } from '@/hooks/use-keyboard-visible';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useI18n } from '@/i18n/use-i18n';
 import { attempt } from '@/utils/attempt';
-import { dateOf, timeOf } from '@/utils/wall-time';
+import { dateOf, timeOf, toWallTime } from '@/utils/wall-time';
 
+import { describeRepeat } from './describe-repeat';
 import { useOverlaps } from './overlap-notice';
-import { PlanFields, usePlanProblems, type PlanChoice } from './plan-fields';
+import { firstOf, type PlanChoice } from './plan';
+import { PlanFields, usePlanProblems } from './plan-fields';
 import { useDescribePlan } from './use-describe-plan';
 
 const MAX_TITLE_LENGTH = 80;
@@ -73,7 +75,7 @@ export function OwnActivityEditor(props: OwnActivityEditorProps) {
 
   useEffect(() => {
     if (!isSaved) return;
-    onSaved(choice);
+    onSaved(choice && { ...choice, plan: firstOf(choice, new Date()) });
     if (choice && choice.reminder !== null && !problems.isReminderPast) void askForReminders();
     // Only when it's saved: the callback may be a new function each time.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -92,7 +94,10 @@ export function OwnActivityEditor(props: OwnActivityEditorProps) {
       setMode('details');
       return false;
     }
-    onSave({ title: name, categoryId, markdown }, choice);
+    onSave(
+      { title: name, categoryId, markdown },
+      choice && { ...choice, plan: firstOf(choice, new Date()) },
+    );
     return true;
   };
 
@@ -207,11 +212,12 @@ type PlanSummaryProps = {
 
 /** The chosen time and reminder, and what they overlap, while writing. */
 function PlanSummary({ choice, isReminderPast, onPress, children }: PlanSummaryProps) {
-  const { plan, reminder } = choice;
-  const { t } = useI18n();
+  const { reminder, repeat } = choice;
+  const { t, language } = useI18n();
   const colors = useThemeColors();
-  const { describeDay } = useDescribePlan();
-  const overlaps = useOverlaps(plan);
+  const { now, describeDay } = useDescribePlan();
+  const plan = firstOf(choice, now);
+  const overlaps = useOverlaps({ plan, repeat });
   const time = `${timeOf(plan.start)}–${timeOf(plan.end)}`;
 
   return (
@@ -223,6 +229,18 @@ function PlanSummary({ choice, isReminderPast, onPress, children }: PlanSummaryP
           onPress={onPress}
           icon={<Ionicons name="calendar-outline" size={16} color={colors.accent} />}
         />
+        {repeat ? (
+          <Chip
+            label={describeRepeat(repeat, {
+              t,
+              language,
+              today: dateOf(toWallTime(now, plan.timeZone)),
+            })}
+            selected={false}
+            onPress={onPress}
+            icon={<Ionicons name="repeat" size={16} color={colors.accent} />}
+          />
+        ) : null}
         <Chip
           label={reminder === null ? t('own.noReminder') : describeReminder(reminder, t)}
           selected={false}
@@ -244,7 +262,7 @@ function PlanSummary({ choice, isReminderPast, onPress, children }: PlanSummaryP
       ) : null}
       {overlaps.length > 0 ? (
         <Text variant="label" tone="danger" numberOfLines={2} accessibilityLiveRegion="polite">
-          {`${t('plan.overlaps')} ${overlaps.map((activity) => activity.title).join(', ')}`}
+          {`${t('plan.overlaps')} ${overlaps.map(({ activity }) => activity.title).join(', ')}`}
         </Text>
       ) : null}
     </View>

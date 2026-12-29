@@ -1,22 +1,32 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { EmptyState } from '@/components/ui/empty-state';
-import { activityRepository } from '@/features/activities/activity-store';
+import { activityRepository, changeTime } from '@/features/activities/activity-store';
 import { movePlanTo, planOf } from '@/features/activities/plan';
 import { PlanForm } from '@/features/activities/plan-form';
+import { repeatOf } from '@/features/activities/repeats';
 import { useTimeZone } from '@/hooks/use-time-zone';
 import { useI18n } from '@/i18n/use-i18n';
+
+/** `repeat` changes the repeat from this date on. `opened` is the activity it was opened from. */
+type Params = { id: string; repeat?: '1'; opened?: string };
 
 export default function ChangeTimeScreen() {
   const { t } = useI18n();
   const router = useRouter();
   const timeZone = useTimeZone();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, repeat: isRepeat, opened = id } = useLocalSearchParams<Params>();
   // Read once: the form keeps its own copy until the user saves.
   const [activity] = useState(() => activityRepository.get(id));
+  const [repeat] = useState(() => {
+    const saved = activity && isRepeat && repeatOf(activityRepository.listParts(), activity);
+    return saved ? { pattern: saved.pattern, endDate: saved.endDate } : null;
+  });
+  const savedId = useRef(id);
   const plan = activity && planOf(activity);
+  const target = isRepeat ? 'repeat' : activity?.seriesId ? 'date' : 'activity';
 
   if (!activity || !plan) {
     return (
@@ -35,10 +45,24 @@ export default function ChangeTimeScreen() {
       <PlanForm
         activityId={id}
         title={activity.title}
-        initialPlan={movePlanTo(plan, timeZone)}
-        initialReminder={activity.reminderMinutes}
-        onSave={(changed, reminder) => activityRepository.changePlan(id, changed, reminder)}
-        onSaved={() => router.back()}
+        target={target}
+        seriesId={(isRepeat && activity.seriesId) || undefined}
+        initial={{
+          // A repeat keeps its time zone, because its weekdays are the ones there.
+          plan: isRepeat ? plan : movePlanTo(plan, timeZone),
+          reminder: activity.reminderMinutes,
+          repeat,
+        }}
+        onSave={(choice) => {
+          savedId.current = changeTime(id, target, choice);
+        }}
+        onSaved={() => {
+          router.back();
+          // The screen below shows a date that a new pattern may not have.
+          if (!activityRepository.get(opened)) {
+            router.replace({ pathname: '/activity/[id]', params: { id: savedId.current } });
+          }
+        }}
       />
     </>
   );

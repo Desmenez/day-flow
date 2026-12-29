@@ -1,7 +1,10 @@
 import type { Plan } from '@/db/repositories/activity-repository';
+import type { Repeat } from '@/db/repositories/occurrences';
+import type { Pattern } from '@/utils/recurrence';
 
 import {
   findPlanError,
+  firstPlan,
   movePlanTo,
   planMoments,
   planOf,
@@ -62,10 +65,41 @@ describe('changing a plan', () => {
 
 it('refuses a plan with no length, or one that is already over', () => {
   const at = (time: string) => new Date(`2026-12-29T${time}:00+07:00`);
-  expect(findPlanError(setEndTime(evening, '18:00'), at('12:00'))).toBe('noLength');
-  expect(findPlanError(evening, at('12:00'))).toBeUndefined();
-  expect(findPlanError(evening, at('18:59'))).toBeUndefined();
-  expect(findPlanError(evening, at('19:00'))).toBe('over');
+  expect(findPlanError(setEndTime(evening, '18:00'), null, at('12:00'))).toBe('noLength');
+  expect(findPlanError(evening, null, at('12:00'))).toBeUndefined();
+  expect(findPlanError(evening, null, at('18:59'))).toBeUndefined();
+  expect(findPlanError(evening, null, at('19:00'))).toBe('over');
+});
+
+it('refuses a repeat that ends before its first date', () => {
+  const until = (endDate: string): Repeat => ({ pattern: { unit: 'day', interval: 1 }, endDate });
+  const now = new Date('2026-12-29T12:00:00+07:00');
+  expect(findPlanError(evening, until('2026-12-28'), now)).toBe('noDates');
+  expect(findPlanError(evening, until('2026-12-29'), now)).toBeUndefined();
+});
+
+describe('firstPlan', () => {
+  // 29 December 2026 is a Tuesday.
+  const first = (pattern: Pattern, now = '2026-12-29T12:00:00+07:00') =>
+    firstPlan(evening, { pattern, endDate: null }, new Date(now)).start;
+
+  it('is on the first date that fits', () => {
+    expect(first({ unit: 'week', interval: 1, weekdays: [2] })).toBe('2026-12-29T18:00');
+    expect(first({ unit: 'week', interval: 1, weekdays: [5] })).toBe('2027-01-01T18:00');
+    expect(first({ unit: 'month', interval: 1, day: 31 })).toBe('2026-12-31T18:00');
+  });
+
+  it('is the next one, in step, if the time has passed today', () => {
+    const night = '2026-12-29T19:00:00+07:00';
+    expect(first({ unit: 'day', interval: 1 }, night)).toBe('2026-12-30T18:00');
+    expect(first({ unit: 'week', interval: 2, weekdays: [2] }, night)).toBe('2027-01-12T18:00');
+  });
+
+  it('gives up its search on a plan without a length', () => {
+    const empty = plan('2026-12-29T18:00', '2026-12-29T18:00');
+    const repeat: Repeat = { pattern: { unit: 'day', interval: 1 }, endDate: null };
+    expect(firstPlan(empty, repeat, new Date('2027-02-01T00:00Z'))).toEqual(empty);
+  });
 });
 
 it('is now from its start and overdue from its end', () => {

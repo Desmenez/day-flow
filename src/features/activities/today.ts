@@ -8,7 +8,7 @@ export type TodaySections = {
   overdue: ActivitySummary[];
   /** Everything else that starts today, or started before and hasn't ended. */
   today: ActivitySummary[];
-  /** Later days, with the date in the phone's time zone. */
+  /** Later days, with the date in the phone's time zone. A repeat is only at its next date. */
   upcoming: { date: string; activities: ActivitySummary[] }[];
 };
 
@@ -28,13 +28,18 @@ export function groupPlanned(
     })
     .sort((a, b) => a.moments.start.getTime() - b.moments.start.getTime());
 
+  const comingSeries = new Set<string>();
   for (const { activity, moments } of inOrder) {
     const date = dateOf(toWallTime(moments.start, timeZone));
-    if (planState(moments, now) === 'overdue') {
+    const state = planState(moments, now);
+    const { seriesId } = activity;
+    const isLaterDate = seriesId !== null && comingSeries.has(seriesId);
+    if (seriesId && state === 'upcoming') comingSeries.add(seriesId);
+    if (state === 'overdue') {
       sections.overdue.push(activity);
     } else if (date <= today) {
       sections.today.push(activity);
-    } else {
+    } else if (!isLaterDate) {
       const last = sections.upcoming.at(-1);
       if (last?.date === date) last.activities.push(activity);
       else sections.upcoming.push({ date, activities: [activity] });

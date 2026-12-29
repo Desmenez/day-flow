@@ -13,7 +13,7 @@ function contrast(a: string, b: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
-const NOT_TEXT: ColorName[] = ['canvas', 'surface', 'line', 'on-accent'];
+const NOT_TEXT: ColorName[] = ['canvas', 'surface', 'line', 'on-accent', 'scrim'];
 
 describe.each<ColorScheme>(['light', 'dark'])('%s theme', (scheme) => {
   const theme = colors[scheme];

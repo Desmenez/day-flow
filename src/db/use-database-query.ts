@@ -4,7 +4,7 @@ import { useMemo, useSyncExternalStore } from 'react';
 let version = 0;
 let pending: ReturnType<typeof setTimeout> | undefined;
 const subscribers = new Set<() => void>();
-const tableSubscribers = new Set<{ table: string; notify: () => void }>();
+const tableSubscribers = new Set<{ names: readonly string[]; notify: () => void }>();
 let changedTables = new Set<string>();
 
 // One event arrives per changed row, some before the transaction commits.
@@ -17,7 +17,9 @@ function handleChange({ tableName }: { tableName: string }) {
     const tables = changedTables;
     changedTables = new Set();
     subscribers.forEach((notify) => notify());
-    tableSubscribers.forEach(({ table, notify }) => tables.has(table) && notify());
+    tableSubscribers.forEach(
+      ({ names, notify }) => names.some((name) => tables.has(name)) && notify(),
+    );
   }, 0);
 }
 
@@ -37,9 +39,9 @@ function listenTo<T>(set: Set<T>, subscriber: T) {
 
 const subscribe = (notify: () => void) => listenTo(subscribers, notify);
 
-/** Calls `notify` once after each group of changes to a table. Returns a way to stop. */
-export const onTableChange = (table: string, notify: () => void) =>
-  listenTo(tableSubscribers, { table, notify });
+/** Calls `notify` once after each group of changes to these tables. Returns a way to stop. */
+export const onTableChange = (names: readonly string[], notify: () => void) =>
+  listenTo(tableSubscribers, { names, notify });
 
 /** Reads from the database, and reads again after any change. Wrap `read` in useCallback. */
 export function useDatabaseQuery<T>(read: () => T): T {

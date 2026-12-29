@@ -7,6 +7,7 @@ import m0002 from './0002_seed_default_categories.sql';
 import m0003 from './0003_create_activities.sql';
 import m0004 from './0004_add_planned_time.sql';
 import m0005 from './0005_add_reminder.sql';
+import m0006 from './0006_add_recurrence.sql';
 
   export default {
     journal,
@@ -16,7 +17,8 @@ m0001,
 m0002,
 m0003,
 m0004,
-m0005
+m0005,
+m0006
     }
   }
   

@@ -6,10 +6,13 @@ import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Text } from '@/components/ui/text';
 import { isOwn } from '@/db/repositories/activity-repository';
+import { occurrenceId } from '@/db/repositories/occurrences';
 import { useDatabaseQuery } from '@/db/use-database-query';
 import { ActivityControls } from '@/features/activities/activity-controls';
-import { activityRepository } from '@/features/activities/activity-store';
+import { activityRepository, repeats } from '@/features/activities/activity-store';
 import { PlannedTime } from '@/features/activities/planned-time';
+import { deleteScopes, editScopes, type ScopeChoice } from '@/features/activities/repeats';
+import { ScopeDialog } from '@/features/activities/scope-dialog';
 import { UpdateNotice } from '@/features/activities/update-notice';
 import { MarkdownView } from '@/features/markdown/markdown-view';
 import { TaskStateContext } from '@/features/markdown/task-state';
@@ -26,6 +29,12 @@ export default function ActivityScreen() {
   const activity = useDatabaseQuery(useCallback(() => activityRepository.get(id), [id]));
   const items = useDatabaseQuery(useCallback(() => activityRepository.listItems(id), [id]));
   const [isDeleted, setIsDeleted] = useState(false);
+  /** The question which dates of a repeat to change. */
+  const [question, setQuestion] = useState<{
+    action: 'change' | 'delete';
+    choices: ScopeChoice[];
+    onChoose: (choice: ScopeChoice) => void;
+  }>();
 
   const isInProgress = activity?.status === 'in_progress';
   // Kept the same between ticks, so checkboxes that didn't change aren't drawn again.
@@ -60,7 +69,7 @@ export default function ActivityScreen() {
     );
   }
 
-  const { title, status, templateId } = activity;
+  const { title, status, templateId, seriesId } = activity;
   const isEditable = isOwn(activity) && (status === 'planned' || isInProgress);
   const deleteBody = isOwn(activity)
     ? 'activity.delete.own'
@@ -69,7 +78,38 @@ export default function ActivityScreen() {
       : templateId
         ? 'activity.delete.plannedBody'
         : 'activity.delete.plannedLastCopy';
-  const confirmDelete = () =>
+  const remove = (choice?: ScopeChoice) => {
+    const isDone = attempt(t, () =>
+      seriesId && choice && choice.scope !== 'one'
+        ? activityRepository.deleteSeriesFrom(seriesId, choice.from, id)
+        : activityRepository.delete(id),
+    );
+    if (!isDone) return;
+    setIsDeleted(true);
+    router.back();
+  };
+  const next = () => (seriesId ? repeats.findNext(seriesId, new Date()) : undefined);
+
+  /** Opens a screen for this activity, or for a repeat from the chosen date on. */
+  const change = (pathname: '/activity/[id]/time' | '/activity/[id]/edit') => {
+    const choices = editScopes(activity, next(), new Date());
+    const open = ({ scope, from }: ScopeChoice) =>
+      router.push(
+        seriesId && scope !== 'one'
+          ? { pathname, params: { id: occurrenceId(seriesId, from), repeat: '1', opened: id } }
+          : { pathname, params: { id } },
+      );
+    if (choices.length > 1) setQuestion({ action: 'change', choices, onChoose: open });
+    else router.push({ pathname, params: { id } });
+  };
+
+  const confirmDelete = () => {
+    const parts = seriesId ? activityRepository.listParts() : [];
+    const choices = deleteScopes(activity, next(), parts, new Date());
+    if (choices.length > 1) {
+      setQuestion({ action: 'delete', choices, onChoose: remove });
+      return;
+    }
     Alert.alert(
       t('activity.delete.title'),
       t(deleteBody, { title }),
@@ -78,15 +118,12 @@ export default function ActivityScreen() {
         {
           text: t('activity.delete'),
           style: 'destructive',
-          onPress: () => {
-            if (!attempt(t, () => activityRepository.delete(id))) return;
-            setIsDeleted(true);
-            router.back();
-          },
+          onPress: () => remove(),
         },
       ],
       { cancelable: true },
     );
+  };
 
   return (
     <View className="flex-1 bg-canvas">
@@ -98,7 +135,7 @@ export default function ActivityScreen() {
                 <IconButton
                   icon="create-outline"
                   label={t('own.edit')}
-                  onPress={() => router.push({ pathname: '/activity/[id]/edit', params: { id } })}
+                  onPress={() => change('/activity/[id]/edit')}
                 />
               ) : null}
               <IconButton
@@ -112,7 +149,7 @@ export default function ActivityScreen() {
       />
       <ScrollView contentContainerClassName="px-gutter pb-8">
         <ContentHeader content={activity} />
-        <PlannedTime activity={activity} />
+        <PlannedTime activity={activity} onChange={() => change('/activity/[id]/time')} />
         <UpdateNotice activity={activity} />
         {activity.markdown.trim() ? (
           <TaskStateContext value={taskState}>
@@ -123,6 +160,9 @@ export default function ActivityScreen() {
         )}
       </ScrollView>
       <ActivityControls activity={activity} checked={taskState.checked} />
+      {question ? (
+        <ScopeDialog activity={activity} {...question} onClose={() => setQuestion(undefined)} />
+      ) : null}
     </View>
   );
 }

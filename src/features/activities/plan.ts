@@ -1,8 +1,11 @@
 import type { ActivitySummary, Plan } from '@/db/repositories/activity-repository';
+import type { Repeat } from '@/db/repositories/occurrences';
+import { firstDate, nextDate } from '@/utils/recurrence';
 import {
   addMinutes,
   dateOf,
   minutesBetween,
+  shiftDate,
   timeOf,
   toInstant,
   toWallTime,
@@ -85,9 +88,38 @@ export function setEndTime(plan: Plan, time: string): Plan {
   return { ...plan, end: time < timeOf(plan.start) ? addMinutes(end, DAY_MINUTES) : end };
 }
 
-export type PlanError = 'noLength' | 'over';
+/** When to do an activity, how often, and how many minutes before it to remind the user. */
+export type PlanChoice = { plan: Plan; reminder: number | null; repeat: Repeat | null };
 
-export function findPlanError(plan: Plan, now: Date): PlanError | undefined {
+/**
+ * What a form changes: an activity that may repeat, one date of a repeat, or the repeat itself.
+ * The dates of a repeat come from its pattern, so it has no date field.
+ */
+export type PlanTarget = 'activity' | 'date' | 'repeat';
+
+/** The plan, or the first time of a repeat. */
+export const firstOf = ({ plan, repeat }: PlanChoice, now: Date): Plan =>
+  repeat ? firstPlan(plan, repeat, now) : plan;
+
+/** The first time a repeat happens: on a date that fits its pattern, and not over yet. */
+export function firstPlan(plan: Plan, { pattern }: Repeat, now: Date): Plan {
+  const startDate = firstDate(pattern, dateOf(plan.start));
+  let first = setDate(plan, startDate);
+  // Without a length it is never over, but that is an error of its own.
+  while (plan.end > plan.start && planMoments(first).end <= now) {
+    // Counted from the start, so that "every second week" stays in step.
+    const next = nextDate({ pattern, startDate, endDate: null }, shiftDate(dateOf(first.start), 1));
+    if (!next) break;
+    first = setDate(plan, next);
+  }
+  return first;
+}
+
+export type PlanError = 'noLength' | 'over' | 'noDates';
+
+/** `plan` is the first time, if it repeats. */
+export function findPlanError(plan: Plan, repeat: Repeat | null, now: Date): PlanError | undefined {
   if (plan.end <= plan.start) return 'noLength';
+  if (repeat?.endDate && repeat.endDate < dateOf(plan.start)) return 'noDates';
   return planMoments(plan).end <= now ? 'over' : undefined;
 }

@@ -1,33 +1,48 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter } from 'expo-router';
+import { useMemo } from 'react';
 import { View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import type { Activity } from '@/db/repositories/activity-repository';
+import { useDatabaseQuery } from '@/db/use-database-query';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { ReminderNotice } from '@/features/reminders/reminder-notice';
 import { describeReminder, reminderMoment } from '@/features/reminders/reminders';
 import { useI18n } from '@/i18n/use-i18n';
+import { dateOf, toWallTime } from '@/utils/wall-time';
 
+import { activityRepository } from './activity-store';
+import { describeRepeat } from './describe-repeat';
 import { planOf } from './plan';
+import { findBegun, isMissed, repeatOf } from './repeats';
 import { useDescribePlan } from './use-describe-plan';
 
 /** When an activity is planned for, and its reminder. Both can be changed until it starts. */
-export function PlannedTime({ activity }: { activity: Activity }) {
-  const { t } = useI18n();
-  const router = useRouter();
+export function PlannedTime({ activity, onChange }: { activity: Activity; onChange: () => void }) {
+  const { t, language } = useI18n();
   const themeColors = useThemeColors();
-  const { now, describePlan } = useDescribePlan();
+  const { now, timeZone, describePlan } = useDescribePlan();
+  const parts = useDatabaseQuery(activityRepository.listParts);
+  const missed = useMemo(
+    () => isMissed({ ...activity, totalItems: 0, checkedItems: 0 }, findBegun(parts, now), now),
+    [activity, parts, now],
+  );
   const plan = describePlan(activity);
   if (!plan) return null;
 
+  const repeat = repeatOf(parts, activity);
+  const today = dateOf(toWallTime(now, timeZone));
+  const repeatText =
+    repeat &&
+    describeRepeat({ pattern: repeat.pattern, endDate: repeat.patternEnd }, { t, language, today });
   const time = `${plan.day}, ${plan.time}`;
   if (activity.status !== 'planned') {
     return (
-      <Text variant="label" className="pb-6">
-        {t('plan.plannedFor', { time })}
-      </Text>
+      <View className="pb-6">
+        <Text variant="label">{t('plan.plannedFor', { time })}</Text>
+        {repeatText ? <Text variant="label">{repeatText}</Text> : null}
+      </View>
     );
   }
 
@@ -48,12 +63,21 @@ export function PlannedTime({ activity }: { activity: Activity }) {
         />
         <Text variant="strong" tone={isOverdue ? 'danger' : 'ink'} className="flex-1">
           {isOverdue
-            ? t('plan.overdue', { time })
+            ? t(missed ? 'plan.missed' : 'plan.overdue', { time })
             : plan.state === 'now'
               ? `${t('plan.now')} · ${plan.time}`
               : time}
         </Text>
       </View>
+      {repeatText ? (
+        <View className="flex-row items-center gap-3">
+          <Ionicons name="repeat" size={22} color={themeColors.accent} accessible={false} />
+          <View className="flex-1">
+            <Text>{repeatText}</Text>
+            {activity.hasRow ? <Text variant="detail">{t('repeat.separate')}</Text> : null}
+          </View>
+        </View>
+      ) : null}
       {hasReminder ? (
         <View className="flex-row items-center gap-3">
           <Ionicons
@@ -68,13 +92,7 @@ export function PlannedTime({ activity }: { activity: Activity }) {
         </View>
       ) : null}
       {hasReminder ? <ReminderNotice activityId={activity.id} /> : null}
-      <Button
-        label={t('plan.change')}
-        variant="secondary"
-        onPress={() =>
-          router.push({ pathname: '/activity/[id]/time', params: { id: activity.id } })
-        }
-      />
+      <Button label={t('plan.change')} variant="secondary" onPress={onChange} />
     </View>
   );
 }
