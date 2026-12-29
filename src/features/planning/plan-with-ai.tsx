@@ -16,10 +16,9 @@ import { repeats } from '@/features/activities/activity-store';
 import { searchRange } from '@/features/activities/overlaps';
 import { useDescribePlan } from '@/features/activities/use-describe-plan';
 import type { ScheduleParams } from '@/features/calendar/schedule-params';
-import { MiniAppsSwitch, useWantsMiniApps } from '@/features/mini-apps/mini-apps-switch';
-import { OnlineSwitch, useWantsOnline } from '@/features/online/online-switch';
+import { useWantsMiniApps } from '@/features/mini-apps/mini-apps-wanted';
+import { useWantsOnline } from '@/features/online/online-wanted';
 import { askForPictures, useWantsPictures } from '@/features/photos/picture-store';
-import { PicturesSwitch } from '@/features/photos/pictures-switch';
 import { templateRepository } from '@/features/templates/template-store';
 import { findCategoryId, useCategories } from '@/features/templates/use-categories';
 import { useAiClipboard } from '@/hooks/use-ai-clipboard';
@@ -27,8 +26,10 @@ import { useKeyboardVisible } from '@/hooks/use-keyboard-visible';
 import { useI18n } from '@/i18n/use-i18n';
 import { dateOf, isTimeZone, timeOf } from '@/utils/wall-time';
 
+import { AnswerParts } from './answer-parts';
 import { busyKey, listBusyTimes, promptDates, type BusyTime } from './busy-times';
 import { setAnswer, setRequest, useRequest } from './planning-store';
+import { PromptPreview } from './prompt-preview';
 import { readAnswer } from './read-answer';
 import { buildSchedulePrompt } from './schedule-prompt';
 import { markDuplicates, rowsRange, toRow } from './schedule-rows';
@@ -147,9 +148,7 @@ export function PlanWithAi() {
           textAlignVertical="top"
           style={{ minHeight: 120 }}
         />
-        <MiniAppsSwitch />
-        <OnlineSwitch />
-        <PicturesSwitch />
+        <AnswerParts />
         <View className="gap-3">
           <Text variant="label">{t('ai.share')}</Text>
           <SwitchRow
@@ -179,17 +178,7 @@ export function PlanWithAi() {
             />
           ) : null}
         </View>
-        <View className="gap-2">
-          <Text variant="strong" accessibilityRole="header">
-            {t('ai.prompt')}
-          </Text>
-          <Text variant="detail">{t('ai.prompt.detail')}</Text>
-          <View className="rounded-card border border-line bg-surface p-4">
-            <Text variant="caption" selectable>
-              {prompt.trimEnd()}
-            </Text>
-          </View>
-        </View>
+        <PromptPreview prompt={prompt} />
       </ScrollView>
       {/* The keyboard needs the room while writing. */}
       {isKeyboardVisible ? null : (

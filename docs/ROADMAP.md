@@ -21,6 +21,14 @@
 | After M9  | Mini apps remember what the user did (decision 80)                            | Done   |
 | After M9  | Weather, maps, photos and currency in a plan (decision 81)                    | Done   |
 
+## Shorter "Plan with AI" (2026-12-29)
+
+The first of the general UI improvements. Pictures, online parts and mini apps are on one card with a short line each, and the prompt is folded (decision 84). Checked on the phone in Thai and English, and in Thai with text at 1.5 times the size.
+
+The words on a button now have its full width. In Thai, "คัดลอกพรอมต์" was reported as cut off. This couldn't be repeated in the version before, after a new start, a change of language or a change of text size, so the cause isn't known. After copying wasn't tried.
+
+In the installed app since version code 18.
+
 ## Pictures in every recipe (2026-12-29)
 
 Asked for by the owner. The prompt now always asks for a picture of the finished dish and of each ingredient in a food recipe (decision 83). An answer whose titles lost their "## " when it was copied can be read too. The owner saw the pictures arrive on the phone. In the installed app since version code 17.

@@ -60,11 +60,14 @@ export function ActivityControls({ activity, checked }: ActivityControlsProps) {
       ) : (
         <View className="flex-row items-center gap-3">
           <FinishedLabel activity={activity} />
-          <Button
-            label={t('activity.reopen')}
-            variant="secondary"
-            onPress={() => attempt(t, () => activityRepository.reopen(id))}
-          />
+          {/* A button takes all the width it can get. */}
+          <View className="flex-1">
+            <Button
+              label={t('activity.reopen')}
+              variant="secondary"
+              onPress={() => attempt(t, () => activityRepository.reopen(id))}
+            />
+          </View>
         </View>
       )}
     </View>

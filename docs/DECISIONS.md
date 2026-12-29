@@ -438,3 +438,9 @@ Asked for by the owner, who wants a picture of the finished dish and of each ing
 An answer that the owner copied had no "## " before its title, so Dayflow found nothing in it. Now a line with a date and a start right below it is a title too. This is only for an answer with the first line of the format, and only if no title has its mark, so text in a plan isn't taken for a new activity.
 
 **Cost:** the free website makes one picture in about 45 seconds, and only while Dayflow is open. A recipe with 9 ingredients takes about 8 minutes. An activity still has at most 10, so a longer recipe has ingredients with only an emoji. A plan that lost all its marks also lost its headings and checkboxes, which Dayflow can't bring back.
+
+## 84. A shorter "Plan with AI" (2026-12-29)
+
+Agreed with the owner. The screen had three long explanations and then the whole prompt. Now pictures, online parts and mini apps share one card with a short line for each. One button opens how they work and what is sent to which website. The prompt shows its first four lines, and "Show all of it" opens the rest. It is the same text that is copied, so what the user can see is still exactly what the AI gets.
+
+**Cost:** the names of the websites are one tap away. The button says that it has them.

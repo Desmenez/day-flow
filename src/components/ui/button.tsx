@@ -14,6 +14,7 @@ type ButtonProps = {
   disabled?: boolean;
 };
 
+/** Fills the width it is given. Beside something else, put it in a View with `flex-1`. */
 export function Button({
   label,
   onPress,
@@ -27,6 +28,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -34,15 +36,22 @@ export function Button({
         isPrimary ? 'bg-accent' : 'border border-line bg-surface'
       } ${disabled ? 'opacity-40' : ''}`}
     >
-      {icon ? (
-        <Ionicons
-          name={icon}
-          size={20}
-          color={themeColors[isPrimary ? 'on-accent' : 'accent']}
-          accessible={false}
-        />
-      ) : null}
-      <Text variant="strong" tone={isPrimary ? 'on-accent' : 'ink'}>
+      {/* As wide as the button. A box as wide as its words cuts off some Thai ones. */}
+      <Text
+        variant="strong"
+        tone={isPrimary ? 'on-accent' : 'ink'}
+        className="shrink grow text-center"
+      >
+        {icon ? (
+          <>
+            <Ionicons
+              name={icon}
+              size={18}
+              color={themeColors[isPrimary ? 'on-accent' : 'accent']}
+            />
+            {'  '}
+          </>
+        ) : null}
         {label}
       </Text>
     </Pressable>

@@ -123,6 +123,7 @@ export const en = {
   'startup.error.retry': 'Try again',
 
   'common.cancel': 'Cancel',
+  'common.less': 'Show less',
   'common.failed.title': 'Something went wrong',
   'common.failed.body': "Your change wasn't saved. Try again.",
   'error.screen.title': "This screen couldn't be shown",
@@ -360,13 +361,18 @@ export const en = {
   'ai.request.placeholder':
     'For example: run tomorrow at 6:30 for 45 minutes, and every Saturday clean the house at 10 for an hour',
   'ai.request.clear': 'Clear',
+  'ai.parts': 'What the AI may add',
+  'ai.parts.more': 'Read more, and what is sent to websites',
   'ai.miniApps': 'Mini apps',
+  'ai.miniApps.short': 'Calculators and timers, if a plan needs them',
   'ai.miniApps.detail':
     "Your AI adds something to use in a plan, such as a calculator, a timer or a chart, only if the plan needs it or you ask for it. It works without internet, remembers what you enter and can't see your other plans.",
   'ai.online': 'Weather, maps, photos and currency',
+  'ai.online.short': 'From the internet, if a plan needs them',
   'ai.online.detail':
     'Your AI adds them only if a plan needs them or you ask for them. After you save, Dayflow sends only the place or currency to free websites when you open the plan: Open-Meteo, OpenStreetMap, Komoot, Wikimedia and Frankfurter. They need the internet.',
   'ai.pictures': 'Pictures',
+  'ai.pictures.short': 'In every recipe, about 1 minute each',
   'ai.pictures.detail':
     'Your AI adds them to every recipe. Otherwise only if you ask, or for exercises that are hard to explain. It describes them in a few words. After you save, Dayflow sends only those words to Pollinations, a free website that makes the pictures. This takes about a minute for each while Dayflow is open.',
   'ai.pictures.count': 'Pictures after you save: {count}',
@@ -380,6 +386,7 @@ export const en = {
   'ai.templates.none': 'Your Library has no templates.',
   'ai.templates.all': 'Show all ({count})',
   'ai.prompt': 'What will be copied',
+  'ai.prompt.all': 'Show all of it',
   'ai.prompt.detail':
     'This is everything the AI gets, and only when you paste it there. The company behind the AI will have this text.',
   'ai.problem.nothing':
