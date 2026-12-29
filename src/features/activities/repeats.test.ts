@@ -5,7 +5,7 @@ import {
   type ActivitySummary,
   type Plan,
 } from '@/db/repositories/activity-repository';
-import { occurrenceId, readOccurrenceId, type Repeat } from '@/db/repositories/occurrences';
+import { occurrenceId, planOn, readOccurrenceId, type Repeat } from '@/db/repositories/occurrences';
 import { createTestDatabase } from '@/test/test-database';
 
 import {
@@ -206,9 +206,9 @@ it('gives the end of the whole repeat after a part of it was changed', () => {
   const own = { title: 'Walk', categoryId: 'exercise', markdown: '' };
   repository.changeOwnSeries(seriesId, jan(9), own);
   const ofDay = (day: number) => repeatOf(repository.listParts(), get(id(day)));
-  expect(ofDay(2)).toEqual({ ...daily, endDate: jan(20), patternEnd: jan(4) });
-  expect(ofDay(7)).toEqual({ ...second, patternEnd: jan(20) });
-  expect(ofDay(9)).toEqual({ ...second, patternEnd: jan(20) });
+  expect(ofDay(2)).toMatchObject({ ...daily, endDate: jan(20), patternEnd: jan(4) });
+  expect(ofDay(7)).toMatchObject({ ...second, patternEnd: jan(20) });
+  expect(ofDay(9)).toMatchObject({ ...second, patternEnd: jan(20) });
   expect(repeatOf(repository.listParts(), { seriesId: null, occurrenceDate: null })).toBeNull();
 });
 
@@ -260,4 +260,13 @@ describe('the choice of dates', () => {
     expect(editScopes(activity, undefined, now)).toEqual([]);
     expect(deleteScopes(activity, undefined, [], now)).toEqual([]);
   });
+});
+
+it('knows the usual time of a repeat when one date was moved', () => {
+  const { id } = add();
+  repository.changePlan(id(3), on(3, '07:00', '08:00'), 10);
+  const moved = get(id(3));
+  expect(moved.plannedStart).toBe(on(3, '07:00').start);
+  const part = repeatOf(repository.listParts(), moved)?.part;
+  expect(part && planOn(part, jan(3))).toEqual(on(3));
 });

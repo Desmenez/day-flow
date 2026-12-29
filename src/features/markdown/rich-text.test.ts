@@ -1,6 +1,7 @@
 import { listTasks } from './list-tasks';
 import { parseMarkdown } from './parse-markdown';
 import { readRichText, toRichText } from './rich-text';
+import { fitsRichText } from './rich-text-limits';
 
 const doc = (...lines: string[]) => `<html>\n${lines.join('\n')}\n</html>`;
 const markdownOf = (...lines: string[]) => readRichText(doc(...lines)).markdown;
@@ -94,4 +95,34 @@ test('keeps the words of anything the editor has no style for', () => {
   expect(toRichText('> quoted\n\n- a\n  - b\n', [])).toBe(
     doc('<p>quoted</p>', '<ul>', '<li>a b</li>', '</ul>'),
   );
+});
+
+describe('fitsRichText', () => {
+  it.each([
+    '',
+    '# Hi\n\nSome **bold** and *thin* [link](https://a.b)\\\nnext line',
+    '- a\n- b\n\n1. c\n2. d\n\n- [ ] e\n- [x] `f`',
+  ])('accepts what the editor can write: %j', (markdown) => {
+    expect(fitsRichText(markdown)).toBe(true);
+  });
+
+  it.each([
+    '| a |\n| - |\n| b |',
+    '- a\n  - b',
+    '- [ ] a\n- b',
+    '- a\n\n  more',
+    '3. c',
+    '1. [ ] c',
+    '![photo](a.jpg)',
+    '> quote',
+    '```\ncode\n```',
+    '* * *',
+    '---\ntitle: a\n---\nText',
+    'a <b>b</b>',
+    '- a\\\n  b',
+    '**a\\\nb**',
+    '[a](https://b.c "title")',
+  ])('sees that this would change: %j', (markdown) => {
+    expect(fitsRichText(markdown)).toBe(false);
+  });
 });

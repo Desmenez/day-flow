@@ -1,13 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState, type ComponentProps } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState } from '@/components/ui/empty-state';
+import { IconButton } from '@/components/ui/icon-button';
 import { Text } from '@/components/ui/text';
 import { useDatabaseQuery } from '@/db/use-database-query';
 import { TemplateActivityPanel } from '@/features/activities/template-activity-panel';
+import { templateFile } from '@/features/files/create-files';
+import { ExportDialog } from '@/features/files/export-dialog';
 import { MarkdownView } from '@/features/markdown/markdown-view';
 import { ContentHeader } from '@/features/templates/content-header';
 import { templateRepository } from '@/features/templates/template-store';
@@ -21,6 +24,7 @@ export default function TemplateScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const template = useDatabaseQuery(useCallback(() => templateRepository.get(id), [id]));
   const [isDeleted, setIsDeleted] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
 
   if (!template) {
     // While leaving after a delete, a "not found" message would only be confusing.
@@ -64,6 +68,17 @@ export default function TemplateScreen() {
 
   return (
     <View className="flex-1 bg-canvas">
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <IconButton
+              icon="share-social-outline"
+              label={t('export.title')}
+              onPress={() => setIsExporting(true)}
+            />
+          ),
+        }}
+      />
       <ScrollView contentContainerClassName="px-gutter pb-8">
         <ContentHeader content={template} tags={template.tags} />
         <TemplateActivityPanel template={template} />
@@ -88,6 +103,15 @@ export default function TemplateScreen() {
         <Action icon="copy-outline" label={t('template.duplicate')} onPress={duplicate} />
         <Action icon="trash-outline" label={t('template.delete')} onPress={confirmDelete} />
       </ActionBar>
+      {isExporting ? (
+        <ExportDialog
+          request={{
+            body: t('export.template.body', { title: template.title }),
+            createFile: () => templateFile(template),
+          }}
+          onClose={() => setIsExporting(false)}
+        />
+      ) : null}
     </View>
   );
 }

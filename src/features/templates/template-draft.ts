@@ -26,7 +26,7 @@ export const EMPTY_DRAFT: TemplateDraft = {
   markdown: '',
 };
 
-export function toDraft(template: Template): TemplateDraft {
+export function toDraft(template: TemplateInput | Template): TemplateDraft {
   const { title, description, categoryId, durationMinutes, tags, markdown } = template;
   const duration = durationMinutes === null ? '' : String(durationMinutes);
   return { title, description, categoryId, duration, tags: tags.join(', '), markdown };

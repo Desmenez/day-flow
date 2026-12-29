@@ -10,10 +10,64 @@
 | M4        | Calendar: day, week, month, conflicts, rescheduling                           | Done   |
 | After M4  | Activities written without a template                                         | Done   |
 | M5        | Repeating reminders and recurrence                                            | Done   |
-| M6        | Markdown import and export, ZIP, Share Sheet                                  |        |
+| M6        | Markdown import and export, ZIP, Share Sheet                                  | Done   |
 | M7        | Routines and history                                                          |        |
 | M8        | Backup and optional sync                                                      |        |
 | M9        | AI features                                                                   |        |
+
+## M6 report (2026-12-29)
+
+The owner ended the phone tests early and asked for the app to be updated. What wasn't tried is listed below.
+
+### Implemented
+
+- Share a template or an activity as a Markdown file, or save it to a folder. An activity has its ticks, time, reminder and repeat
+- Export the Library as one ZIP: all of it, or what the filter shows
+- Import one or more Markdown or text files, or a ZIP. Everything is shown before it is saved
+- Templates that are already in the Library are skipped. For a different one, the app asks: keep both, update mine or skip
+- Import an activity as a new plan, with a new time if its own has passed
+- Send text or files to Dayflow from other apps
+- A warning before editing a text that the visual editor can't keep
+
+There is no database change. The new packages are `expo-sharing`, `expo-document-picker` and `fflate`. New code is `src/features/files`, `src/app/import`, `src/app/+native-intent.ts`, and `write-ticks.ts` and `rich-text-limits.ts` in `src/features/markdown`. Decisions 45–51 are in [DECISIONS.md](DECISIONS.md).
+
+### How to test
+
+1. In Library, tap the arrows at the top, then "Export all templates", and save the ZIP to a folder.
+2. Tap "Import files" and choose that ZIP. Everything is "Already in Library".
+3. Open a template, tap the share button and send it to LINE, Drive or email.
+4. Change that template, then import its file. Try "Keep both" and "Update mine".
+5. Share an activity to a folder, import it and check its ticks and time.
+6. In another app, share some text or a Markdown file to Dayflow.
+
+### Results
+
+| What                                                                    | Result                                                                                                              |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| A template and an activity come back the same                           | Passed in tests                                                                                                     |
+| A ZIP of 100 templates is imported, and a second time adds nothing      | Passed on the phone and in tests                                                                                    |
+| Exporting the Library as a ZIP, to a folder and to the Share Sheet      | Passed on the phone up to the Share Sheet. Nothing was sent to LINE, Drive or email                                 |
+| Sharing an activity                                                     | Passed on the phone up to the Share Sheet                                                                           |
+| An activity is imported with its ticks, and with a new time             | Passed on the phone and in tests                                                                                    |
+| A damaged ZIP, pictures, activities in a ZIP and a file that isn't text | Passed on the phone and in tests: explained, and nothing else was stopped                                           |
+| Keep both, update mine and skip                                         | Passed in tests. Not tried on the phone                                                                             |
+| Receiving text and files from other apps                                | **Not tried on the phone.** Tests use a pretend phone. The first version read a shared file's address, not its text |
+| Text that isn't saved stays when something is shared to Dayflow         | **Not tried**                                                                                                       |
+| The warning before editing, and "Save a copy", whose code moved         | Passed on the phone                                                                                                 |
+| Thai, light mode and text at 150% on the new screens                    | **Not tried.** All tests on the phone were in dark English at 100%                                                  |
+
+### Known limitations
+
+- Pictures aren't imported or exported (decision 45).
+- A `.txt` file sent from another app can't be read, and "Open with" doesn't offer Dayflow (decision 48). "Import files" reads both.
+- Dayflow is offered when sharing any file of an unknown type, because many apps don't know Markdown files.
+- After Android closes Dayflow, opening it from the recent apps could show the last shared text again. Nothing is saved by itself.
+- What wasn't saved in an import is lost if Android closes the app. The file is still there.
+- TalkBack wasn't tested.
+
+### Next
+
+M7 after approval.
 
 ## M5 report (2026-12-28)
 
@@ -342,11 +396,11 @@ New code is in `src/features/templates`, `src/features/markdown`, `src/app/templ
 
 ### Known limitations
 
-- Relative images show a placeholder until M6. Web images need a connection the first time.
+- Relative images show a placeholder. They were planned for M6 and moved to a later step (decision 45). Web images need a connection the first time.
 - Unsaved edits are lost if Android closes the app.
 - A 10 KB document takes about 260 ms to parse in development mode on the test phone. Not measured in a release build.
 - The AI prompt hasn't been tried with real answers from each assistant.
-- Cover photos are planned for M6, with image import.
+- Cover photos were planned for M6, and moved with image import.
 
 ### Next
 

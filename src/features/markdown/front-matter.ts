@@ -17,11 +17,14 @@ export const MAX_DURATION_MINUTES = 24 * 60;
 /** Reads the fields the app understands. Others are ignored, and stay in the Markdown. */
 export function readFrontMatter(root: Root): FrontMatterResult {
   const [first] = root.children;
-  if (first?.type !== 'yaml') return { status: 'none' };
+  return first?.type === 'yaml' ? readDetails(first.value) : { status: 'none' };
+}
 
+/** The same from the lines between the two "---". */
+export function readDetails(yaml: string): FrontMatterResult {
   let data: unknown;
   try {
-    data = parseYaml(first.value);
+    data = parseYaml(yaml);
   } catch {
     return { status: 'invalid' };
   }

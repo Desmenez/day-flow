@@ -81,6 +81,40 @@ A repeat is a series with one or more parts. A part has the text, time and patte
 
 Rules are written and read only by `src/utils/recurrence.ts`. The 31st is saved as "the last of the days 28 to 31" (`BYMONTHDAY=28,29,30,31;BYSETPOS=-1`), which gives the last day of shorter months. A rule it didn't write is refused, not guessed at.
 
+## Files
+
+Exported files are ordinary Markdown with details at the top. M6 didn't change the database.
+
+```markdown
+---
+title: Morning run
+category: exercise
+duration: 45
+tags:
+  - health
+dayflow:
+  format: 1
+  type: template
+  id: 6f0c1d2e-0000-4000-8000-00000000abcd
+  header: added
+---
+
+- [ ] Stretch
+```
+
+- **The text is never changed.** Other fields and comments of the user stay. Details that can't be read are kept as comments.
+- `category` is the fixed English ID. Import also understands the names in both languages.
+- `header: added` means that Dayflow wrote the whole block, so import removes it again and the text is exactly as before.
+- `format` goes up only when an older Dayflow would read a file wrongly. A file with a higher number isn't imported.
+- **An activity** has `type: activity`, with `status`, `start`, `end`, `timezone`, `reminder` (minutes or `none`), `repeat` (an RFC 5545 rule) and `repeat-until`. Its ticks are in the text. `status` is only for people to read: an imported activity is always planned, without a template.
+- Favourites, revisions and when something was changed aren't in a file.
+
+| Limit                | Value |
+| -------------------- | ----- |
+| One text             | 1 MB  |
+| A ZIP, also unpacked | 20 MB |
+| Texts in a ZIP       | 500   |
+
 ## Planned
 
 This is a design, not a schema. Each table is added by the milestone that needs it.

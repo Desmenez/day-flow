@@ -96,6 +96,22 @@ The phone's own list isn't proof that a reminder will arrive: Android drops the 
 
 After a restart, `expo-notifications` sets future reminders again without opening Dayflow, once the phone has been unlocked. It removes any whose time has passed.
 
+## Import and export
+
+`src/features/files`. The first group has no React, database or phone code:
+
+- `details-block.ts`: reads and writes the lines between the two `---` at the top of a file.
+- `file-format.ts`: a template or an activity as Markdown, and back. The format is in [DATA_MODEL.md](DATA_MODEL.md).
+- `zip.ts`, `file-names.ts` and `read-sources.ts`: ZIP files, safe names, limits, and what is wrong with a file that can't be used.
+- `compare-templates.ts`: what is new, already in the Library or different.
+- `plan-from-file.ts`: the time to suggest for an activity from a file.
+
+`file-transfer.ts` opens the Share Sheet and Android's file and folder screens. `use-import.ts` reads what was chosen and opens the right screen. **Nothing is saved before the user taps Save or Import there.** What was read waits in `pending-import.ts`, in memory only.
+
+Another app can send text or files. `src/app/+native-intent.ts` hears about it and `share-listener.tsx` opens the import on top of the current screen, so unsaved text stays. The listener also looks when Dayflow opens or returns, because a share that comes while the app is starting isn't announced. Shared text is never passed to `getResolvedSharedPayloadsAsync`, which opens links on the internet.
+
+`fitsRichText` in `src/features/markdown` tells whether the editor for own activities can hold a text. If not, the user is warned before editing.
+
 ## Saved copies
 
 `src/db/database-copy.ts` checks a copy and `src/features/settings/data-copy.ts` reads and writes files. A copy is the whole SQLite database. It is opened in memory, checked and upgraded there before the user is asked, so a bad file never touches the current data. SQLite's backup then replaces the database in one step, and the app restarts.

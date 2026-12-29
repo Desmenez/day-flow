@@ -34,6 +34,12 @@ export type TemplateSummary = Omit<Template, 'markdown'>;
 
 export type TemplateFilter = { search?: string; categoryId?: string; favoritesOnly?: boolean };
 
+/** Templates from files. Without an ID, a new one is made. */
+export type TemplateImport = {
+  add: { id?: string; input: TemplateInput }[];
+  update: { id: string; input: TemplateInput }[];
+};
+
 type Dependencies = { createId: () => string; now?: () => Date };
 
 const { markdown: _markdown, ...summaryColumns } = getTableColumns(activityTemplates);
@@ -82,8 +88,11 @@ export function createTemplateRepository(
     tx.delete(tags).where(notExists(uses)).run();
   }
 
-  function insert(tx: Transaction, { tags: tagNames, ...values }: TemplateInput): string {
-    const id = createId();
+  function insert(
+    tx: Transaction,
+    { tags: tagNames, ...values }: TemplateInput,
+    id = createId(),
+  ): string {
     const createdAt = now();
     tx.insert(activityTemplates)
       .values({ id, ...values, createdAt, updatedAt: createdAt })
@@ -91,6 +100,52 @@ export function createTemplateRepository(
     writeTags(tx, id, tagNames);
     return id;
   }
+
+  function change(tx: Transaction, id: string, { tags: tagNames, ...values }: TemplateInput) {
+    const current = tx.select().from(activityTemplates).where(eq(activityTemplates.id, id)).get();
+    if (!current) throw new Error('This template no longer exists');
+
+    const contentChanged = (Object.keys(values) as (keyof typeof values)[]).some(
+      (key) => values[key] !== current[key],
+    );
+    tx.update(activityTemplates)
+      .set({
+        ...values,
+        revision: contentChanged ? current.revision + 1 : current.revision,
+        updatedAt: now(),
+      })
+      .where(eq(activityTemplates.id, id))
+      .run();
+    writeTags(tx, id, tagNames);
+  }
+
+  function matches({ search = '', categoryId, favoritesOnly }: TemplateFilter): SQL | undefined {
+    const text = search.trim();
+    const matchingTags = db
+      .select({ one: sql`1` })
+      .from(templateTags)
+      .innerJoin(tags, eq(tags.id, templateTags.tagId))
+      .where(and(eq(templateTags.templateId, activityTemplates.id), contains(tags.name, text)));
+    return and(
+      categoryId ? eq(activityTemplates.categoryId, categoryId) : undefined,
+      favoritesOnly ? eq(activityTemplates.isFavorite, true) : undefined,
+      text
+        ? or(
+            contains(activityTemplates.title, text),
+            contains(activityTemplates.description, text),
+            contains(activityTemplates.markdown, text),
+            exists(matchingTags),
+          )
+        : undefined,
+    );
+  }
+
+  function withTags<Row extends { id: string }>(rows: Row[]): (Row & { tags: string[] })[] {
+    const tagsById = readTags(rows.map((row) => row.id));
+    return rows.map((row) => ({ ...row, tags: tagsById.get(row.id) ?? [] }));
+  }
+
+  const newestFirst = [desc(activityTemplates.updatedAt), asc(activityTemplates.title)];
 
   function get(id: string): Template | undefined {
     const row = db.select().from(activityTemplates).where(eq(activityTemplates.id, id)).get();
@@ -109,36 +164,15 @@ export function createTemplateRepository(
     },
 
     /** Most recently changed first. */
-    list({ search = '', categoryId, favoritesOnly }: TemplateFilter = {}): TemplateSummary[] {
-      const text = search.trim();
-      const matchingTags = db
-        .select({ one: sql`1` })
-        .from(templateTags)
-        .innerJoin(tags, eq(tags.id, templateTags.tagId))
-        .where(and(eq(templateTags.templateId, activityTemplates.id), contains(tags.name, text)));
+    list(filter: TemplateFilter = {}): TemplateSummary[] {
+      const rows = db.select(summaryColumns).from(activityTemplates).where(matches(filter));
+      return withTags(rows.orderBy(...newestFirst).all());
+    },
 
-      const rows = db
-        .select(summaryColumns)
-        .from(activityTemplates)
-        .where(
-          and(
-            categoryId ? eq(activityTemplates.categoryId, categoryId) : undefined,
-            favoritesOnly ? eq(activityTemplates.isFavorite, true) : undefined,
-            text
-              ? or(
-                  contains(activityTemplates.title, text),
-                  contains(activityTemplates.description, text),
-                  contains(activityTemplates.markdown, text),
-                  exists(matchingTags),
-                )
-              : undefined,
-          ),
-        )
-        .orderBy(desc(activityTemplates.updatedAt), asc(activityTemplates.title))
-        .all();
-
-      const tagsById = readTags(rows.map((row) => row.id));
-      return rows.map((row) => ({ ...row, tags: tagsById.get(row.id) ?? [] }));
+    /** The same with their text, for writing or comparing files. */
+    listWithText(filter: TemplateFilter = {}): Template[] {
+      const rows = db.select().from(activityTemplates).where(matches(filter));
+      return withTags(rows.orderBy(...newestFirst).all());
     },
 
     /** Adds one or more templates together: either all are saved or none. */
@@ -146,27 +180,24 @@ export function createTemplateRepository(
       return runInTransaction(db, (tx) => inputs.map((input) => insert(tx, input)));
     },
 
-    update(id: string, { tags: tagNames, ...values }: TemplateInput): void {
-      runInTransaction(db, (tx) => {
-        const current = tx
-          .select()
-          .from(activityTemplates)
-          .where(eq(activityTemplates.id, id))
-          .get();
-        if (!current) throw new Error('This template no longer exists');
+    update(id: string, input: TemplateInput): void {
+      runInTransaction(db, (tx) => change(tx, id, input));
+    },
 
-        const contentChanged = (Object.keys(values) as (keyof typeof values)[]).some(
-          (key) => values[key] !== current[key],
-        );
-        tx.update(activityTemplates)
-          .set({
-            ...values,
-            revision: contentChanged ? current.revision + 1 : current.revision,
-            updatedAt: now(),
-          })
-          .where(eq(activityTemplates.id, id))
-          .run();
-        writeTags(tx, id, tagNames);
+    /**
+     * Adds and updates templates from files together: either all are saved or none. Returns the
+     * IDs of the added ones. One gets a new ID if a template with its own was added meanwhile.
+     */
+    import({ add, update }: TemplateImport): string[] {
+      return runInTransaction(db, (tx) => {
+        update.forEach(({ id, input }) => change(tx, id, input));
+        return add.map(({ id, input }) => {
+          const { id: column } = activityTemplates;
+          const isTaken =
+            id !== undefined &&
+            tx.select({ id: column }).from(activityTemplates).where(eq(column, id)).get();
+          return insert(tx, input, isTaken ? undefined : id);
+        });
       });
     },
 

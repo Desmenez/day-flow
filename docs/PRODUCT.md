@@ -43,6 +43,9 @@ Fixed and flexible are not in the app. The user moves every activity, so the lab
 - Each occurrence has independent checklist progress.
 - Finishing a checklist doesn't complete the activity unless the user turns that on in Settings.
 - The app never moves or deletes activities without approval.
+- Import shows what is in a file before anything is saved. A template that is already in the Library isn't added again. If the user's own is different, the app asks, and keeps both unless told otherwise.
+- An imported activity is a new, planned own activity. The user checks its time first. If a one-time activity's time has passed, the app suggests a new one.
+- Exporting never changes the text of a template or an activity. A file of an activity has its ticks, time and reminder.
 - The original Markdown of a template is preserved exactly. Own activities are written with visible formatting, and the app writes their Markdown.
 
 ## Screens
@@ -55,9 +58,13 @@ The + button on Today and Calendar, and a tap on a free time, open the writing s
 
 Calendar has three views. Day is a timeline, where an activity that passes midnight is on both days. Week is a list and Month has a dot for each activity that wasn't skipped; both show an activity on the day it starts.
 
+Library has "Import or export". A template and an activity have a share button. Text and files can also be sent to Dayflow from other apps.
+
 ## Scope
 
 The MVP is M0–M3 plus simple one-time reminders. Repeating activities and reminders came in M5.
+
+Import and export, with ZIP and sharing, came in M6. Pictures aren't included yet.
 
 "Save a copy" and "Use a saved copy" in Settings move or keep all data by hand. Automatic backup and sync are in M8.
 

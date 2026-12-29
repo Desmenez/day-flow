@@ -1,13 +1,13 @@
 import { Stack, useRouter } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Alert, KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HeaderButton } from '@/components/ui/header-button';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Text } from '@/components/ui/text';
-import type { Template } from '@/db/repositories/template-repository';
+import type { Template, TemplateInput } from '@/db/repositories/template-repository';
 import { MarkdownInput } from '@/features/markdown/markdown-input';
 import { MarkdownView } from '@/features/markdown/markdown-view';
 import { useConfirmDiscard } from '@/hooks/use-confirm-discard';
@@ -31,8 +31,14 @@ import { findCategoryId, useCategories } from './use-categories';
 
 type Mode = 'details' | 'write' | 'preview';
 
+type TemplateEditorProps = {
+  template?: Template;
+  /** A new template from a file. The notes say what wasn't clear in it. */
+  imported?: { id?: string; input: TemplateInput; notes: ReactNode };
+};
+
 /** Creates a template, or edits the one given. */
-export function TemplateEditor({ template }: { template?: Template }) {
+export function TemplateEditor({ template, imported }: TemplateEditorProps) {
   const { t, language } = useI18n();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -41,7 +47,7 @@ export function TemplateEditor({ template }: { template?: Template }) {
   const { categories } = useCategories();
 
   const [initialDraft] = useState(() => (template ? toDraft(template) : EMPTY_DRAFT));
-  const [draft, setDraft] = useState(initialDraft);
+  const [draft, setDraft] = useState(() => (imported ? toDraft(imported.input) : initialDraft));
   const [mode, setMode] = useState<Mode>('details');
   const [errors, setErrors] = useState<DraftErrors>({});
   const [pasteNotice, setPasteNotice] = useState<'done' | 'invalid'>();
@@ -67,7 +73,8 @@ export function TemplateEditor({ template }: { template?: Template }) {
         templateRepository.update(template.id, result.input);
         setSavedId(template.id);
       } else {
-        setSavedId(templateRepository.create([result.input])[0]);
+        const added = { id: imported?.id, input: result.input };
+        setSavedId(templateRepository.import({ add: [added], update: [] })[0]);
       }
     });
   };
@@ -120,7 +127,16 @@ export function TemplateEditor({ template }: { template?: Template }) {
               setErrors({});
             }}
           >
-            <AiAssistantPanel prompt={prompt} onPaste={paste} />
+            {imported ? (
+              <View className="gap-2">
+                <Text variant="label" tone="accent">
+                  {t('import.check')}
+                </Text>
+                {imported.notes}
+              </View>
+            ) : (
+              <AiAssistantPanel prompt={prompt} onPaste={paste} />
+            )}
             {pasteNotice ? (
               <Text
                 variant="label"

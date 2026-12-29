@@ -9,6 +9,7 @@ import { useEffect } from 'react';
 
 import { ErrorScreen } from '@/components/error-screen';
 import { DatabaseProvider } from '@/db/database-provider';
+import { ShareListener } from '@/features/files/share-listener';
 import { ReminderListener } from '@/features/reminders/reminder-listener';
 import { ThemePreferenceProvider } from '@/features/settings/theme-preference';
 import { useThemeColors } from '@/hooks/use-theme-colors';
@@ -69,6 +70,7 @@ function RootNavigator() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       </Stack>
       <ReminderListener />
+      <ShareListener />
     </>
   );
 }

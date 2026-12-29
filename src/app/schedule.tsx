@@ -1,9 +1,10 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import type { TemplateFilter } from '@/db/repositories/template-repository';
 import { useDatabaseQuery } from '@/db/use-database-query';
 import type { ScheduleParams } from '@/features/calendar/schedule-params';
 import { TemplateList } from '@/features/templates/template-list';
@@ -15,6 +16,7 @@ export default function ChooseTemplateScreen() {
   const { t } = useI18n();
   const router = useRouter();
   const { date, time, from } = useLocalSearchParams<ScheduleParams>();
+  const [filter, setFilter] = useState<TemplateFilter>({});
   const total = useDatabaseQuery(templateRepository.count);
   const choose = useCallback(
     (id: string) =>
@@ -38,7 +40,7 @@ export default function ChooseTemplateScreen() {
           />
         </EmptyState>
       ) : (
-        <TemplateList onPress={choose} />
+        <TemplateList filter={filter} onFilter={setFilter} onPress={choose} />
       )}
     </View>
   );

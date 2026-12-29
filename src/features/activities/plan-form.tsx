@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -23,6 +23,10 @@ type PlanFormProps = {
   activityId?: string;
   /** The repeat being changed. */
   seriesId?: string;
+  /** Shown above the time. */
+  intro?: ReactNode;
+  /** Shown below the time and the reminder. */
+  children?: ReactNode;
 };
 
 /** Schedules an activity, or changes when it is. */
@@ -34,6 +38,8 @@ export function PlanForm({
   target,
   activityId,
   seriesId,
+  intro,
+  children,
 }: PlanFormProps) {
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
@@ -57,6 +63,7 @@ export function PlanForm({
         <Text variant="heading" accessibilityRole="header">
           {title}
         </Text>
+        {intro}
         <PlanFields
           {...choice}
           onChange={setChoice}
@@ -64,6 +71,7 @@ export function PlanForm({
           activityId={activityId}
           seriesId={seriesId}
         />
+        {children}
       </ScrollView>
       <View
         className="border-t border-line bg-surface px-gutter pt-3"

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { FlatList } from 'react-native';
 
 import { Button } from '@/components/ui/button';
@@ -12,16 +12,22 @@ import { TemplateListItem } from './template-list-item';
 import { templateRepository } from './template-store';
 import { useCategories } from './use-categories';
 
-/** All templates, with search and filters. Keep `onPress` the same between renders. */
-export function TemplateList({ onPress }: { onPress: (id: string) => void }) {
+type TemplateListProps = {
+  filter: TemplateFilter;
+  onFilter: (filter: TemplateFilter) => void;
+  /** Keep this the same between renders. */
+  onPress: (id: string) => void;
+};
+
+/** All templates, with search and filters. */
+export function TemplateList({ filter, onFilter, onPress }: TemplateListProps) {
   const { t } = useI18n();
-  const [filter, setFilter] = useState<TemplateFilter>({});
   const { categories, byId } = useCategories();
   const templates = useDatabaseQuery(useCallback(() => templateRepository.list(filter), [filter]));
 
   return (
     <>
-      <LibraryFilters filter={filter} onChange={setFilter} categories={categories} />
+      <LibraryFilters filter={filter} onChange={onFilter} categories={categories} />
       <FlatList
         data={templates}
         keyExtractor={(template) => template.id}
@@ -43,7 +49,7 @@ export function TemplateList({ onPress }: { onPress: (id: string) => void }) {
             <Button
               label={t('library.noResults.clear')}
               variant="secondary"
-              onPress={() => setFilter({})}
+              onPress={() => onFilter({})}
             />
           </EmptyState>
         }

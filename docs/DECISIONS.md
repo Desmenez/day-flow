@@ -187,3 +187,31 @@ Agreed with the owner. Otherwise a daily activity that wasn't started for a week
 ## 44. Reminders for 60 days, and at most 300 (2026-12-28)
 
 Agreed with the owner. Android has a limit on alarms, and a repeat without an end has no last one. We didn't add a background task: vivo's battery setting stops those too, and opening the app is enough. One reminder says so before the others run out.
+
+## 45. No pictures in M6 (2026-12-29)
+
+Agreed with the owner. This changes the M1 report, which promised relative images and cover photos in M6. Pictures need their own storage, a database change and a place in "Save a copy". Files with pictures are imported without them, and the app says how many were left out.
+
+## 46. A ZIP has templates only (2026-12-29)
+
+Agreed with the owner. Activities go in and out one at a time, because each needs its time checked. "Save a copy" is still the way to keep everything.
+
+## 47. Ask when an imported template is different (2026-12-29)
+
+Agreed with the owner. The app can't know which one is newer, so "Keep both" is chosen first and "Update mine" is one tap away. Exported files have the template's ID, so the same template is recognised even after its title changes.
+
+## 48. Receiving with `expo-sharing` (2026-12-29)
+
+Agreed with the owner. It avoids our own Android code, but its receiving part is still marked experimental. It can't read a `.txt` file sent from another app, or open a file from a file manager's "Open with". The app then points to "Import files", which reads both.
+
+## 49. `fflate` for ZIP files (2026-12-29)
+
+Small, without native code, and it gives each file's size before unpacking, so a harmful ZIP is refused early.
+
+## 50. `expo-document-picker` for choosing files (2026-12-29)
+
+Not in the plan, which named two new packages. The picker of `expo-file-system` gives a number instead of the name for files from Downloads or Drive, and Dayflow uses the name as the title when a text has none. It is Expo's own package.
+
+## 51. A file of a repeat has its usual time (2026-12-29)
+
+If only one date of a repeat was moved, a file with the moved time and the pattern would move the whole repeat when imported. So the file has the time from the repeat.

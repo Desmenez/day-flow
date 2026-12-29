@@ -49,12 +49,12 @@ function latestBegun(parts: SeriesPartSummary[], now: Date): SeriesDate | undefi
 /**
  * How an activity repeats, or null if it doesn't. A part can end only because the user changed
  * the later dates, so `endDate` is when the whole repeat ends, and `patternEnd` when it gets
- * another pattern or ends.
+ * another pattern or ends. `part` has the usual time, also if this date was moved.
  */
 export function repeatOf(
   parts: SeriesPartSummary[],
   { seriesId, occurrenceDate }: Pick<ActivitySummary, 'seriesId' | 'occurrenceDate'>,
-): (Repeat & { patternEnd: string | null }) | null {
+): (Repeat & { patternEnd: string | null; part: SeriesPartSummary }) | null {
   const ofSeries = parts.filter((part) => part.seriesId === seriesId);
   const index = ofSeries.findLastIndex(({ startDate }) => startDate <= (occurrenceDate ?? ''));
   const [part, last] = [ofSeries[index], ofSeries.at(-1)];
@@ -65,6 +65,7 @@ export function repeatOf(
     pattern: ruleOf(part).pattern,
     endDate: last.endDate,
     patternEnd: lastWithPattern?.endDate ?? null,
+    part,
   };
 }
 

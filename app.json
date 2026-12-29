@@ -48,6 +48,16 @@
           "color": "#17695A"
         }
       ],
+      [
+        "expo-sharing",
+        {
+          "android": {
+            "enabled": true,
+            "singleShareMimeTypes": ["text/*", "application/zip", "application/octet-stream"],
+            "multipleShareMimeTypes": ["text/*", "application/zip", "application/octet-stream"]
+          }
+        }
+      ],
       "./plugins/with-release-signing"
     ],
     "experiments": {
