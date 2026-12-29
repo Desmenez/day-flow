@@ -22,7 +22,6 @@ import { UpdateNotice } from '@/features/activities/update-notice';
 import { activityFile } from '@/features/files/create-files';
 import { ExportDialog } from '@/features/files/export-dialog';
 import { MarkdownView } from '@/features/markdown/markdown-view';
-import { fitsRichText } from '@/features/markdown/rich-text-limits';
 import { TaskStateContext } from '@/features/markdown/task-state';
 import { settingsRepository } from '@/features/settings/settings-store';
 import { ContentHeader } from '@/features/templates/content-header';
@@ -55,12 +54,19 @@ export default function ActivityScreen() {
     },
     [id, t],
   );
+  const clear = useCallback(
+    (positions: readonly number[]) => {
+      attempt(t, () => activityRepository.clearItems(id, positions));
+    },
+    [id, t],
+  );
   const taskState = useMemo(
     () => ({
       checked: items.map((item) => item.checkedAt !== null),
       onToggle: isInProgress ? toggle : undefined,
+      onClear: isInProgress ? clear : undefined,
     }),
-    [items, isInProgress, toggle],
+    [items, isInProgress, toggle, clear],
   );
 
   if (!activity) {
@@ -112,16 +118,6 @@ export default function ActivityScreen() {
     else router.push({ pathname, params: { id } });
   };
 
-  /** A text from a file can have more in it than the editor can hold. */
-  const editText = () => {
-    const edit = () => change('/activity/[id]/edit');
-    if (fitsRichText(activity.markdown)) return edit();
-    Alert.alert(t('own.simplify.title'), t('own.simplify.body'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('own.simplify.confirm'), onPress: edit },
-    ]);
-  };
-
   const createFile = () => {
     const repeat = repeatOf(activityRepository.listParts(), activity);
     if (!repeat || !activity.occurrenceDate) {
@@ -171,7 +167,11 @@ export default function ActivityScreen() {
           headerRight: () => (
             <View className="flex-row">
               {isEditable ? (
-                <IconButton icon="create-outline" label={t('own.edit')} onPress={editText} />
+                <IconButton
+                  icon="create-outline"
+                  label={t('own.edit')}
+                  onPress={() => change('/activity/[id]/edit')}
+                />
               ) : null}
               <IconButton
                 icon="share-social-outline"

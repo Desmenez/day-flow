@@ -14,6 +14,41 @@
 | M7        | Routines and history                                                          | Done   |
 | M8        | Automatic backup and restore. Sync was left out (decision 56)                 | Done   |
 | M9        | Plan with any AI by copy and paste (decision 65)                              | Done   |
+| After M9  | Richer plans: descriptions, nutrition and explained steps on cards            | Done   |
+
+## Richer plans report (2026-12-29)
+
+Asked for by the owner after M9, with pictures of how ChatGPT shows a recipe. Tested in Dayflow Test. The owner then asked for the installed app to be updated, now version code 11. It kept its data and opened without errors.
+
+### Implemented
+
+- "Plan with AI" and "Copy AI prompt" ask for a description, what to prepare, explained steps, tips and, for food, estimated nutrition. Something simple, like a call, stays short
+- Cards for ingredients with amounts and kcal, for steps with their explanation, and for nutrition with its parts
+- How many ingredients are ready, the progress of the steps, and "Start again", which asks first
+- Plans with a table or explained steps are changed as Markdown, with a preview, and keep everything
+- Words inside a plan follow the plan's language
+
+There is no database change and no new package. New code is `plan-parts.ts`, `task-card.tsx`, `nutrition-card.tsx`, `facts-row.tsx`, `editor-text.ts` and `content-language.ts` in `src/features/markdown`. Decisions 69–71 are in [DECISIONS.md](DECISIONS.md).
+
+### Results
+
+| Check                                                         | Result                                                                                                  |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Real answers to the new prompt                                | Claude Haiku in Thai and Sonnet in English: every part was recognised. ChatGPT and Gemini weren't tried |
+| Paste, check, save, start, tick, start again, change the text | Passed on the phone in Thai                                                                             |
+| Light and dark, text at 150%                                  | Passed on the phone for the activity screen                                                             |
+| Type check, lint, format, tests                               | Passed                                                                                                  |
+
+### Known limitations
+
+- There are no photos. An emoji is shown instead (decision 70).
+- An AI that writes the text differently gives ordinary lists and tables.
+- Nutrition numbers are the AI's estimates. The table is for one serving, but the ingredients can be for more.
+- TalkBack wasn't tested.
+
+### Next
+
+Photos of the user's own, after approval.
 
 ## M9 report (2026-12-29)
 
@@ -68,7 +103,7 @@ Tested in Dayflow Test. The owner then asked for the installed app to be updated
 
 ### Next
 
-There is no milestone after M9 yet. The owner decides what comes next.
+Richer plans, asked for by the owner. See the report above.
 
 ## M8 report (2026-12-29)
 

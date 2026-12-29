@@ -1,4 +1,5 @@
 import type { Language } from '@/i18n/translate';
+import { STEP_LINES, WRITING_RULES } from '@/features/templates/ai-prompt';
 import { dateOf, shiftDate, timeOf, toWallTime } from '@/utils/wall-time';
 
 import { PROMPT_DAYS, type BusyTime } from './busy-times';
@@ -76,23 +77,33 @@ start: HH:MM
 end: HH:MM
 category: other
 reminder: 10
-- [ ] one step per line
+
+One or two sentences about it.
+
+### 🧺 What to prepare
+- [ ] 🥛 Name — amount
+
+### 📝 Steps
+${STEP_LINES}
 
 ${END_LINE}
 \`\`\``,
     [
       'Rules:',
-      '- Start each activity with "## " and its title. Use "## " for nothing else.',
+      '- Start each activity with "## " and its title. Use "## " for nothing else, and "### " for the headings in it.',
       `- date: copy it from the list above, with the weekday, such as ${withDay(today)}. Years are Gregorian, as in that list, never Buddhist Era.`,
       '- start and end: 24-hour clock. An end after midnight belongs to the same activity. If I gave no time or length, choose a sensible one that has not passed.',
       `- category: one of ${categoryIds.join(', ')}.`,
       '- reminder: minutes before the start. Only 0, 10, 30, 60, 1440 or none. Use 10 if I said nothing about it.',
       '- If something repeats, write it once, on its first date, and add a line "repeat: " with daily, weekly mon,wed,fri, monthly, yearly, or for example every 2 weeks mon. Add a line "until: YYYY-MM-DD" only if I said when it ends.',
       templates.length > 0 &&
-        '- If one of my saved templates fits, add a line "template: " with its exact name, and leave out the steps.',
-      '- Add steps only if they help. No tables, pictures or HTML.',
+        '- If one of my saved templates fits, add a line "template: " with its exact name, and write nothing below the details.',
+      '- For something simple, such as a call or a meeting, write nothing below the details. For anything with steps, such as cooking, exercise or study, write everything I need to do it.',
+      ...WRITING_RULES,
+      '- For food, add a line below the description such as "Prep 5 min · 1 serving · Easy", then "### Nutrition" with one table for one serving: columns Energy, Protein, Carbs and Fat, and one row such as 550 kcal, 23 g, 84 g, 14 g. Put the kcal of each ingredient after its amount, such as "- [ ] 🥣 Oats — 50 g — 190 kcal". These are estimates.',
+      '- End with "### 💡 Tips" and a few bullet points if they are useful.',
       '- Plan only what I asked for.',
-      `- Write titles and steps in ${languageOf(request, language)}. Keep the words before each ":" and the categories in English.`,
+      `- Write titles, headings, tables and all text in ${languageOf(request, language)}. Keep the words before each ":" and the categories in English.`,
       `- The last line has to be "${END_LINE}".`,
       '- If I ask for a change later, send all activities again in this format.',
     ]

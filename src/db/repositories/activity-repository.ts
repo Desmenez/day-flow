@@ -683,6 +683,27 @@ export function createActivityRepository(
       });
     },
 
+    /** Unticks these checkboxes. Does nothing if the activity is finished. */
+    clearItems(activityId: string, positions: readonly number[]): void {
+      runInTransaction(db, (tx) => {
+        const activity = tx
+          .select({ id: activities.id })
+          .from(activities)
+          .where(and(eq(activities.id, activityId), eq(activities.status, 'in_progress')))
+          .get();
+        if (!activity) return;
+        tx.update(checklistItems)
+          .set({ checkedAt: null })
+          .where(
+            and(
+              eq(checklistItems.activityId, activityId),
+              inArray(checklistItems.position, [...positions]),
+            ),
+          )
+          .run();
+      });
+    },
+
     complete(id: string): void {
       finish(db, id, 'completed', ['in_progress']);
     },

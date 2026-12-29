@@ -6,15 +6,16 @@ Calm and minimal: neutral surfaces, one accent, and colour reserved for categori
 
 Defined once in `src/theme/palette.json` for light and dark. Tailwind turns each token into a class (`bg-canvas`, `text-ink-muted`). `useThemeColors()` gives raw values for props that can't take a class. Tailwind's default palette is removed, so only tokens work.
 
-| Token                 | Use                                             |
-| --------------------- | ----------------------------------------------- |
-| `canvas`, `surface`   | Screen background; grouped content on top of it |
-| `ink`, `ink-muted`    | Primary and secondary text                      |
-| `line`                | Borders and dividers                            |
-| `accent`, `on-accent` | Primary actions and selection; text on accent   |
-| `danger`              | Errors and destructive actions                  |
-| `scrim`               | Darkens the screen behind a dialog              |
-| `category-*`          | One for each of the ten default categories      |
+| Token                     | Use                                             |
+| ------------------------- | ----------------------------------------------- |
+| `canvas`, `surface`       | Screen background; grouped content on top of it |
+| `ink`, `ink-muted`        | Primary and secondary text                      |
+| `line`                    | Borders and dividers                            |
+| `accent`, `on-accent`     | Primary actions and selection; text on accent   |
+| `danger`                  | Errors and destructive actions                  |
+| `protein`, `carbs`, `fat` | The parts of the energy on a nutrition card     |
+| `scrim`                   | Darkens the screen behind a dialog              |
+| `category-*`              | One for each of the ten default categories      |
 
 A test checks that every text colour meets WCAG AA contrast (4.5:1) on both backgrounds in both themes.
 
@@ -31,6 +32,8 @@ System font, so Thai uses the device's own Thai typeface. Use the `Text` compone
 ## Components
 
 `Screen`, `Text`, `Button`, `Chip`, `TextField`, `SegmentedControl`, `SwitchRow`, `EmptyState`, `FloatingButton`, `HeaderButton`, `DateTimeDialog` and `ChoiceDialog`, in `src/components/ui`.
+
+Plans have `TaskCard`, `NutritionCard` and `FactsRow`, in `src/features/markdown`. An emoji at the start of a step or ingredient is shown on a tile, where a picture could be.
 
 ## App icon
 

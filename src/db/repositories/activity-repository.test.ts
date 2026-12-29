@@ -110,6 +110,15 @@ it('leaves activities alone when their template is edited or deleted', () => {
   expect(ticks(id)).toEqual([false, true]);
 });
 
+it('unticks only the given checkboxes, and none once it is finished', () => {
+  const id = start(addTemplate(), [true, true]);
+  repository.clearItems(id, [1]);
+  expect(ticks(id)).toEqual([true, false]);
+  repository.complete(id);
+  repository.clearItems(id, [0]);
+  expect(ticks(id)).toEqual([true, false]);
+});
+
 describe('finishing', () => {
   it.each(['complete', 'skip'] as const)('can %s and reopen without losing ticks', (action) => {
     const id = start();

@@ -11,6 +11,9 @@ import { HeaderButton } from '@/components/ui/header-button';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Text } from '@/components/ui/text';
 import type { OwnContent } from '@/db/repositories/activity-repository';
+import { firstLineOf, type EditorText } from '@/features/markdown/editor-text';
+import { MarkdownInput } from '@/features/markdown/markdown-input';
+import { MarkdownView } from '@/features/markdown/markdown-view';
 import { readRichText } from '@/features/markdown/rich-text';
 import { RichTextInput } from '@/features/markdown/rich-text-input';
 import { askForReminders } from '@/features/reminders/reminder-store';
@@ -30,14 +33,14 @@ import { PlanFields, usePlanProblems } from './plan-fields';
 import { shortenTitle } from './shorten-title';
 import { useDescribePlan } from './use-describe-plan';
 
-type Mode = 'write' | 'details';
+type Mode = 'write' | 'preview' | 'details';
 
 type OwnActivityEditorProps = {
   screenTitle: string;
   title: string;
   categoryId: string;
-  /** The text as HTML from `toRichText`. */
-  text: string;
+  /** From `toEditorText`. */
+  text: EditorText;
   /** Only for a new activity. The time of an existing one has its own screen. */
   plan?: PlanChoice;
   onSave: (content: OwnContent, choice: PlanChoice | undefined) => void;
@@ -62,7 +65,13 @@ export function OwnActivityEditor(props: OwnActivityEditorProps) {
   const colors = useThemeColors();
 
   const input = useRef<EnrichedTextInputInstance>(null);
-  const [mode, setMode] = useState<Mode>(props.startsOnPlan ? 'details' : 'write');
+  /** Only for text that the visual editor can't hold. It is saved exactly as written. */
+  const written = 'markdown' in text ? text.markdown : undefined;
+  const [markdown, setMarkdown] = useState(written);
+  const [mode, setMode] = useState<Mode>(
+    // An answer from an assistant is read first, and changed only if something is wrong.
+    props.startsOnPlan ? 'details' : isDraft && written !== undefined ? 'preview' : 'write',
+  );
   const [title, setTitle] = useState(props.title);
   const [categoryId, setCategoryId] = useState(props.categoryId);
   const [choice, setChoice] = useState(props.plan);
@@ -73,8 +82,14 @@ export function OwnActivityEditor(props: OwnActivityEditorProps) {
   const isSaving = useRef(false);
   const problems = usePlanProblems(choice);
 
+  // Next to Preview there is no room for the longer one.
+  const timeLabel = markdown === undefined ? 'own.mode.time' : 'own.mode.timeOnly';
   const hasChanges =
-    title !== props.title || categoryId !== props.categoryId || choice !== props.plan || hasNewText;
+    title !== props.title ||
+    categoryId !== props.categoryId ||
+    choice !== props.plan ||
+    markdown !== written ||
+    hasNewText;
   useConfirmDiscard(hasChanges, isSaved);
 
   useEffect(() => {
@@ -87,9 +102,8 @@ export function OwnActivityEditor(props: OwnActivityEditorProps) {
   }, [isSaved]);
 
   /** Saves, or shows what has to be corrected first. Returns whether it was saved. */
-  const saveText = (html: string) => {
-    const { markdown, firstLine } = readRichText(html);
-    const name = title.trim() || shortenTitle(firstLine);
+  const saveText = (content: { markdown: string; firstLine: string }) => {
+    const name = title.trim() || shortenTitle(content.firstLine);
     if (!name) {
       setIsEmpty(true);
       setMode('write');
@@ -100,7 +114,7 @@ export function OwnActivityEditor(props: OwnActivityEditorProps) {
       return false;
     }
     onSave(
-      { title: name, categoryId, markdown },
+      { title: name, categoryId, markdown: content.markdown },
       choice && { ...choice, plan: firstOf(choice, new Date()) },
     );
     return true;
@@ -110,14 +124,21 @@ export function OwnActivityEditor(props: OwnActivityEditorProps) {
     // Ignores a second tap while the editor hands over its text, or before the screen closes.
     if (isSaving.current) return;
     isSaving.current = true;
-    const html = await input.current?.getHTML().catch((error: unknown) => {
-      console.error('Reading the text failed', error);
-      return undefined;
-    });
+    const html =
+      markdown === undefined
+        ? await input.current?.getHTML().catch((error: unknown) => {
+            console.error('Reading the text failed', error);
+            return undefined;
+          })
+        : undefined;
     let isDone = false;
     attempt(t, () => {
+      if (markdown !== undefined) {
+        isDone = saveText({ markdown, firstLine: firstLineOf(markdown) });
+        return;
+      }
       if (html === undefined) throw new Error('The editor gave no text');
-      isDone = saveText(html);
+      isDone = saveText(readRichText(html));
     });
     isSaving.current = isDone;
     if (isDone) setIsSaved(true);
@@ -140,7 +161,10 @@ export function OwnActivityEditor(props: OwnActivityEditorProps) {
         onChange={setMode}
         options={[
           { value: 'write', label: t('editor.mode.write') },
-          { value: 'details', label: t(choice ? 'own.mode.time' : 'editor.field.category') },
+          ...(markdown === undefined
+            ? []
+            : [{ value: 'preview' as const, label: t('editor.mode.preview') }]),
+          { value: 'details', label: t(choice ? timeLabel : 'editor.field.category') },
         ]}
       />
       <View className="flex-1" style={{ paddingBottom: isKeyboardVisible ? 0 : insets.bottom }}>
@@ -192,16 +216,47 @@ export function OwnActivityEditor(props: OwnActivityEditorProps) {
               ) : null}
             </PlanSummary>
           ) : null}
-          <RichTextInput
-            inputRef={input}
-            defaultValue={text}
-            label={t('own.text')}
-            placeholder={t('own.text.placeholder')}
-            onType={() => setIsEmpty(false)}
-            onFirstChange={() => setHasNewText(true)}
-            onFocusChange={setIsInText}
-          />
+          {'html' in text ? (
+            <RichTextInput
+              inputRef={input}
+              defaultValue={text.html}
+              label={t('own.text')}
+              placeholder={t('own.text.placeholder')}
+              onType={() => setIsEmpty(false)}
+              onFirstChange={() => setHasNewText(true)}
+              onFocusChange={setIsInText}
+            />
+          ) : (
+            <>
+              {isKeyboardVisible ? null : (
+                <Text variant="detail" className="px-gutter pt-2">
+                  {t('own.markdown.hint')}
+                </Text>
+              )}
+              <MarkdownInput
+                startsAtTop
+                value={markdown ?? ''}
+                onChange={(value) => {
+                  setMarkdown(value);
+                  setIsEmpty(false);
+                }}
+                onFocusChange={setIsInText}
+              />
+            </>
+          )}
         </View>
+        {mode === 'preview' ? (
+          <ScrollView contentContainerClassName="gap-4 px-gutter py-5">
+            <Text variant="display" accessibilityRole="header">
+              {title}
+            </Text>
+            {markdown?.trim() ? (
+              <MarkdownView source={markdown} title={title} />
+            ) : (
+              <Text tone="muted">{t('editor.preview.empty')}</Text>
+            )}
+          </ScrollView>
+        ) : null}
         {mode === 'details' ? (
           <ScrollView contentContainerClassName="gap-6 px-gutter py-5">
             {choice ? <PlanFields {...choice} onChange={setChoice} /> : null}

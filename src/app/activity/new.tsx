@@ -10,6 +10,8 @@ import { DEFAULT_CATEGORY_ID } from '@/features/templates/template-draft';
 import { useTimeZone } from '@/hooks/use-time-zone';
 import { useI18n } from '@/i18n/use-i18n';
 
+const EMPTY_TEXT = { html: '' };
+
 /** Writes and schedules an activity without a template. */
 export default function NewActivityScreen() {
   const { t } = useI18n();
@@ -28,7 +30,7 @@ export default function NewActivityScreen() {
       screenTitle={t('own.new')}
       title=""
       categoryId={DEFAULT_CATEGORY_ID}
-      text=""
+      text={EMPTY_TEXT}
       plan={initial}
       onSave={(content, choice = initial) => scheduleOwnActivity(content, choice)}
       onSaved={({ plan } = initial) => returnTo(router, from, plan)}

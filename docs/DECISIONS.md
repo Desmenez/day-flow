@@ -289,3 +289,25 @@ One missing comma makes a JSON answer unreadable, and so does an answer that was
 ## 68. Busy times without titles, off at first (2026-12-29)
 
 Agreed with the owner. An AI only needs to know when the user is busy. Each time can be left out. Moving activities that are already planned was left out of M9, because the AI would need their titles.
+
+## 69. Plans with descriptions, nutrition and explained steps (2026-12-29)
+
+Asked for by the owner, whose AI plans had only checkboxes. The prompt had asked for that, partly because the visual editor can't hold tables. Now it asks for everything needed to do the activity, and for nothing extra when it is something simple like a call. The first line stays `dayflow: schedule 1`, because old and new answers can both be read.
+
+**Cost:** answers are longer, and AIs differ more in what they write. Nutrition numbers are the AI's estimates, and the app says "estimated".
+
+## 70. The look comes from ordinary Markdown (2026-12-29)
+
+Cards for ingredients, steps and nutrition are recognised from the text: "name — amount — kcal", a bold step with its explanation on the next line, and a table with energy and protein, carbs or fat. There is no database change and no format of our own, so files, backups and other apps still work. It also applies to plans that were saved before.
+
+**Cost:** an AI that writes it differently gives an ordinary list or table. Nothing is left out then.
+
+An emoji stands where the owner's example had a photo. Photos need their own storage (decision 45) and are the next step.
+
+Words the app adds inside a plan, such as "Step 1", follow the plan's language and not the phone's. Otherwise one line would mix Thai and English.
+
+## 71. Two editors for own activities (2026-12-29)
+
+The visual editor would turn a table or an explained step into plain lines, and the app only warned about it. Now such a text opens as Markdown, with a preview, and is saved exactly as written. This changes decision 39 for these texts only.
+
+**Cost:** the user sees the formatting signs of these plans while changing them.

@@ -14,6 +14,8 @@ const INLINE = new Set([
 /** A new line within a paragraph is kept only directly in it. */
 const isSimpleText = (node: Nodes, canBreak = false): boolean => {
   if (node.type === 'link' && node.title) return false;
+  // The editor would join these lines, such as a step and its explanation.
+  if (node.type === 'text' && node.value.includes('\n')) return false;
   if (!('children' in node)) return true;
   return node.children.every(
     (child) =>

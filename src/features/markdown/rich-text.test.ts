@@ -120,6 +120,8 @@ describe('fitsRichText', () => {
     '---\ntitle: a\n---\nText',
     'a <b>b</b>',
     '- a\\\n  b',
+    '- [ ] **a**\n  b',
+    'a\nb',
     '**a\\\nb**',
     '[a](https://b.c "title")',
   ])('sees that this would change: %j', (markdown) => {

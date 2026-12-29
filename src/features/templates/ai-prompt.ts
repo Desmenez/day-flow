@@ -6,16 +6,36 @@ type Outline = { request: string; sections: string };
 
 const CHECKLIST = '- [ ] one step per line';
 
+/** The two lines of a step that Dayflow shows as a step with an explanation. */
+export const STEP_LINES = `- [ ] 🥣 **Short name of the step**
+  What exactly to do, with amounts and times.`;
+
+/** What makes a plan easy to follow, in both prompts. */
+export const WRITING_RULES = [
+  '- Write each step on two lines: "- [ ] ", one fitting emoji and its short name in bold, then the explanation on the next line, indented by two spaces. Don\'t number the steps.',
+  '- Write each ingredient, item or exercise on one line: "- [ ] ", one fitting emoji, its name, " — " and the amount.',
+  '- Tables are fine where they help. No pictures, links or HTML.',
+];
+
 const RECIPE: Outline = {
   request: 'Write a recipe for: [what you want to cook]',
-  sections: `## Nutrition
-(a table)
+  sections: `One or two sentences about the dish.
 
-## Ingredients
-- [ ] one ingredient per line, with the amount
+Prep 5 min · 1 serving · Easy
 
-## Instructions
-${CHECKLIST}`,
+## Nutrition
+| Energy | Protein | Carbs | Fat |
+| --- | --- | --- | --- |
+| 550 kcal | 23 g | 84 g | 14 g |
+
+## 🛒 Ingredients
+- [ ] 🥣 Oats — 50 g — 190 kcal
+
+## 👩‍🍳 Instructions
+${STEP_LINES}
+
+## 💡 Tips
+- a few useful tips`,
 };
 
 const WORKOUT: Outline = {
@@ -24,7 +44,7 @@ const WORKOUT: Outline = {
 ${CHECKLIST}
 
 ## Exercises
-- [ ] one exercise per line, with sets, repetitions and rest
+- [ ] 🏋️ Squats — 3 sets of 12, 60 seconds of rest
 
 ## Cool-down
 ${CHECKLIST}`,
@@ -44,11 +64,13 @@ ${CHECKLIST}
 
 const GENERAL: Outline = {
   request: 'Write a step-by-step plan for: [the activity]',
-  sections: `## What you need
-- [ ] one item per line
+  sections: `One or two sentences about it.
 
-## Steps
-${CHECKLIST}`,
+## 🧺 What you need
+- [ ] 🔑 Name — amount
+
+## 📝 Steps
+${STEP_LINES}`,
 };
 
 const OUTLINES: Partial<Record<string, Outline>> = {
@@ -84,7 +106,7 @@ Rules:
 - category must be one of: ${categoryIds.join(', ')}.
 - duration is the total time in minutes, as a number only.
 - Use "- [ ]" for everything that can be ticked off.
-- Do not use HTML.
-- Write the content in ${languageName}. Keep the words title, category, duration and tags, and the category itself, in English.
+${WRITING_RULES.join('\n')}
+- Write all content, also the headings, facts and table, in ${languageName}. Keep the words title, category, duration and tags, and the category itself, in English.
 `;
 }

@@ -20,16 +20,27 @@ const TOOLS: {
   { format: 'bold', icon: 'format-bold', label: 'editor.format.bold' },
 ];
 
-type MarkdownInputProps = { value: string; onChange: (value: string) => void };
+const TOP: TextSelection = { start: 0, end: 0 };
 
-export function MarkdownInput({ value, onChange }: MarkdownInputProps) {
+type MarkdownInputProps = {
+  value: string;
+  onChange: (value: string) => void;
+  onFocusChange?: (isFocused: boolean) => void;
+  /** Android otherwise opens a long text at its end. */
+  startsAtTop?: boolean;
+};
+
+export function MarkdownInput(props: MarkdownInputProps) {
+  const { value, onChange, onFocusChange, startsAtTop = false } = props;
   const { t } = useI18n();
   const themeColors = useThemeColors();
   const input = useRef<TextInput>(null);
-  const selection = useRef<TextSelection>({ start: value.length, end: value.length });
-  // Set only while moving the cursor after a toolbar press. Controlling the
+  const selection = useRef<TextSelection>(
+    startsAtTop ? TOP : { start: value.length, end: value.length },
+  );
+  // Set only when opening, and while moving the cursor after a toolbar press. Controlling the
   // selection all the time makes typing jump on Android.
-  const [forcedSelection, setForcedSelection] = useState<TextSelection>();
+  const [forcedSelection, setForcedSelection] = useState(startsAtTop ? TOP : undefined);
 
   const apply = (format: Format) => {
     const result = formatText(value, selection.current, format);
@@ -46,6 +57,8 @@ export function MarkdownInput({ value, onChange }: MarkdownInputProps) {
         multiline
         value={value}
         onChangeText={onChange}
+        onFocus={() => onFocusChange?.(true)}
+        onBlur={() => onFocusChange?.(false)}
         selection={forcedSelection}
         onSelectionChange={({ nativeEvent }) => {
           selection.current = nativeEvent.selection;

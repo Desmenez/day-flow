@@ -17,7 +17,6 @@ import { firstOf } from '@/features/activities/plan';
 import { findPlanProblems } from '@/features/activities/plan-problems';
 import { useDescribePlan } from '@/features/activities/use-describe-plan';
 import { returnTo, type ScheduleParams } from '@/features/calendar/schedule-params';
-import { fitsRichText } from '@/features/markdown/rich-text-limits';
 import { askForReminders } from '@/features/reminders/reminder-store';
 import { describeReminder } from '@/features/reminders/reminders';
 import { templateRepository } from '@/features/templates/template-store';
@@ -115,15 +114,8 @@ function Check({ rows, isCutOff, leftOut, otherZone }: PastedAnswer) {
   };
 
   const edit = useCallback(
-    ({ key, content }: ScheduleRow) => {
-      const open = () => router.push({ pathname: '/ai/edit', params: { key } });
-      if (content.kind === 'template' || fitsRichText(content.markdown)) return open();
-      Alert.alert(t('own.simplify.title'), t('own.simplify.body'), [
-        { text: t('common.cancel'), style: 'cancel' },
-        { text: t('own.simplify.confirm'), onPress: open },
-      ]);
-    },
-    [router, t],
+    ({ key }: ScheduleRow) => router.push({ pathname: '/ai/edit', params: { key } }),
+    [router],
   );
 
   const warnings = [

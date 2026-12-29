@@ -312,6 +312,7 @@ export const en = {
   'routines.missing.title': 'This routine no longer exists',
   'own.new': 'New activity',
   'own.edit': 'Edit activity',
+  'own.mode.timeOnly': 'Time',
   'own.mode.time': 'Time and reminder',
   'own.text': 'Notes',
   'own.text.placeholder': 'Write anything: notes, steps, a shopping list…',
@@ -468,10 +469,21 @@ export const en = {
   'import.shareEmpty.title': "This couldn't be received",
   'import.shareEmpty.body':
     'Save the file to your phone, then open Library and choose "Import files".',
-  'own.simplify.title': 'Edit with simpler formatting?',
-  'own.simplify.body':
-    "This text has something the editor can't keep, such as a table, a picture or a list inside a list. If you save, it becomes plain lines.",
-  'own.simplify.confirm': 'Edit anyway',
+  'own.markdown.hint':
+    'This plan has a table or explained steps, so you see its formatting signs here. Preview shows how it will look.',
+  'tasks.done': 'Done',
+  'tasks.step': 'Step {number}',
+  'tasks.prepare': 'Get these ready',
+  'tasks.count': '{checked}/{total}',
+  'tasks.progress': 'Progress',
+  'tasks.clear': 'Start again',
+  'tasks.clear.title': 'Start these steps again?',
+  'tasks.clear.body': 'Ticks that will be removed: {count}. Other ticks stay.',
+  'tasks.clear.confirm': 'Remove ticks',
+  'nutrition.energy': 'Estimated energy',
+  'nutrition.protein': 'Protein',
+  'nutrition.carbs': 'Carbs',
+  'nutrition.fat': 'Fat',
   'markdown.image.notImported': "This image isn't stored in Dayflow",
   'markdown.image.failed': "This image couldn't be loaded",
 } as const;

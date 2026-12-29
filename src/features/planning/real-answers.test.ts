@@ -1,8 +1,12 @@
+import { toString } from 'mdast-util-to-string';
+
+import { parseMarkdown } from '@/features/markdown/parse-markdown';
+import { isTaskList, readFacts, readNutrition, taskListKind } from '@/features/markdown/plan-parts';
 import { applyPaste, EMPTY_DRAFT } from '@/features/templates/template-draft';
 
 import { readAnswer } from './read-answer';
 import { readRepeat } from './read-values';
-import { toRow } from './schedule-rows';
+import { toRow, type ScheduleRow } from './schedule-rows';
 
 /** Answers that Claude Haiku and Sonnet really gave to Dayflow's prompts on 2026-12-29. */
 const haikuEn = `\`\`\`
@@ -259,6 +263,107 @@ tags:
 - [ ] ตักราดข้าวสวยร้อน ๆ เสิร์ฟพร้อมไข่ดาวตามชอบ
 \`\`\``;
 
+/** Claude Sonnet's answer to the prompt that also asks for descriptions, nutrition and steps. */
+const sonnetFull = `\`\`\`
+dayflow: schedule 1
+timezone: Asia/Bangkok
+
+## Full-body home workout
+date: 2026-12-30 Wed
+start: 18:00
+end: 18:40
+category: exercise
+reminder: 10
+
+A 40-minute bodyweight session with no equipment: warm-up, three rounds of an 8-exercise circuit, and a cool-down.
+
+### 🧺 What to prepare
+- [ ] 💧 Water — 1 bottle (500–750 ml)
+- [ ] ⏱️ Phone timer — set to 40 s work, 20 s rest
+- [ ] 🧘 Mat or towel — 1, optional
+- [ ] 👟 Workout clothes and trainers — 1 set
+
+### 🏋️ Circuit exercises
+- [ ] 🦵 Bodyweight squats — 40 s
+- [ ] 💪 Push-ups (on knees if needed) — 40 s
+- [ ] 🚶 Alternating reverse lunges — 40 s
+- [ ] 🍑 Glute bridges — 40 s
+- [ ] 🦸 Superman holds — 40 s
+- [ ] 🪑 Pike push-ups — 40 s
+- [ ] 🧗 Mountain climbers — 40 s
+- [ ] 🧱 Forearm plank — 40 s
+
+### 📝 Steps
+- [ ] 🔥 **Warm up**
+  For 7 minutes: 2 minutes marching or light jogging on the spot, 1 minute arm circles, 1 minute hip circles, 1 minute leg swings, then 2 minutes of slow squats and easy lunges.
+- [ ] 1️⃣ **Circuit round one**
+  Do all 8 exercises in the order above, 40 seconds work and 20 seconds rest. This takes 8 minutes. Go at a steady pace and learn the movements. Then rest 1 minute.
+- [ ] 2️⃣ **Circuit round two**
+  Repeat all 8 exercises and try to match or beat your reps from round one. Then rest 1 minute and drink some water.
+- [ ] 3️⃣ **Circuit round three**
+  Repeat all 8 exercises one last time. Slow down if needed, but keep good form.
+- [ ] 🧘 **Cool down**
+  For 7 minutes, breathe slowly and stretch the quads, hamstrings, hips, chest, shoulders and lower back, holding each stretch for about 30 seconds on each side.
+
+### 💡 Tips
+- Keep your back straight and your core tight in squats, lunges, push-ups and planks.
+- For an easier session, work 30 seconds and rest 30 seconds.
+- Stop if you feel sharp pain, chest pain or dizziness.
+
+## Cook Thai green curry for two
+date: 2026-12-31 Thu
+start: 18:00
+end: 19:00
+category: cooking
+reminder: 10
+
+Creamy green curry with chicken and Thai eggplant, served with jasmine rice.
+
+Prep 15 min · 2 servings · Easy
+
+### Nutrition
+| Energy | Protein | Carbs | Fat |
+| --- | --- | --- | --- |
+| 920 kcal | 41 g | 83 g | 48 g |
+
+### 🧺 What to prepare
+- [ ] 🍗 Boneless skinless chicken thigh — 300 g — 360 kcal
+- [ ] 🥥 Coconut milk — 400 ml — 760 kcal
+- [ ] 🟢 Green curry paste — 50 g — 60 kcal
+- [ ] 🍆 Thai eggplant — 150 g — 40 kcal
+- [ ] 🌿 Thai basil leaves — 1 cup — 5 kcal
+- [ ] 🍃 Kaffir lime leaves — 4 leaves — 0 kcal
+- [ ] 🌶️ Red chilli — 1 large — 10 kcal
+- [ ] 🐟 Fish sauce — 1½ tbsp — 15 kcal
+- [ ] 🍯 Palm sugar — 1 tbsp — 50 kcal
+- [ ] 🥣 Chicken stock — 100 ml — 5 kcal
+- [ ] 🍚 Jasmine rice, uncooked — 150 g — 540 kcal
+- [ ] 💧 Water for the rice — 225 ml — 0 kcal
+
+### 📝 Steps
+- [ ] 🍚 **Start the rice**
+  Rinse 150 g rice until the water is mostly clear. Add 225 ml water, bring to a boil, cover and simmer on low for 15 minutes. Turn off the heat and leave it covered for 10 minutes.
+- [ ] 🔪 **Cut the ingredients**
+  Slice the chicken into bite-size strips, quarter the eggplants, slice the chilli and tear the lime leaves. Keep the raw chicken apart from the vegetables, and wash the board, knife and your hands afterwards. Cut the eggplants last or keep them in salted water so they don't brown.
+- [ ] 🥥 **Fry the curry paste**
+  Heat 120 ml of the thick coconut milk in a pot over medium heat for 2–3 minutes. Add the 50 g curry paste and stir for 2–3 minutes until fragrant and the oil starts to separate.
+- [ ] 🍗 **Cook the chicken**
+  Add the chicken and stir for 3–4 minutes until the outside is no longer pink.
+- [ ] 🍲 **Simmer the curry**
+  Add the rest of the coconut milk, 100 ml stock and the lime leaves. Bring to a gentle simmer. Add the eggplant and cook for 8–10 minutes, until it is tender and the chicken is cooked through.
+- [ ] 🧂 **Season to taste**
+  Add 1 tbsp fish sauce and 1 tbsp palm sugar, stir and taste. Add the remaining ½ tbsp fish sauce if it needs more salt.
+- [ ] 🌿 **Finish and serve**
+  Turn off the heat, stir in the basil and chilli, and serve in two bowls with the rice.
+
+### 💡 Tips
+- Keep the curry at a gentle simmer so the coconut milk stays smooth.
+- Curry pastes vary in heat, so start with 35 g if you prefer it mild.
+- Buy the ingredients before Thursday, as shops may be busy on New Year's Eve.
+
+end of schedule
+\`\`\``;
+
 const now = new Date('2026-12-29T04:30:00Z');
 const timeZone = 'Asia/Bangkok';
 const templates = [
@@ -343,4 +448,22 @@ it.each([haikuRecipe, sonnetRecipe])('reads real recipes', (pasted) => {
     expect(Number(draft.duration)).toBeGreaterThan(0);
     expect(draft.markdown).not.toContain('```');
   }
+});
+
+it('finds every part of a full answer', () => {
+  const partsOf = (row?: ScheduleRow) => {
+    if (row?.content.kind !== 'own') throw new Error('No text');
+    const nodes = parseMarkdown(row.content.markdown).children;
+    return nodes.flatMap((node, index) => {
+      if (node.type === 'paragraph') return readFacts(node) ? 'facts' : 'text';
+      if (node.type === 'table') return readNutrition(node) ? 'nutrition' : 'table';
+      if (node.type !== 'list') return [];
+      const above = nodes[index - 1];
+      return isTaskList(node) ? taskListKind(node, above && toString(above)) : 'bullets';
+    });
+  };
+  const [workout, curry] = rowsOf(sonnetFull);
+  expect([workout?.notes, curry?.notes]).toEqual([[], []]);
+  expect(partsOf(workout)).toEqual(['text', 'items', 'items', 'steps', 'bullets']);
+  expect(partsOf(curry)).toEqual(['text', 'facts', 'nutrition', 'items', 'steps', 'bullets']);
 });

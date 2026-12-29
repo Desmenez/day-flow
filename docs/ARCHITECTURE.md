@@ -38,6 +38,7 @@ Dependencies point downwards: routes → features → repositories → SQLite. F
 - **Renderer** (`markdown-view.tsx` and the files it uses): the tree to native views.
 - **Checkboxes** (`list-tasks.ts`, `task-item.tsx`, `task-state.ts`): their order, and their state while an activity is open.
 - **Writing Markdown** (`markdown-input.tsx`, `format-text.ts`): the template editor's text field and its toolbar.
+- **Parts of a plan** (`plan-parts.ts`): finds ingredients, steps, nutrition and short facts in the tree. `task-card.tsx`, `nutrition-card.tsx` and `facts-row.tsx` draw them. What isn't recognised is drawn as usual.
 - **Writing with visible formatting** (`rich-text-input.tsx`, `rich-text.ts`): the editor for own activities. It works in HTML. `toRichText` and `readRichText` convert, so only Markdown is saved.
 
 Safety: raw HTML is shown as text, only web, email and phone links open, and only HTTPS images load.
@@ -119,7 +120,7 @@ After a restart, `expo-notifications` sets future reminders again without openin
 
 Another app can send text or files. `src/app/+native-intent.ts` hears about it and `share-listener.tsx` opens the import on top of the current screen, so unsaved text stays. The listener also looks when Dayflow opens or returns, because a share that comes while the app is starting isn't announced. Shared text is never passed to `getResolvedSharedPayloadsAsync`, which opens links on the internet.
 
-`fitsRichText` in `src/features/markdown` tells whether the editor for own activities can hold a text. If not, the user is warned before editing.
+`toEditorText` in `src/features/markdown` chooses the editor for an own activity. Text that the visual editor can't hold is changed as Markdown, with a preview, and saved exactly as written.
 
 ## Plan with AI
 

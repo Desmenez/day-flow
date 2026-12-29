@@ -6,6 +6,8 @@ export type TaskState = {
   checked: readonly boolean[];
   /** Called with the checkbox's place in the document. Without it, checkboxes are locked. */
   onToggle?: (position: number) => void;
+  /** Unticks these. Without it, nothing offers to. */
+  onClear?: (positions: readonly number[]) => void;
 };
 
 /**

@@ -181,10 +181,11 @@ function cleanMarkdown(text: string) {
   return { markdown: markdown.trim(), hadPictures: pictures.length > 0, isShortened };
 }
 
-/** The words of a text on one line, for example "Warm up · Run 5 km". */
+/** The words of a text on one line, for example "Warm up · Run 5 km". Tables don't fit on it. */
 export const previewOf = (markdown: string): string =>
   parseMarkdown(markdown)
-    .children.flatMap((node) => (node.type === 'list' ? node.children : [node]))
+    .children.filter((node) => node.type !== 'table')
+    .flatMap((node) => (node.type === 'list' ? node.children : [node]))
     .map((node) => toString(node).replace(/\s+/g, ' ').trim())
     .filter(Boolean)
     .join(' · ');

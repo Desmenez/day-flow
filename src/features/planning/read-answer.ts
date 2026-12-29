@@ -112,6 +112,8 @@ function splitActivities(lines: string[], hasStart: boolean) {
   let timeZone: string | undefined;
   let textLines: string[] = [];
   let isInFields = false;
+  /** Of the headings that start an activity. Smaller ones are parts of its text. */
+  let level: number | undefined;
   const finish = () => {
     const last = activities.at(-1);
     if (last) last.text = trimText(textLines);
@@ -122,7 +124,10 @@ function splitActivities(lines: string[], hasStart: boolean) {
     const heading = match(HEADING, line);
     if (heading) {
       // Without the first line, this could be any text with headings.
-      if (startsActivity(lines, index) || (hasStart && heading[1] === '##')) {
+      const depth = heading[1]?.length ?? 0;
+      const isPart = level !== undefined && depth > level;
+      if (!isPart && (startsActivity(lines, index) || (hasStart && depth === 2))) {
+        level ??= depth;
         finish();
         activities.push({ title: cleanValue(heading[2] ?? ''), fields: {}, text: '' });
         isInFields = true;

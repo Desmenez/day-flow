@@ -6,7 +6,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { isOwn } from '@/db/repositories/activity-repository';
 import { activityRepository, changeOwnActivity } from '@/features/activities/activity-store';
 import { OwnActivityEditor } from '@/features/activities/own-activity-editor';
-import { toRichText } from '@/features/markdown/rich-text';
+import { toEditorText } from '@/features/markdown/editor-text';
 import { useI18n } from '@/i18n/use-i18n';
 
 /** Changes the text of an activity the user wrote. */
@@ -20,7 +20,7 @@ export default function EditActivityScreen() {
     const activity = activityRepository.get(id);
     if (!activity || !isOwn(activity)) return undefined;
     const checked = activityRepository.listItems(id).map((item) => item.checkedAt !== null);
-    return { activity, text: toRichText(activity.markdown, checked) };
+    return { activity, text: toEditorText(activity.markdown, checked) };
   });
 
   if (!saved) {

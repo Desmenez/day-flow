@@ -101,6 +101,13 @@ it('keeps smaller headings in the text, and shows an activity without fields', (
   expect(answer.activities[0]?.text).toBe('### Before\n- [ ] Warm up');
 });
 
+it('keeps a part whose first line looks like a detail', () => {
+  const part = '### Exercises\n- Repeat: 3 times\n- [ ] 🏋️ Squats — 10';
+  const answer = read(body.replace('- [ ] Warm up', part));
+  expect(titles(answer)).toEqual(['Run', 'Clean the house']);
+  expect(answer.activities[0]?.text).toBe(`${part}\n- [ ] Run 5 km`);
+});
+
 it('uses the last of several answers', () => {
   const changed = fenced.replace('06:30', '07:00').replace('## Run', '## Run later');
   expect(titles(read(`${fenced}\n\nOK, changed:\n\n${changed}`))[0]).toBe('Run later');

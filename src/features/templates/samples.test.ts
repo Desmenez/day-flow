@@ -26,5 +26,5 @@ it('asks for a format that the app can read back', () => {
 
   expect(frontMatterIsInvalid).toBe(false);
   expect(draft).toMatchObject({ categoryId: 'cooking', duration: '30', tags: 'example' });
-  expect(prompt).toContain('Write the content in Thai');
+  expect(prompt).toContain('Write all content, also the headings, facts and table, in Thai');
 });

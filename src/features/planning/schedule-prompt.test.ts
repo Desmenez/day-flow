@@ -60,7 +60,7 @@ it.each([
   ['', 'en', 'English'],
 ] as const)('asks for the language of "%s" in an app in "%s"', (request, language, expected) => {
   const prompt = buildSchedulePrompt({ ...options, request, language });
-  expect(prompt).toContain(`Write titles and steps in ${expected}.`);
+  expect(prompt).toContain(`Write titles, headings, tables and all text in ${expected}.`);
   if (!request) expect(prompt).toContain('[write what you want to plan here]');
 });
 

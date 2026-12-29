@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { readTasks } from '@/features/activities/activity-store';
 import { OwnActivityEditor } from '@/features/activities/own-activity-editor';
 import { PlanForm } from '@/features/activities/plan-form';
-import { toRichText } from '@/features/markdown/rich-text';
+import { toEditorText } from '@/features/markdown/editor-text';
 import { useI18n } from '@/i18n/use-i18n';
 
 import { CheckAnswer } from './check-answer';
@@ -43,7 +43,7 @@ export function EditRow() {
       screenTitle={t('own.edit')}
       title={content.title}
       categoryId={content.categoryId}
-      text={toRichText(content.markdown, checked)}
+      text={toEditorText(content.markdown, checked)}
       plan={choice}
       isDraft
       startsOnPlan={findRowProblem(row, new Date()) !== undefined}
