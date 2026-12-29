@@ -28,6 +28,7 @@ import {
 import { runInTransaction } from '../transaction';
 import type { Database, Transaction } from '../types';
 import type { WallTime } from '@/utils/wall-time';
+import { deleteEntries, endEntries, moveEntries } from './mini-app-entries';
 import { readOccurrenceId, toOccurrence, type Repeat } from './occurrences';
 import {
   addSeries,
@@ -574,7 +575,9 @@ export function createActivityRepository(
         const { icon, color, markdown, durationMinutes } = activity;
         const copied = { templateId, templateRevision, title, description, categoryId };
         const content = { ...copied, icon, color, markdown, durationMinutes };
-        return addSeries(tx, { createId, now }, content, when, reminderMinutes, repeat);
+        const firstId = addSeries(tx, { createId, now }, content, when, reminderMinutes, repeat);
+        moveEntries(tx, id, firstId);
+        return firstId;
       });
     },
 
@@ -618,6 +621,7 @@ export function createActivityRepository(
           .where(and(plannedFrom(key.seriesId, key.date), ne(activities.id, id)))
           .run();
         endSeries(tx, { createId, now }, key.seriesId, key.date);
+        endEntries(tx, key.seriesId, key.date);
       });
     },
 
@@ -631,6 +635,7 @@ export function createActivityRepository(
           .where(or(plannedFrom(seriesId, from), eq(activities.id, openedId)))
           .run();
         endSeries(tx, { createId, now }, seriesId, from);
+        endEntries(tx, seriesId, from);
       });
     },
 
@@ -751,6 +756,7 @@ export function createActivityRepository(
           .where(eq(activities.id, id))
           .returning({ seriesId: activities.seriesId, date: activities.occurrenceDate })
           .all();
+        deleteEntries(tx, id);
         const { seriesId, date } = row ?? readOccurrenceId(id) ?? {};
         // The repeat would otherwise give this date again.
         if (!seriesId || !date || !findPart(tx, seriesId, date)) return;

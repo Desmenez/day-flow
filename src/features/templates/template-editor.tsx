@@ -1,7 +1,7 @@
 import { Stack, useRouter } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Alert, KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HeaderButton } from '@/components/ui/header-button';
@@ -10,6 +10,7 @@ import { Text } from '@/components/ui/text';
 import type { Template, TemplateInput } from '@/db/repositories/template-repository';
 import { MarkdownInput } from '@/features/markdown/markdown-input';
 import { MarkdownView } from '@/features/markdown/markdown-view';
+import { PlanScrollView } from '@/features/markdown/plan-scroll-view';
 import type { PhotoPlace } from '@/features/markdown/photo-edit-context';
 import { splitCover, writeCover, writeTaskPhoto } from '@/features/markdown/photo-text';
 import { takeAskedPictures } from '@/features/photos/asked-pictures';
@@ -183,7 +184,7 @@ export function TemplateEditor({ template, imported }: TemplateEditorProps) {
           />
         ) : null}
         {mode === 'preview' ? (
-          <ScrollView contentContainerClassName="gap-4 px-gutter py-5">
+          <PlanScrollView contentContainerClassName="gap-4 px-gutter py-5">
             <PhotoEditing cover={cover} onChange={changePhoto}>
               {text.trim() ? (
                 <MarkdownView source={text} />
@@ -191,7 +192,7 @@ export function TemplateEditor({ template, imported }: TemplateEditorProps) {
                 <Text tone="muted">{t('editor.preview.empty')}</Text>
               )}
             </PhotoEditing>
-          </ScrollView>
+          </PlanScrollView>
         ) : null}
       </View>
     </KeyboardAvoidingView>

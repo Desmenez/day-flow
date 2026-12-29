@@ -7,7 +7,10 @@ import { isOwn } from '@/db/repositories/activity-repository';
 import { activityRepository, changeOwnActivity } from '@/features/activities/activity-store';
 import { OwnActivityEditor } from '@/features/activities/own-activity-editor';
 import { toEditorText } from '@/features/markdown/editor-text';
+import { EntriesOwnerContext } from '@/features/mini-apps/entry-store';
+import { OnlineContext } from '@/features/online/online-context';
 import { useI18n } from '@/i18n/use-i18n';
+import { dateOf } from '@/utils/wall-time';
 
 /** Changes the text of an activity the user wrote. */
 export default function EditActivityScreen() {
@@ -20,7 +23,8 @@ export default function EditActivityScreen() {
     const activity = activityRepository.get(id);
     if (!activity || !isOwn(activity)) return undefined;
     const checked = activityRepository.listItems(id).map((item) => item.checkedAt !== null);
-    return { activity, text: toEditorText(activity.markdown, checked) };
+    const online = { date: activity.plannedStart ? dateOf(activity.plannedStart) : undefined };
+    return { activity, online, text: toEditorText(activity.markdown, checked) };
   });
 
   if (!saved) {
@@ -34,22 +38,26 @@ export default function EditActivityScreen() {
       </View>
     );
   }
-  const { activity, text } = saved;
+  const { activity, online, text } = saved;
   return (
-    <OwnActivityEditor
-      screenTitle={t('own.edit')}
-      title={activity.title}
-      categoryId={activity.categoryId}
-      text={text}
-      onSave={(content) => {
-        const { seriesId, occurrenceDate } = activity;
-        if (repeat && seriesId && occurrenceDate) {
-          activityRepository.changeOwnSeries(seriesId, occurrenceDate, content);
-        } else {
-          changeOwnActivity(activity, content);
-        }
-      }}
-      onSaved={() => router.back()}
-    />
+    <OnlineContext value={online}>
+      <EntriesOwnerContext value={id}>
+        <OwnActivityEditor
+          screenTitle={t('own.edit')}
+          title={activity.title}
+          categoryId={activity.categoryId}
+          text={text}
+          onSave={(content) => {
+            const { seriesId, occurrenceDate } = activity;
+            if (repeat && seriesId && occurrenceDate) {
+              activityRepository.changeOwnSeries(seriesId, occurrenceDate, content);
+            } else {
+              changeOwnActivity(activity, content);
+            }
+          }}
+          onSaved={() => router.back()}
+        />
+      </EntriesOwnerContext>
+    </OnlineContext>
   );
 }

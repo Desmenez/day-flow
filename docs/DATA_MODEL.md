@@ -50,6 +50,10 @@ One time the user does something.
 | `finished_at`                                                                          | When it was completed or skipped. Emptied by Reopen                                                            |
 | `created_at`, `updated_at`                                                             | UTC milliseconds. Ticking doesn't change `updated_at`                                                          |
 
+`markdown` can have a mini app: a code block that begins with ` ```html mini app: Title `. Its code is saved as the AI wrote it, up to 100 KB.
+
+A line such as `🌐 weather: Chiang Mai` is shown with data from the internet (decision 81). The kinds are `weather`, `map`, `photos` and `currency`. The data is never saved in the database.
+
 ### `checklist_items`
 
 One row for each checkbox in the activity's Markdown. The step's text isn't stored, because the Markdown has it.
@@ -93,6 +97,18 @@ The user's pictures. A text refers to one as `![](photo:ID)`, on its first line 
 | `data`            | A WebP file, at most 1280 pixels for a cover and 640 for a task                                                                                    |
 | `width`, `height` | In pixels, so the screen doesn't move when the picture appears                                                                                     |
 | `added_at`        | When it was last chosen. Unused pictures are deleted once this is more than a day ago                                                              |
+
+### `mini_app_entries`
+
+What the user did in a mini app (decision 80). There is no foreign key, because a date of a repeat has no row until it is started. The activity repository deletes entries with their activity, and moves them when an activity is made to repeat.
+
+| Column       | Notes                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------- |
+| `owner_id`   | The activity, or the series if it repeats                                                               |
+| `date`       | The date in the repeat, or an empty text. A date without entries shows those of the last date before it |
+| `mini_app`   | Made from its code by `miniAppId`, which must never change                                              |
+| `data`       | JSON: `{"storage":{…}}` from code that uses `localStorage`, or else `{"fields":{…}}`. At most 50 KB     |
+| `updated_at` | UTC milliseconds                                                                                        |
 
 ## Backups
 

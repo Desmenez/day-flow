@@ -16,6 +16,8 @@ import { repeats } from '@/features/activities/activity-store';
 import { searchRange } from '@/features/activities/overlaps';
 import { useDescribePlan } from '@/features/activities/use-describe-plan';
 import type { ScheduleParams } from '@/features/calendar/schedule-params';
+import { MiniAppsSwitch, useWantsMiniApps } from '@/features/mini-apps/mini-apps-switch';
+import { OnlineSwitch, useWantsOnline } from '@/features/online/online-switch';
 import { askForPictures, useWantsPictures } from '@/features/photos/picture-store';
 import { PicturesSwitch } from '@/features/photos/pictures-switch';
 import { templateRepository } from '@/features/templates/template-store';
@@ -46,6 +48,7 @@ export function PlanWithAi() {
   const { categories } = useCategories();
   const request = useRequest();
   const wantsPictures = useWantsPictures();
+  const wantsMiniApps = useWantsMiniApps();
 
   const [sharesBusy, setSharesBusy] = useState(false);
   const [keptPrivate, setKeptPrivate] = useState<ReadonlySet<string>>(new Set());
@@ -59,6 +62,7 @@ export function PlanWithAi() {
   const busyTimes = useMemo(() => listBusyTimes(nearby, now, timeZone), [nearby, now, timeZone]);
   const templates = useDatabaseQuery(templateRepository.list);
 
+  const wantsOnline = useWantsOnline();
   const prompt = buildSchedulePrompt({
     request,
     now,
@@ -70,6 +74,8 @@ export function PlanWithAi() {
       ? templates.filter(({ id }) => chosenTemplates.has(id)).map(({ title }) => title)
       : [],
     hasPictures: wantsPictures,
+    hasMiniApps: wantsMiniApps,
+    hasOnline: wantsOnline,
   });
 
   const openAnswer = (text: string) => {
@@ -96,6 +102,8 @@ export function PlanWithAi() {
         templates,
         untitled: t('own.new'),
         wantsPictures,
+        wantsMiniApps,
+        wantsOnline,
       }),
     );
     // They wait until the user has saved the activities.
@@ -139,6 +147,8 @@ export function PlanWithAi() {
           textAlignVertical="top"
           style={{ minHeight: 120 }}
         />
+        <MiniAppsSwitch />
+        <OnlineSwitch />
         <PicturesSwitch />
         <View className="gap-3">
           <Text variant="label">{t('ai.share')}</Text>

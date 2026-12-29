@@ -54,7 +54,9 @@ Fixed and flexible are not in the app. The user moves every activity, so the lab
 - If changes stay without a backup for 3 days because of a problem, Today says so. Once a month it reminds the user to send a copy off the phone, unless that is turned off.
 - Dayflow never sends anything to an AI. "Plan with AI" writes a prompt that the user copies into any AI, and reads the answer they paste. The prompt on the screen is exactly what is copied.
 - The prompt has what the user wrote, the date, time and time zone, the language and the category names. Busy times and names of templates are added only when the user turns them on. Titles of activities, notes, ticks and history are never in it.
-- The prompt asks for what is needed to do the activity: a description, what to prepare, explained steps and, for food, estimated nutrition. Something simple, like a call, gets none of that.
+- The prompt asks for what is needed to do the activity: a description, what to prepare, explained steps and, for food, estimated nutrition. Something simple, like a call, gets none of that. Pictures, live data, mini apps, nutrition and tips are optional parts: only where the activity needs them, or when the user asks (decision 82).
+- An answer can have mini apps, such as a servings calculator, a timer or a chart, unless the user turned them off. They work without internet, and can't see or change anything in Dayflow. They remember what the user did, also in backups. In a repeat, a new date starts with the amounts of the last one, and nothing ticked (decision 80). The user can try one before saving. The checklist stays outside of it, and only that counts for progress and history.
+- An answer can have the weather, a map, photos or an exchange rate, unless the user turned them off. They load when a saved plan is opened. Without internet, they say so and offer to try again, and the rest of the plan works as always (decision 81).
 - An answer can only add activities. The user checks each one first, and what isn't clear has to be fixed or left out. Nothing is saved before that, and then all of it or nothing.
 - Restoring replaces everything. What was in the app is kept on the phone and can be brought back from the same list.
 - The original Markdown of a template is preserved exactly. Own activities are written with visible formatting, and the app writes their Markdown. If a text has more than that editor can hold, such as a table, the user changes the Markdown itself and sees a preview.
@@ -87,6 +89,6 @@ History and routines came in M7.
 
 Automatic backup, a list of copies to restore, and sending a copy came in M8. Sync is not planned while there is one phone.
 
-Planning with any AI by copy and paste came in M9. Pictures in those plans came later: the AI describes them, and a free website makes them (decision 78). Suggesting new times for activities that are already planned was left out.
+Planning with any AI by copy and paste came in M9. Pictures in those plans came later: the AI describes them, and a free website makes them (decision 78). Mini apps came after that (decision 79). Suggesting new times for activities that are already planned was left out.
 
 Smart scheduling, sync between devices and accounts are not planned yet.

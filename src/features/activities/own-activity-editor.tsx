@@ -14,6 +14,8 @@ import type { OwnContent } from '@/db/repositories/activity-repository';
 import { firstLineOf, type EditorText } from '@/features/markdown/editor-text';
 import { MarkdownInput } from '@/features/markdown/markdown-input';
 import { MarkdownView } from '@/features/markdown/markdown-view';
+import { PlanScrollView } from '@/features/markdown/plan-scroll-view';
+import { restoreMiniApps } from '@/features/markdown/mini-app';
 import type { PhotoPlace } from '@/features/markdown/photo-edit-context';
 import { writeCover, writeTaskPhoto } from '@/features/markdown/photo-text';
 import { readRichText } from '@/features/markdown/rich-text';
@@ -70,6 +72,7 @@ export function OwnActivityEditor(props: OwnActivityEditorProps) {
   const input = useRef<EnrichedTextInputInstance>(null);
   /** Only for text that the visual editor can't hold. It is saved exactly as written. */
   const written = 'markdown' in text ? text.markdown : undefined;
+  const miniApps = 'miniApps' in text ? text.miniApps : [];
   const [markdown, setMarkdown] = useState(written);
   /** What the visual editor had when Preview was opened. */
   const [previewed, setPreviewed] = useState('');
@@ -161,7 +164,8 @@ export function OwnActivityEditor(props: OwnActivityEditorProps) {
     let isDone = false;
     attempt(t, () => {
       if (markdown !== undefined) {
-        isDone = saveText({ markdown, firstLine: firstLineOf(markdown) });
+        const whole = restoreMiniApps(markdown, miniApps);
+        isDone = saveText({ markdown: whole, firstLine: firstLineOf(whole) });
         return;
       }
       if (html === undefined) throw new Error('The editor gave no text');
@@ -256,6 +260,7 @@ export function OwnActivityEditor(props: OwnActivityEditorProps) {
               {isKeyboardVisible ? null : (
                 <Text variant="detail" className="px-gutter pt-2">
                   {t('own.markdown.hint')}
+                  {miniApps.length > 0 ? ` ${t('miniApp.editHint')}` : ''}
                 </Text>
               )}
               <MarkdownInput
@@ -271,7 +276,7 @@ export function OwnActivityEditor(props: OwnActivityEditorProps) {
           )}
         </View>
         {mode === 'preview' ? (
-          <ScrollView contentContainerClassName="gap-4 px-gutter py-5">
+          <PlanScrollView contentContainerClassName="gap-4 px-gutter py-5">
             <PhotoEditing cover={cover} onChange={changePhoto}>
               {title ? (
                 <Text variant="display" accessibilityRole="header">
@@ -279,12 +284,12 @@ export function OwnActivityEditor(props: OwnActivityEditorProps) {
                 </Text>
               ) : null}
               {shown.trim() ? (
-                <MarkdownView source={shown} title={title} />
+                <MarkdownView source={restoreMiniApps(shown, miniApps)} title={title} />
               ) : (
                 <Text tone="muted">{t('editor.preview.empty')}</Text>
               )}
             </PhotoEditing>
-          </ScrollView>
+          </PlanScrollView>
         ) : null}
         {mode === 'details' ? (
           <ScrollView contentContainerClassName="gap-6 px-gutter py-5">

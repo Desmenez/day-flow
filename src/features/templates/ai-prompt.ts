@@ -11,15 +11,22 @@ export const STEP_LINES = `- [ ] 🥣 **Short name of the step**
   What exactly to do, with amounts and times.`;
 
 /** How a picture is asked for in the layouts. Dayflow has it made from these words. */
-export const COVER_LINE = '![a glass of chocolate shake](picture)\n\n';
+const COVER_LINE = '![a glass of chocolate shake](picture)\n\n';
 
 /** The layouts have pictures. This takes them out when the user doesn't want any. */
-export const layoutFor = (layout: string, hasPictures: boolean): string =>
+const layoutFor = (layout: string, hasPictures: boolean): string =>
   hasPictures ? layout : layout.replace(/!\[[^\]\n]*\]\(picture\)(?: |\n\n)/g, '');
 
-/** What makes a plan easy to follow, in both prompts. */
-export const writingRules = (hasPictures: boolean): string[] => [
-  '- Write each step on two lines: "- [ ] ", one fitting emoji and its short name in bold, then the explanation on the next line, indented by two spaces. Don\'t number the steps.',
+/** How a step is written, in both prompts. */
+export const STEP_RULE =
+  '- Write each step on two lines: "- [ ] ", one fitting emoji and its short name in bold, then the explanation on the next line, indented by two spaces. Don\'t number the steps.';
+
+/** What the words of a picture are like, in both prompts. */
+export const PICTURE_WORDS_RULE =
+  "- In the square brackets, say in 3 to 10 English words what the photo shows, as something easy to recognise. Show food in a bowl, glass or spoon, not in its package. No people's names, brands or private details.";
+
+const writingRules = (hasPictures: boolean): string[] => [
+  STEP_RULE,
   `- Write each ingredient, item or exercise on one line: "- [ ] ", ${hasPictures ? 'its picture, ' : ''}one fitting emoji, its name, " — " and the amount.`,
   ...(hasPictures ? PICTURE_RULES : []),
   `- Tables are fine where they help. No ${hasPictures ? 'other pictures' : 'pictures'}, links or HTML.`,
@@ -28,7 +35,7 @@ export const writingRules = (hasPictures: boolean): string[] => [
 const PICTURE_RULES = [
   '- Pictures: write only words, and my app makes the picture. Use exactly this form, always with the word picture in the round brackets and never a link: ![a bowl of rolled oats](picture)',
   '- Put one picture on the first line of the text, for the finished result, and one in each ingredient, item or exercise, right after "- [ ] ". None in the steps, and at most 10 in one activity.',
-  "- In the square brackets, say in 3 to 10 English words what the photo shows, as something easy to recognise. Show food in a bowl, glass or spoon, not in its package. No people's names, brands or private details.",
+  PICTURE_WORDS_RULE,
 ];
 
 const RECIPE: Outline = {

@@ -1,6 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, View } from 'react-native';
 
 import { EmptyState } from '@/components/ui/empty-state';
 import { IconButton } from '@/components/ui/icon-button';
@@ -23,16 +24,21 @@ import { activityFile } from '@/features/files/create-files';
 import { ExportDialog } from '@/features/files/export-dialog';
 import { MarkdownView } from '@/features/markdown/markdown-view';
 import { splitCover } from '@/features/markdown/photo-text';
+import { PlanScrollView } from '@/features/markdown/plan-scroll-view';
 import { TaskStateContext } from '@/features/markdown/task-state';
+import { EntriesOwnerContext } from '@/features/mini-apps/entry-store';
+import { OnlineContext } from '@/features/online/online-context';
 import { Cover } from '@/features/photos/cover';
 import { settingsRepository } from '@/features/settings/settings-store';
 import { ContentHeader } from '@/features/templates/content-header';
 import { useI18n } from '@/i18n/use-i18n';
 import { attempt } from '@/utils/attempt';
+import { dateOf } from '@/utils/wall-time';
 
 export default function ActivityScreen() {
   const { t } = useI18n();
   const router = useRouter();
+  const headerHeight = useHeaderHeight();
   const { id } = useLocalSearchParams<{ id: string }>();
   const activity = useDatabaseQuery(useCallback(() => activityRepository.get(id), [id]));
   const { cover, text } = useMemo(() => splitCover(activity?.markdown ?? ''), [activity?.markdown]);
@@ -70,6 +76,12 @@ export default function ActivityScreen() {
       onClear: isInProgress ? clear : undefined,
     }),
     [items, isInProgress, toggle, clear],
+  );
+
+  const plannedStart = activity?.plannedStart;
+  const online = useMemo(
+    () => ({ date: plannedStart ? dateOf(plannedStart) : undefined }),
+    [plannedStart],
   );
 
   if (!activity) {
@@ -164,7 +176,11 @@ export default function ActivityScreen() {
   };
 
   return (
-    <View className="flex-1 bg-canvas">
+    <KeyboardAvoidingView
+      behavior="padding"
+      keyboardVerticalOffset={headerHeight}
+      className="flex-1 bg-canvas"
+    >
       <Stack.Screen
         options={{
           headerRight: () => (
@@ -190,18 +206,22 @@ export default function ActivityScreen() {
           ),
         }}
       />
-      <ScrollView contentContainerClassName="px-gutter pb-8">
+      <PlanScrollView contentContainerClassName="px-gutter pb-8">
         <ContentHeader content={activity} cover={cover ? <Cover photo={cover} /> : undefined} />
         <PlannedTime activity={activity} onChange={() => change('/activity/[id]/time')} />
         <UpdateNotice activity={activity} />
         {text.trim() ? (
-          <TaskStateContext value={taskState}>
-            <MarkdownView source={text} title={activity.title} />
-          </TaskStateContext>
+          <OnlineContext value={online}>
+            <EntriesOwnerContext value={id}>
+              <TaskStateContext value={taskState}>
+                <MarkdownView source={text} title={activity.title} />
+              </TaskStateContext>
+            </EntriesOwnerContext>
+          </OnlineContext>
         ) : cover ? null : (
           <Text tone="muted">{t('activity.noContent')}</Text>
         )}
-      </ScrollView>
+      </PlanScrollView>
       <ActivityControls activity={activity} checked={taskState.checked} />
       {isExporting ? (
         <ExportDialog
@@ -216,6 +236,6 @@ export default function ActivityScreen() {
       {question ? (
         <ScopeDialog activity={activity} {...question} onClose={() => setQuestion(undefined)} />
       ) : null}
-    </View>
+    </KeyboardAvoidingView>
   );
 }

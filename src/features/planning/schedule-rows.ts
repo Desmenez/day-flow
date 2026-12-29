@@ -1,5 +1,4 @@
 import type { Image, ImageReference, Nodes } from 'mdast';
-import { toString } from 'mdast-util-to-string';
 
 import type { ActivitySummary, OwnContent } from '@/db/repositories/activity-repository';
 import type { TemplateSummary } from '@/db/repositories/template-repository';
@@ -22,6 +21,7 @@ import {
 } from '@/features/activities/plan';
 import { findPlanProblems } from '@/features/activities/plan-problems';
 import { shortenTitle } from '@/features/activities/shorten-title';
+import { wordsOf, writeMiniApp, type MiniApp } from '@/features/markdown/mini-app';
 import { parseMarkdown } from '@/features/markdown/parse-markdown';
 import { photoIdOf } from '@/features/markdown/photo-text';
 import { takeAskedPictures, type AskedPicture } from '@/features/photos/asked-pictures';
@@ -31,15 +31,20 @@ import { dateOf, shiftDate, toWallTime, type WallTime } from '@/utils/wall-time'
 
 import type { AnswerActivity } from './read-answer';
 import { isOtherWeekday, readDate, readReminder, readRepeat, readTime } from './read-values';
+import { MINI_APP_MARK } from './take-mini-apps';
+import { takeOnlineParts } from './take-online-parts';
 
-/** A long recipe is about 10 KB. */
+/** Without mini apps. A long recipe is about 10 KB. */
 const MAX_TEXT_LENGTH = 20_000;
+/** Each is a web page of its own on the screen. */
+const MAX_MINI_APPS = 3;
 /** Further away is more likely a mistake than a plan. */
 const FAR_DAYS = 366;
 
 /** Something in the answer that wasn't clear or wasn't used, for the user to check. */
 export type RowNote =
   | { kind: 'weekday' | 'far' | 'duplicate' | 'repeat' | 'reminder' | 'pictures' | 'shortened' }
+  | { kind: 'miniApp' | 'miniAppOff' | 'onlineOff' | 'onlineMany' }
   | { kind: 'category' | 'noTemplate' | 'manyTemplates'; name: string };
 
 /** These could put something wrong in the calendar, so the user has to choose it. */
@@ -80,6 +85,9 @@ export type RowContext = {
   /** For an activity without a title. */
   untitled: string;
   wantsPictures: boolean;
+  wantsMiniApps: boolean;
+  /** Weather, maps, photos and currency. */
+  wantsOnline: boolean;
 };
 
 const sameText = (a: string, b: string) =>
@@ -101,10 +109,16 @@ export function toRow(activity: AnswerActivity, key: string, context: RowContext
   } else {
     const categoryId = fields.category ? context.findCategoryId(fields.category) : undefined;
     if (fields.category && !categoryId) notes.push({ kind: 'category', name: fields.category });
-    const cleaned = cleanMarkdown(activity.text, context.wantsPictures);
-    const { markdown, hadPictures, isShortened } = cleaned;
+    const online = takeOnlineParts(activity.text, context.wantsOnline);
+    if (online.note) notes.push({ kind: online.note });
+    const cleaned = cleanMarkdown(online.text, context.wantsPictures);
+    const { hadPictures, isShortened } = cleaned;
+    // Last, because nothing in their code may be changed.
+    const placed = placeMiniApps(cleaned.markdown, activity.miniApps, context.wantsMiniApps);
+    const { markdown } = placed;
     pictures = cleaned.pictures;
     if (hadPictures) notes.push({ kind: 'pictures' });
+    if (placed.note) notes.push({ kind: placed.note });
     if (isShortened) notes.push({ kind: 'shortened' });
     const title = shortenTitle(activity.title) || untitled;
     content = { kind: 'own', title, categoryId: categoryId ?? DEFAULT_CATEGORY_ID, markdown };
@@ -203,12 +217,32 @@ function cleanMarkdown(text: string, wantsPictures: boolean) {
   };
 }
 
+function placeMiniApps(
+  text: string,
+  miniApps: readonly (MiniApp | undefined)[] = [],
+  isWanted: boolean,
+): { markdown: string; note?: 'miniApp' | 'miniAppOff' } {
+  const [start = '', ...parts] = text.split(MINI_APP_MARK);
+  let markdown = start;
+  let placed = 0;
+  parts.forEach((part, index) => {
+    const miniApp = miniApps[index];
+    if (miniApp && isWanted && placed < MAX_MINI_APPS) {
+      markdown += writeMiniApp(miniApp);
+      placed += 1;
+    }
+    markdown += part;
+  });
+  if (placed === miniApps.length) return { markdown };
+  return { markdown: markdown.trim(), note: isWanted ? 'miniApp' : 'miniAppOff' };
+}
+
 /** The words of a text on one line, for example "Warm up · Run 5 km". Tables don't fit on it. */
 export const previewOf = (markdown: string): string =>
   parseMarkdown(markdown)
     .children.filter((node) => node.type !== 'table')
     .flatMap((node) => (node.type === 'list' ? node.children : [node]))
-    .map((node) => toString(node).replace(/\s+/g, ' ').trim())
+    .map((node) => wordsOf(node).replace(/\s+/g, ' ').trim())
     .filter(Boolean)
     .join(' · ');
 

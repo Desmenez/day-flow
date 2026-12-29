@@ -2,6 +2,8 @@ import Storage from 'expo-sqlite/kv-store';
 import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
+import { createKeptSwitch } from '@/utils/kept-switch';
+
 import { type AskedPicture } from './asked-pictures';
 import { makePhoto } from './choose-photo';
 import { notifyPhotos, photoRepository, subscribeToPhotos } from './photo-store';
@@ -9,7 +11,6 @@ import { createPictureMaker, type WaitingPicture } from './picture-maker';
 
 /** What this phone still has to do, so it isn't in the database or in backups. */
 const WAITING_KEY = 'waiting-pictures';
-const WANTED_KEY = 'ai-pictures';
 
 function load(): WaitingPicture[] {
   try {
@@ -49,23 +50,7 @@ export const startMakingPictures = (): void =>
 export const usePictureState = (id: string | undefined) =>
   useSyncExternalStore(subscribeToPhotos, () => (id ? maker.stateOf(id) : undefined));
 
-const wantedSubscribers = new Set<() => void>();
-let isWanted: boolean | undefined;
-const getWanted = (): boolean => (isWanted ??= Storage.getItemSync(WANTED_KEY) !== 'off');
-function subscribeToWanted(notify: () => void) {
-  wantedSubscribers.add(notify);
-  return () => void wantedSubscribers.delete(notify);
-}
-
+const wanted = createKeptSwitch('ai-pictures');
 /** Whether the user wants pictures in the plans that an assistant writes. */
-export const useWantsPictures = (): boolean => useSyncExternalStore(subscribeToWanted, getWanted);
-
-export function setWantsPictures(next: boolean): void {
-  isWanted = next;
-  wantedSubscribers.forEach((notify) => notify());
-  try {
-    Storage.setItemSync(WANTED_KEY, next ? 'on' : 'off');
-  } catch (error) {
-    console.warn('The choice could not be kept', error);
-  }
-}
+export const useWantsPictures = wanted.useIsOn;
+export const setWantsPictures = wanted.set;

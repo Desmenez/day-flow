@@ -359,3 +359,74 @@ A picture has its ID before it is made, from its words. So the text of a plan ne
 Other ways that were tried or considered: free photo libraries had a good photo for only 3 of 10 items. One picture from the AI, cut into squares, needs the user to save and choose a file. Better picture services need an account and cost money.
 
 **Cost:** one picture takes about 45 seconds, only common things look right, and each has a small logo. The website can change or stop.
+
+## 79. Mini apps from an AI's answer (2026-12-29)
+
+Asked for by the owner, who wants the interactive parts of ChatGPT's answers in Dayflow. ChatGPT has no export for them, and copying an answer loses them. So the prompt asks the AI to write a small web page, such as a servings calculator, and Dayflow runs it inside the plan. Until now, Dayflow never ran anything from an answer.
+
+The other way was parts of our own, such as a timer on a step. They would be safer and look better, but each one has to be built, and the owner wants as much as possible.
+
+**A mini app is locked in.** It gets nothing of the plan, and it can't go online. There are four locks, because the test on the phone showed that each one alone has gaps:
+
+1. The page has a policy that forbids every address. It doesn't stop direct connections (WebRTC).
+2. The native web view blocks the network. It doesn't stop those either, nor web sockets, so both are removed before any code runs.
+3. The code runs in a sealed frame. Without it, code could take a direct connection from an empty frame that it made itself, where lock 2 comes too late. This happened in the first version.
+4. No other page or window can open.
+
+`react-native-webview` has no setting for lock 2, and lets a page through if Dayflow is busy for a moment. So `patches/react-native-webview.patch` changes it.
+
+**It is saved in the plan's text,** as a code block named `html mini app: Title`. So Markdown is still the only saved format (13), and copies, repeats, files and backups need nothing extra. Only that name makes it run. Any other code stays code. While editing, a short line stands in its place.
+
+It only adds to the plan. Ticks, progress, history and reminders come from the checklist, as before.
+
+**Cost:** answers are longer, and so are cut off more often. How good a mini app is depends on the AI. At first, what the user did in one was forgotten when the plan was closed. Decision 80 changed that. Decision 81 has the parts that need the internet.
+
+## 80. Mini apps remember what the user did (2026-12-29)
+
+The owner approved this as the second step of mini apps: slider positions, ticks and typed text have to be there when the plan is opened again, and in backups.
+
+**They are in a table of their own,** `mini_app_entries`, and not in the plan's text. Entries change many times a minute, while the text is the user's plan, which a tick doesn't change either. As the table is in the database, backups have it too. A Markdown file doesn't, just as before.
+
+**Two ways of keeping.** Code can use `localStorage`, which the prompt now asks for. Dayflow gives it one that is saved. For code that doesn't, Dayflow saves the fields that the user changed, and fills them in again the next time, with the same events as typing. So mini apps from before this step remember too. What such code keeps only in itself, such as a count made with buttons, is still forgotten. Passwords and files are never kept.
+
+**In a repeat, each date has its own entries.** A new date starts with those of the last date before it, so a weight or an amount goes on. Ticked boxes start empty. Code with its own storage has to do that itself, and the prompt says so. The other ways were one set for the whole repeat, where today's entries would change what a finished date shows, or an empty start each day, which loses a weight log.
+
+**Entries belong to exactly this code.** If the user replaces a mini app with another version, it starts empty, because old entries could break it. They are deleted with their activity. The entries of a finished activity can still change, as the last tick finishes it by itself.
+
+**The locks of decision 79 stay.** A mini app gets back only what it saved itself, never the entries of another one. Dayflow takes only texts, up to 50 KB for each mini app, and says so if something can't be saved.
+
+## 81. Weather, maps, photos and currency in a plan (2026-12-29)
+
+The last step of mini apps, approved by the owner: parts that need the internet, with a disconnected icon, "No internet" and "Try again" when there is none.
+
+**Dayflow gets the data itself.** An AI's code still never goes online (79). The AI writes a line such as `🌐 weather: Chiang Mai`, and Dayflow draws its own card for it. The other way was to pass data to mini apps. Then code from outside could choose what is sent, and each one would have to handle being offline.
+
+**The line is ordinary text.** So Markdown is still the only saved format (13), and the user can write, change or delete one. The globe makes it a card, so that a line like "map: …" in an older plan doesn't suddenly go online.
+
+**What is sent:** only the words in that line, over HTTPS and without cookies, never the plan, its title or its time. As with every website, it also sees the phone's internet address. This changes decision 65 once more. Nothing is sent before the user saved the plan, nor for a file that is still being checked. A switch in "Plan with AI" leaves these lines out of new answers. A saved plan asks when it is opened.
+
+| For      | Website           | Their rules that matter here                                                                            |
+| -------- | ----------------- | ------------------------------------------------------------------------------------------------------- |
+| Weather  | Open-Meteo        | **Free only while Dayflow isn't sold and has no adverts.** Under 10,000 requests a day. Has to be named |
+| Currency | Frankfurter       | No limits for normal use, also for a commercial app                                                     |
+| Photos   | Wikimedia Commons | The photographer and licence have to be shown. Its search is often busy, so Dayflow tries four times    |
+| Map      | OpenStreetMap     | Made for light use. The app has to say who it is, show the source and keep pictures it has loaded       |
+| Places   | Photon by Komoot  | "Be fair": no fixed limit. So each place is asked for only once and then kept on the phone              |
+
+None needs an account or key. Two others were left out: OpenStreetMap's own place search has to be replaceable without an update of the app, which needs a server, and Openverse allows too few requests without an account.
+
+**Cost:** a website can change or stop, and a place search can find the wrong place, so the card always says what it found. The map can't be moved, but opens in the phone's map app. Before Dayflow is sold, weather needs a paid plan, and the map and places need another provider.
+
+Live sports, shares and shop prices aren't included. They have no free source that allows this.
+
+## 82. The AI uses only what a plan needs (2026-12-29)
+
+Asked for by the owner: the AI used everything the prompt offers, in every plan. It should use only what is needed to do the activity, and the rest only when asked.
+
+- **The format has no pictures or mini app any more.** Assistants copy the format, so whatever is in it ends up in every answer.
+- **Optional parts have their own list,** after one rule: only if the user asked for it, or if the activity is hard to do without it. If in doubt, leave it out. If the user asks for one, always add it.
+- Each part says what it is for. Recipes used to always have pictures and nutrition. Now they have pictures only when asked, and nutrition when asked or for a goal such as gaining weight. Mini apps used to be asked for in cooking, exercise, study, money and travel, and now only when a list can't do the job.
+
+The switches stay. They say what the AI may use, and this rule says when. A part that is switched off isn't in the prompt at all.
+
+**Cost:** someone who likes pictures or a servings calculator in a recipe now has to ask for them, in a few words. The prompt for templates hasn't changed, because it already has one format for each kind of activity.

@@ -6,6 +6,7 @@ import { createTestDatabase, openTestDatabase } from '@/test/test-database';
 import { checkCopy, summarize, withoutWriteAheadLog } from './database-copy';
 import { migrateDatabase } from './migrate';
 import migrations from './migrations/migrations';
+import { createMiniAppEntryRepository } from './repositories/mini-app-entries';
 
 async function createFilled(releaseEntries = migrations.journal.entries.length) {
   const { db, serialize } = openTestDatabase();
@@ -44,6 +45,15 @@ describe('checkCopy', () => {
     expect(await checkCopy(copy)).toEqual({ summary: { templates: 0, activities: 1, repeats: 0 } });
     const rows = sql`SELECT * FROM activities`;
     expect(copy.all(rows)).toEqual(original.db.all(rows));
+  });
+
+  it('keeps what the user did in mini apps', async () => {
+    const original = await createFilled();
+    const data = JSON.stringify({ fields: { 'number|weight|1': '60.5' } });
+    createMiniAppEntryRepository(original.db).save('a', 'shake', data);
+    const copy = reopen(original.serialize());
+    await checkCopy(copy);
+    expect(createMiniAppEntryRepository(copy).find('a', 'shake')?.data).toBe(data);
   });
 
   it('upgrades a copy from M3', async () => {

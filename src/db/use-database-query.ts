@@ -6,10 +6,13 @@ let pending: ReturnType<typeof setTimeout> | undefined;
 const subscribers = new Set<() => void>();
 const tableSubscribers = new Set<{ names: readonly string[]; notify: () => void }>();
 let changedTables = new Set<string>();
+/** Written many times while a slider moves. Mini apps read it only when they start. */
+const QUIET_TABLES = ['mini_app_entries'];
 
 // One event arrives per changed row, some before the transaction commits.
 // Waiting for the current work to finish gives one update with the final data.
 function handleChange({ tableName }: { tableName: string }) {
+  if (QUIET_TABLES.includes(tableName)) return;
   changedTables.add(tableName);
   pending ??= setTimeout(() => {
     pending = undefined;
@@ -43,7 +46,7 @@ const subscribe = (notify: () => void) => listenTo(subscribers, notify);
 export const onTableChange = (names: readonly string[], notify: () => void) =>
   listenTo(tableSubscribers, { names, notify });
 
-/** Reads from the database, and reads again after any change. Wrap `read` in useCallback. */
+/** Reads from the database, and reads again after any change, except to `QUIET_TABLES`. Wrap `read` in useCallback. */
 export function useDatabaseQuery<T>(read: () => T): T {
   const currentVersion = useSyncExternalStore(subscribe, () => version);
   // The version isn't used by `read`, but a new one means the data has changed.

@@ -30,6 +30,8 @@ const context: RowContext = {
   ],
   untitled: 'New activity',
   wantsPictures: true,
+  wantsMiniApps: true,
+  wantsOnline: true,
 };
 
 const rowsFrom = (text: string, changes: Partial<RowContext> = {}): ScheduleRow[] => {
@@ -229,4 +231,26 @@ it('finds overlaps with the calendar and among chosen rows', () => {
   expect(findRowOverlaps(without, calendar, now).get('0')).toEqual(['Daily']);
   expect(rowsRange(rows, now)).toEqual(['2026-12-25T00:00', '2027-04-02T00:00']);
   expect(firstPlanOf(rows.slice(0, 4), now)?.start).toBe('2026-12-30T06:30');
+});
+
+describe('online parts', () => {
+  const text = `## Trip\n${at('2026-12-30 Wed')}\nGo early.\n- **🌐 weather: Chiang Mai**\n🌐 map: Wat Phra Singh, Chiang Mai\nHave fun.`;
+  const markdownOf = ({ content }: ScheduleRow) => (content.kind === 'own' ? content.markdown : '');
+
+  it('puts each in a paragraph of its own', () => {
+    const row = rowFrom(text);
+    expect(markdownOf(row)).toBe(
+      'Go early.\n\n🌐 weather: Chiang Mai\n\n🌐 map: Wat Phra Singh, Chiang Mai\n\nHave fun.',
+    );
+    expect(kinds(row)).toEqual([]);
+  });
+
+  it('leaves them out if they are off, or there are too many', () => {
+    const off = rowFrom(text, { wantsOnline: false });
+    expect(markdownOf(off)).not.toContain('🌐');
+    expect(kinds(off)).toEqual(['onlineOff']);
+    const many = rowFrom(`## Trip\n${at('2026-12-30 Wed')}\n${'🌐 map: Bangkok\n'.repeat(9)}`);
+    expect(markdownOf(many).match(/🌐/g)).toHaveLength(6);
+    expect(kinds(many)).toEqual(['onlineMany']);
+  });
 });

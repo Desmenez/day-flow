@@ -383,6 +383,8 @@ function rowsOf(pasted: string) {
       templates,
       untitled: 'New',
       wantsPictures: true,
+      wantsMiniApps: true,
+      wantsOnline: true,
     }),
   );
 }

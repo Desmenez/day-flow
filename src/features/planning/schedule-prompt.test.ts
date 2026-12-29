@@ -1,5 +1,9 @@
 import type { ActivitySummary } from '@/db/repositories/activity-repository';
 
+import { readOnlinePart } from '@/features/markdown/online-part';
+import { buildMiniAppPage } from '@/features/mini-apps/mini-app-page';
+import { colors } from '@/theme/colors';
+
 import { listBusyTimes } from './busy-times';
 import { buildSchedulePrompt } from './schedule-prompt';
 
@@ -13,6 +17,8 @@ const options = {
   busyTimes: [],
   templates: [],
   hasPictures: true,
+  hasMiniApps: true,
+  hasOnline: true,
 };
 
 const planned = (start: string, end: string, status = 'planned', timeZone = 'Asia/Bangkok') =>
@@ -56,13 +62,14 @@ it('has nothing about busy times or templates unless they are shared', () => {
 
 it('asks for pictures only if the user wants them', () => {
   const prompt = buildSchedulePrompt(options);
-  expect(prompt).toContain('- [ ] ![a glass of milk](picture) 🥛 Name — amount');
-  expect(prompt).toContain('- Pictures: write only words');
-  const without = buildSchedulePrompt({ ...options, hasPictures: false });
+  expect(prompt).toContain('- [ ] ![a glass of milk](picture) 🥛 Milk — 200 ml');
+  expect(prompt).toContain('- Pictures: only if I ask for them');
+  const without = buildSchedulePrompt({ ...options, hasPictures: false, hasMiniApps: false });
   expect(without).not.toMatch(/!\[|\(picture\)/);
   expect(without).toContain('reminder: 10\n\nOne or two sentences about it.');
   expect(without).toContain('- [ ] 🥛 Name — amount');
   expect(without).toContain('No pictures, links or HTML.');
+  expect(without).not.toContain('- Pictures:');
 });
 
 it.each([
@@ -95,4 +102,34 @@ it('lists busy times without what they are for', () => {
     { start: '2026-12-30T18:00', end: '2026-12-30T19:00' },
     { start: '2027-01-11T06:00', end: '2027-01-11T07:00' },
   ]);
+});
+
+it('asks for mini apps only if they are wanted, with colours that exist', () => {
+  const prompt = buildSchedulePrompt(options);
+  expect(prompt).toContain('write the line "mini app: "');
+  expect(prompt).toContain('then the line "end of mini app"');
+  const page = buildMiniAppPage('', colors.light, false);
+  const names = prompt.match(/(?<=var\()--[a-z-]+/g) ?? [];
+  expect(names.length).toBeGreaterThan(5);
+  names.forEach((name) => expect(page).toContain(`${name}:#`));
+  expect(buildSchedulePrompt({ ...options, hasMiniApps: false })).not.toMatch(/mini app/i);
+});
+
+it('asks for online parts only if they are wanted, in lines that can be read', () => {
+  const examples = buildSchedulePrompt(options).match(/(?<=")🌐[^"]+/gu) ?? [];
+  expect(examples.map((line) => readOnlinePart(line)?.kind)).toEqual([
+    'weather',
+    'map',
+    'photos',
+    'currency',
+  ]);
+  expect(buildSchedulePrompt({ ...options, hasOnline: false })).not.toContain('🌐');
+});
+
+it('has the optional parts after the rule about them, and not in the format', () => {
+  const prompt = buildSchedulePrompt(options);
+  const [before = '', after = ''] = prompt.split('\nOptional parts:\n');
+  expect(before).not.toMatch(/\(picture\)|🌐|<!DOCTYPE|mini app:|Nutrition|Tips/);
+  expect(after.startsWith('- Most activities need none of these parts.')).toBe(true);
+  expect(after.match(/^- (Nutrition|Tips|Pictures|Live data|Mini app):/gm)).toHaveLength(5);
 });

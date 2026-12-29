@@ -12,6 +12,8 @@ import { memo, useMemo } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
+import { MiniAppCard } from '@/features/mini-apps/mini-app-card';
+import { OnlineCard } from '@/features/online/online-card';
 
 import { ContentLanguageContext, languageOfText } from './content-language';
 import { FactsRow } from './facts-row';
@@ -19,7 +21,9 @@ import { collectDefinitions, Inline, type Definitions } from './inline';
 import { listTasks } from './list-tasks';
 import { MarkdownImage } from './markdown-image';
 import { MarkdownTable } from './markdown-table';
+import { readMiniApp, wordsOf } from './mini-app';
 import { NutritionCard } from './nutrition-card';
+import { readOnlineParts } from './online-part';
 import { parseMarkdown } from './parse-markdown';
 import { isTaskList, readFacts, readNutrition } from './plan-parts';
 import { lineLook, TaskCard } from './task-card';
@@ -43,7 +47,7 @@ export const MarkdownView = memo(function MarkdownView({ source, title }: Markdo
     return {
       nodes: withoutRepeatedTitle(root.children, title),
       definitions: collectDefinitions(root),
-      language: languageOfText(root.children.map((node) => toString(node)).join(' ')),
+      language: languageOfText(root.children.map(wordsOf).join(' ')),
       taskPositions: new Map(listTasks(root).map((task, position) => [task.node, position])),
     };
   }, [source, title]);
@@ -86,6 +90,12 @@ function Document({ nodes, definitions }: BlocksProps) {
         }
         if (node.type === 'table') {
           return <TableBlock key={index} node={node} definitions={definitions} />;
+        }
+        const miniApp = readMiniApp(node);
+        if (miniApp) return <MiniAppCard key={index} {...miniApp} />;
+        const online = node.type === 'paragraph' ? readOnlineParts(node) : undefined;
+        if (online) {
+          return online.map((part, at) => <OnlineCard key={`${index}/${at}`} part={part} />);
         }
         const facts = node.type === 'paragraph' ? readFacts(node) : undefined;
         if (facts) return <FactsRow key={index} facts={facts} />;

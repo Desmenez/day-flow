@@ -11,3 +11,6 @@ allowBuilds:
 overrides:
   react-dom: 19.2.3
   '@react-native/metro-config': 0.86.3
+
+patchedDependencies:
+  react-native-webview: patches/react-native-webview.patch

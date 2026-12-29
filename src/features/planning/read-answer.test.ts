@@ -39,6 +39,8 @@ const prompt = buildSchedulePrompt({
   busyTimes: [],
   templates: ['Curry'],
   hasPictures: true,
+  hasMiniApps: true,
+  hasOnline: true,
 });
 
 it('reads each activity with its fields and text', () => {

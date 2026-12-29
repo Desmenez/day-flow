@@ -1,9 +1,10 @@
 import type { Language } from '@/i18n/translate';
-import { COVER_LINE, layoutFor, STEP_LINES, writingRules } from '@/features/templates/ai-prompt';
+import { PICTURE_WORDS_RULE, STEP_LINES, STEP_RULE } from '@/features/templates/ai-prompt';
 import { dateOf, shiftDate, timeOf, toWallTime } from '@/utils/wall-time';
 
 import { PROMPT_DAYS, type BusyTime } from './busy-times';
 import { END_LINE, PROMPT_LINE, START_LINE } from './read-answer';
+import { END_MINI_APP_LINE, MINI_APP_LINE } from './take-mini-apps';
 
 /** Shown in the prompt until the user writes something. They can also fill it in later. */
 const EMPTY_REQUEST = '[write what you want to plan here]';
@@ -22,7 +23,43 @@ type PromptOptions = {
   templates: string[];
   /** Whether the answer should say what pictures to make. */
   hasPictures: boolean;
+  /** Whether the answer may have small web pages, such as a servings calculator. */
+  hasMiniApps: boolean;
+  /** Whether the answer may ask for weather, maps, photos and currency. */
+  hasOnline: boolean;
 };
+
+/**
+ * Assistants tend to use everything they are told about. So these parts aren't in the format, and
+ * come after this rule. The user asked for that (decision 82).
+ */
+const OPTIONAL_RULE =
+  "- Most activities need none of these parts. Add one only if I asked for it, or if the activity is hard to do without it. If you aren't sure, leave it out. If I ask for one, now or later, always add it. Don't tell me what you left out.";
+
+const PICTURE_RULES = [
+  '- Pictures: only if I ask for them, or for exercises that are hard to understand in words. Write only words, and my app makes the picture. Put one of the finished result on a line of its own above the description, and one in each ingredient or exercise, right after "- [ ] ". Write them exactly like these, always with the word picture in the round brackets and never a link: "![a glass of chocolate shake](picture)" and "- [ ] ![a glass of milk](picture) 🥛 Milk — 200 ml". At most 10 in one activity.',
+  PICTURE_WORDS_RULE,
+];
+
+const NUTRITION_RULE =
+  '- Nutrition: only if I ask for it, or if a recipe is for a goal such as gaining weight or building muscle. Add a line below the description such as "Prep 5 min · 1 serving · Easy", then "### Nutrition" with one table for one serving: columns Energy, Protein, Carbs and Fat, and one row such as 550 kcal, 23 g, 84 g, 14 g. Put the kcal of each ingredient after its amount, such as "- [ ] 🥣 Oats — 50 g — 190 kcal". These are estimates.';
+
+const TIPS_RULE =
+  '- Tips: only for something important that isn\'t in the steps. End with "### 💡 Tips" and at most 3 bullet points.';
+
+/** The colours are the names in `mini-app-page.ts`. */
+const MINI_APP_RULES = [
+  `- Mini app: a small interactive page. Only if I asked for one, or if the activity needs something that a list can't do, such as timing many intervals or testing me on words. Not for a recipe with fixed amounts, a trip, an errand or a habit. At most one in an activity, at its end, inside the same code block: write the line "${MINI_APP_LINE} " with a short name, then one complete HTML page from <!DOCTYPE html> to </html>, then the line "${END_MINI_APP_LINE}".`,
+  '- A mini app has all its CSS and JavaScript in the page, and works without internet: no libraries, links, images, web fonts or emoji pictures from the web. Draw charts with SVG. Keep it under 250 lines, and test in your head that every button works.',
+  '- A mini app remembers: after every change, save all entries, choices and ticks with localStorage under one key, and read them again at the start. If the plan repeats, each new date starts with what was saved last. So save ticks and counts of one day together with that date, and start them empty on another day, but keep amounts, settings and logs. Keep only the last 400 records of a log.',
+  '- A mini app fits a phone 340 pixels wide: one column, buttons at least 48 pixels high, no fixed or full-screen height, rounded cards and clear numbers. Use only these colours, which my app sets: var(--bg), var(--card), var(--text), var(--muted), var(--line), var(--accent), var(--on-accent), var(--danger), var(--blue), var(--yellow), var(--green).',
+  '- Keep the steps and items as "- [ ] " lines above it, because my app counts those. Don\'t repeat them in the mini app, unless it calculates their amounts.',
+  "- No mini app for weather, a map, photos or exchange rates, because it can't load anything.",
+];
+
+/** The lines that `online-part.ts` reads. */
+const ONLINE_RULE =
+  '- Live data: my app can show the weather, a map, photos and exchange rates. Weather only for something outdoors that depends on it, a map only for a place that I have to find, a rate only if I pay in another currency, and photos only if I ask for them. Write each on a line of its own between the other parts, exactly like these: "🌐 weather: Chiang Mai", "🌐 map: Wat Phra Singh, Chiang Mai", "🌐 photos: Wat Phra Singh", "🌐 currency: 100 USD to THB". For weather, write only the nearest city. For a map, write one real, well-known place and its city. Don\'t write the weather or a rate yourself.';
 
 const dayName = (date: string) =>
   new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'UTC' }).format(
@@ -46,6 +83,7 @@ const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
 export function buildSchedulePrompt(options: PromptOptions): string {
   const { request, now, timeZone, language, categoryIds, busyTimes, templates, hasPictures } =
     options;
+  const { hasMiniApps, hasOnline } = options;
   const wall = toWallTime(now, timeZone);
   const today = dateOf(wall);
   const dates = Array.from({ length: PROMPT_DAYS }, (_, index) => {
@@ -70,8 +108,7 @@ ${busy.join('\n')}`,
       `I have these saved templates:
 ${templates.map((title) => `- ${oneLine(title)}`).join('\n')}`,
     `Reply with only one code block, in exactly this format:`,
-    layoutFor(
-      `\`\`\`
+    `\`\`\`
 ${START_LINE}
 timezone: ${timeZone}
 
@@ -82,18 +119,16 @@ end: HH:MM
 category: other
 reminder: 10
 
-${COVER_LINE}One or two sentences about it.
+One or two sentences about it.
 
 ### 🧺 What to prepare
-- [ ] ![a glass of milk](picture) 🥛 Name — amount
+- [ ] 🥛 Name — amount
 
 ### 📝 Steps
 ${STEP_LINES}
 
 ${END_LINE}
 \`\`\``,
-      hasPictures,
-    ),
     [
       'Rules:',
       '- Start each activity with "## " and its title. Use "## " for nothing else, and "### " for the headings in it.',
@@ -104,14 +139,26 @@ ${END_LINE}
       '- If something repeats, write it once, on its first date, and add a line "repeat: " with daily, weekly mon,wed,fri, monthly, yearly, or for example every 2 weeks mon. Add a line "until: YYYY-MM-DD" only if I said when it ends.',
       templates.length > 0 &&
         '- If one of my saved templates fits, add a line "template: " with its exact name, and write nothing below the details.',
-      '- For something simple, such as a call or a meeting, write nothing below the details. For anything with steps, such as cooking, exercise or study, write everything I need to do it.',
-      ...writingRules(hasPictures),
-      '- For food, add a line below the description such as "Prep 5 min · 1 serving · Easy", then "### Nutrition" with one table for one serving: columns Energy, Protein, Carbs and Fat, and one row such as 550 kcal, 23 g, 84 g, 14 g. Put the kcal of each ingredient after its amount, such as "- [ ] 🥣 Oats — 50 g — 190 kcal". These are estimates.',
-      '- End with "### 💡 Tips" and a few bullet points if they are useful.',
+      '- Use only what each activity needs. The format shows what is possible, not what has to be filled in, so leave out a description, a heading or a list that adds nothing.',
+      '- For something simple, such as a call, a meeting, an errand or a habit, write nothing below the details. For something with steps, such as cooking, exercise, study or a trip, write what I need to do it, in as few steps as it takes.',
+      STEP_RULE,
+      '- Write each ingredient, item or exercise on one line: "- [ ] ", one fitting emoji, its name, " — " and the amount.',
+      `- A table only where it is clearer than a list. No ${hasPictures ? '' : 'pictures, '}links or HTML${hasMiniApps ? ', except in a mini app' : ''}.`,
       '- Plan only what I asked for.',
       `- Write titles, headings, tables and all text in ${languageOf(request, language)}. Keep the words before each ":" and the categories in English.`,
       `- The last line has to be "${END_LINE}".`,
       '- If I ask for a change later, send all activities again in this format.',
+    ]
+      .filter(Boolean)
+      .join('\n'),
+    [
+      'Optional parts:',
+      OPTIONAL_RULE,
+      NUTRITION_RULE,
+      TIPS_RULE,
+      ...(hasPictures ? PICTURE_RULES : []),
+      hasOnline && ONLINE_RULE,
+      ...(hasMiniApps ? MINI_APP_RULES : []),
     ]
       .filter(Boolean)
       .join('\n'),

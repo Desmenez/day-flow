@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useNavigation, useRouter } from 'expo-router';
 import { memo, useCallback, useRef, useState } from 'react';
-import { FlatList, Modal, Pressable, ScrollView, View } from 'react-native';
+import { FlatList, Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
@@ -9,6 +9,7 @@ import { Chip } from '@/components/ui/chip';
 import { IconButton } from '@/components/ui/icon-button';
 import { Text } from '@/components/ui/text';
 import { MarkdownView } from '@/features/markdown/markdown-view';
+import { PlanScrollView } from '@/features/markdown/plan-scroll-view';
 import { ContentHeader } from '@/features/templates/content-header';
 import { templateRepository } from '@/features/templates/template-store';
 import { useThemeColors } from '@/hooks/use-theme-colors';
@@ -204,14 +205,14 @@ function Preview({ row: { input }, onClose }: { row: ImportRow; onClose: () => v
         className="flex-1 bg-canvas"
         style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
       >
-        <ScrollView contentContainerClassName="px-gutter py-5">
+        <PlanScrollView contentContainerClassName="px-gutter py-5">
           <ContentHeader content={{ ...input, icon: null, color: null }} tags={input.tags} />
           {input.markdown.trim() ? (
             <MarkdownView source={input.markdown} title={input.title} />
           ) : (
             <Text tone="muted">{t('template.noContent')}</Text>
           )}
-        </ScrollView>
+        </PlanScrollView>
         <View className="border-t border-line px-gutter py-3">
           <Button label={t('import.preview.close')} variant="secondary" onPress={onClose} />
         </View>

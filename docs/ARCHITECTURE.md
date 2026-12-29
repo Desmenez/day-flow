@@ -41,11 +41,33 @@ Dependencies point downwards: routes → features → repositories → SQLite. F
 - **Parts of a plan** (`plan-parts.ts`): finds ingredients, steps, nutrition and short facts in the tree. `task-card.tsx`, `nutrition-card.tsx` and `facts-row.tsx` draw them. What isn't recognised is drawn as usual.
 - **Writing with visible formatting** (`rich-text-input.tsx`, `rich-text.ts`): the editor for own activities. It works in HTML. `toRichText` and `readRichText` convert, so only Markdown is saved.
 
-Safety: raw HTML is shown as text, only web, email and phone links open, and only HTTPS images and the user's own photos load.
+Safety: raw HTML is shown as text, except a mini app, which is locked in (below). Beyond that, only web, email and phone links open, and only HTTPS images, the user's own photos and online parts (below) load.
 
 `TaskStateContext` makes checkboxes interactive. It gives the renderer the ticks and a function to call with the position of a tapped checkbox, so the renderer doesn't know how they are saved. Without it, checkboxes are read-only.
 
 A tick must not read the text again or redraw other checkboxes. That is why `MarkdownView` and `TaskRow` use `memo`, and why `onToggle` has to stay the same function between ticks. `parseMarkdown` remembers the last document, so its tree must not be changed.
+
+## Mini apps
+
+A small web page that an AI wrote for a plan (decision 79). The first group has no React or phone code:
+
+- `planning/take-mini-apps.ts`: takes their code out of an answer before anything else is read, because code can look like Markdown.
+- `markdown/mini-app.ts`: writes and finds them in a text, and puts a short line in their place for the editor. `wordsOf` gives the words of a text without their code. Use it instead of `toString` wherever the words of a whole plan are needed.
+- `mini-apps/mini-app-page.ts`: the page around the code, with the sealed frame, the policy, the colours and the script that reports the height.
+
+`mini-apps/mini-app-card.tsx` shows one. It is the only place that uses `react-native-webview`, and the patch of that package blocks the network for all of its views. A mini app can only send its height, that something in it failed, and what the user did in it.
+
+What the user did is saved through `mini-apps/entry-store.ts` for the activity in `EntriesOwnerContext`. The page in `mini-app-page.ts` sends it at most twice a second and gets it back when it starts. Without that context, such as for a template, it is kept only while the plan is on the screen. `useDatabaseQuery` doesn't read again after these changes, because a slider makes many of them.
+
+Anything else is ignored.
+
+## Online parts
+
+A line such as `🌐 weather: Chiang Mai` is read by `markdown/online-part.ts` and drawn by `online/online-card.tsx` (decision 81). `services.ts` asks the websites and checks every value of their answers. `use-online.ts` asks when a card appears, keeps answers while Dayflow is open, and asks again when the internet is back. Only a text within `OnlineContext` may ask, which is around saved activities and templates.
+
+## Scrolling a plan
+
+Scroll a text that is shown by `MarkdownView` with `markdown/plan-scroll-view.tsx`. In an ordinary `ScrollView`, the plan jumps at the first touch of a mini app.
 
 ## Photos
 

@@ -1,7 +1,10 @@
+import type { MiniApp } from '@/features/markdown/mini-app';
 import { nextLine } from '@/utils/next-line';
 
-/** A week of activities with steps is about 5 KB. */
-export const MAX_ANSWER_LENGTH = 100_000;
+import { MINI_APP_MARK, takeMiniApps } from './take-mini-apps';
+
+/** A week of activities with steps is about 5 KB, and a mini app up to 20 KB. */
+export const MAX_ANSWER_LENGTH = 500_000;
 export const MAX_ACTIVITIES = 50;
 
 /** The first line of the format. A higher number is one that this version can't read. */
@@ -26,8 +29,10 @@ export type Field = (typeof FIELDS)[number];
 export type AnswerActivity = {
   title: string;
   fields: Partial<Record<Field, string>>;
-  /** Everything below the fields, as Markdown. */
+  /** Everything below the fields, as Markdown. `MINI_APP_MARK` stands where a mini app was. */
   text: string;
+  /** In the order of their marks. One is `undefined` if it couldn't be used. */
+  miniApps?: (MiniApp | undefined)[];
 };
 
 export type AnswerProblem = 'empty' | 'tooBig' | 'prompt' | 'nothing' | 'newer';
@@ -64,8 +69,8 @@ const isLike = (pattern: RegExp, line?: string) => match(pattern, line) !== null
 export function readAnswer(pasted: string): Answer {
   if (pasted.length > MAX_ANSWER_LENGTH) return { problem: 'tooBig' };
   const lines = pasted
-    // Invisible characters that chat apps add.
-    .replace(/[\u200B\u2060\uFEFF]/g, '')
+    // Invisible characters that chat apps add, and the one that marks a mini app.
+    .replace(/[\u200B\u2060\uFEFF\uE000]/g, '')
     .replace(/\u00A0/g, ' ')
     .split(/\r\n|\r|\n/);
   if (lines.every((line) => !line.trim())) return { problem: 'empty' };
@@ -79,7 +84,11 @@ export function readAnswer(pasted: string): Answer {
   }
   if (start !== -1 && Number(match(START, lines[start])?.[1]) > 1) return { problem: 'newer' };
 
-  const rest = lines.slice(start + 1);
+  const answer = lines.slice(start + 1);
+  const { lines: rest, miniApps } = takeMiniApps(
+    answer,
+    (index) => isLike(END, answer[index]) || startsActivity(answer, index),
+  );
   const end = rest.findIndex((line) => isLike(END, line));
   const first = rest.findIndex((_line, index) => startsActivity(rest, index));
   // After the first activity, a code block can only end.
@@ -100,11 +109,24 @@ export function readAnswer(pasted: string): Answer {
   }
   if (found.activities.length === 0) return { problem: 'nothing' };
   return {
-    activities: found.activities.slice(0, MAX_ACTIVITIES),
+    activities: found.activities
+      .slice(0, MAX_ACTIVITIES)
+      .map((activity) => withMiniApps(activity, miniApps)),
     timeZone: found.timeZone,
     isCutOff,
     leftOut: Math.max(0, found.activities.length - MAX_ACTIVITIES),
   };
+}
+
+const NUMBERED_MARK = new RegExp(`${MINI_APP_MARK}(\\d+)${MINI_APP_MARK}`, 'g');
+
+function withMiniApps(activity: AnswerActivity, all: (MiniApp | undefined)[]): AnswerActivity {
+  const miniApps: (MiniApp | undefined)[] = [];
+  const text = activity.text.replace(NUMBERED_MARK, (_mark, number: string) => {
+    miniApps.push(all[Number(number)]);
+    return MINI_APP_MARK;
+  });
+  return miniApps.length > 0 ? { ...activity, text, miniApps } : activity;
 }
 
 function splitActivities(lines: string[], hasStart: boolean) {

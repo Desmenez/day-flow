@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState, type ComponentProps } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState } from '@/components/ui/empty-state';
@@ -12,13 +12,18 @@ import { TemplateActivityPanel } from '@/features/activities/template-activity-p
 import { templateFile } from '@/features/files/create-files';
 import { ExportDialog } from '@/features/files/export-dialog';
 import { MarkdownView } from '@/features/markdown/markdown-view';
+import { PlanScrollView } from '@/features/markdown/plan-scroll-view';
 import { splitCover } from '@/features/markdown/photo-text';
+import { OnlineContext } from '@/features/online/online-context';
 import { Cover } from '@/features/photos/cover';
 import { ContentHeader } from '@/features/templates/content-header';
 import { templateRepository } from '@/features/templates/template-store';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useI18n } from '@/i18n/use-i18n';
 import { attempt } from '@/utils/attempt';
+
+/** The weather is for today, because a template has no date. */
+const NO_DATE = {};
 
 export default function TemplateScreen() {
   const { t } = useI18n();
@@ -82,7 +87,7 @@ export default function TemplateScreen() {
           ),
         }}
       />
-      <ScrollView contentContainerClassName="px-gutter pb-8">
+      <PlanScrollView contentContainerClassName="px-gutter pb-8">
         <ContentHeader
           content={template}
           tags={template.tags}
@@ -90,11 +95,13 @@ export default function TemplateScreen() {
         />
         <TemplateActivityPanel template={template} />
         {text.trim() ? (
-          <MarkdownView source={text} title={template.title} />
+          <OnlineContext value={NO_DATE}>
+            <MarkdownView source={text} title={template.title} />
+          </OnlineContext>
         ) : cover ? null : (
           <Text tone="muted">{t('template.noContent')}</Text>
         )}
-      </ScrollView>
+      </PlanScrollView>
       <ActionBar>
         <Action
           icon="create-outline"

@@ -17,6 +17,7 @@ const rich = `Good for breakfast.
 it('keeps text with more than the visual editor can hold, and only adds the ticks', () => {
   expect(toEditorText(rich, [false, true])).toEqual({
     markdown: rich.replace('- [ ] 🥣', '- [x] 🥣'),
+    miniApps: [],
   });
 });
 

@@ -57,6 +57,13 @@
       "when": 1798519651042,
       "tag": "0007_add_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798526827316,
+      "tag": "0008_add_mini_app_entries",
+      "breakpoints": true
     }
   ]
 }

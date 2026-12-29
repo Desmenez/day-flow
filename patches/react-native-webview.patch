@@ -1,0 +1,32 @@
+diff --git a/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt b/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt
+index f83033b3597a425da159555233bacce250ccfce0..b9c81ce606806140306e6583443d44b925d2df3a 100644
+--- a/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt
++++ b/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt
+@@ -16,6 +16,7 @@ import android.webkit.DownloadListener
+ import android.webkit.WebSettings
+ import android.webkit.WebView
+ import androidx.webkit.WebSettingsCompat
++import androidx.webkit.WebViewCompat
+ import androidx.webkit.WebViewFeature
+ import com.facebook.react.bridge.ReadableArray
+ import com.facebook.react.bridge.ReadableMap
+@@ -76,7 +77,18 @@ class RNCWebViewManagerImpl(private val newArch: Boolean = false) {
+         settings.builtInZoomControls = true
+         settings.displayZoomControls = false
+         settings.domStorageEnabled = true
+-        settings.setSupportMultipleWindows(true)
++        // Dayflow only shows mini apps from an assistant's answer, which must never go online.
++        settings.blockNetworkLoads = true
++        // That doesn't stop these connections, so they are removed in each frame.
++        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
++            WebViewCompat.addDocumentStartJavaScript(
++                webView,
++                "['RTCPeerConnection','webkitRTCPeerConnection','WebSocket','WebTransport'].forEach(function(name){" +
++                    "try{Object.defineProperty(window,name,{value:undefined})}catch(error){}});",
++                setOf("*")
++            )
++        }
++        settings.setSupportMultipleWindows(false)
+         settings.allowFileAccess = false
+         settings.allowContentAccess = false
+         settings.allowFileAccessFromFileURLs = false

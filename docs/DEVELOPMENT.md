@@ -109,6 +109,7 @@ The round gear is Expo Go's, not Dayflow's, and can cover the Save button. Drag 
 
 ## Dependencies
 
+- `patches/react-native-webview.patch` keeps mini apps offline. After an update of that package, check that it is still applied, and try a mini app that wants to go online.
 - Add Expo and React Native packages with `pnpm expo install`.
 - pnpm blocks install scripts unless they're listed under `allowBuilds` in `pnpm-workspace.yaml`.
 - `overrides` in the same file pins `react-dom` and `@react-native/metro-config`. Update both when upgrading Expo.

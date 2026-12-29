@@ -17,6 +17,124 @@
 | After M9  | Richer plans: descriptions, nutrition and explained steps on cards            | Done   |
 | After M9  | The user's own photos in plans                                                | Done   |
 | After M9  | Pictures in the plans of an AI (decision 78)                                  | Done   |
+| After M9  | Mini apps that work offline (decision 79)                                     | Done   |
+| After M9  | Mini apps remember what the user did (decision 80)                            | Done   |
+| After M9  | Weather, maps, photos and currency in a plan (decision 81)                    | Done   |
+
+## Prompt that uses only what is needed (2026-12-29)
+
+Asked for by the owner, because the AI used every part in every plan. Pictures, live data, mini apps, nutrition and tips are now optional parts, only where the activity needs them or when asked (decision 82). Tried with five answers of an AI that got only the prompt. The app read all of them.
+
+The owner then asked for the installed app to be updated, now version code 16.
+
+## Online parts report (2026-12-29)
+
+The last of the three steps for mini apps. Version 15 of the installed app has all three steps. Its plans were still there after the update.
+
+### Implemented
+
+- Lines such as `🌐 weather: Chiang Mai` in a plan are shown as cards: the weather on the day of the plan, an exchange rate with a calculator, a map and photos (decision 81)
+- "No internet" with a disconnected icon and "Try again". A map that was opened before is shown without internet too
+- A switch in "Plan with AI", on at first. The prompt asks for these lines only where they help
+- Nothing is loaded before the plan is saved
+- A new package, `expo-network`, to know when there is internet. No change to the database
+
+### Checked
+
+- An AI that got only the prompt used the lines as asked, for a day trip with a visitor from Japan
+- On the phone, in English and Thai: all four cards, a place that doesn't exist, no internet for this app only, "Try again", and the text in the edit screen
+- A mini app in the same plan that tried to go online was blocked
+
+### Known limitations
+
+- Weather is free only while Dayflow isn't sold and has no adverts
+- That the cards load by themselves when the phone is back online wasn't tested on the phone, because its connection was never turned off. "Try again" was
+- The place search can find the wrong place. The card shows the name and area it found
+- Rates are from the last working day, not live
+- No sports, shares or shop prices
+
+## Mini apps that remember, report (2026-12-29)
+
+Step 2 of three.
+
+### Implemented
+
+- Slider positions, typed text and ticks are there again when the plan is opened, also for mini apps from before this step
+- Code that saves for itself gets a `localStorage` that is kept, and the prompt asks for that
+- The one in the plan and the one on the full screen share what was done
+- In a repeat, each date has its own. A new date starts with the amounts of the last one, and nothing ticked
+- Backups have it. It is deleted with the activity
+- A short message if something can't be saved
+
+Migration `0008_add_mini_app_entries` adds a table. New code is in `mini-app-entries.ts`, `entries.ts` and `entry-store.ts`. `jsdom` is new, for tests only: they run the real page. Decision 80 is in [DECISIONS.md](DECISIONS.md).
+
+### Results
+
+| Check                                                             | Result                                           |
+| ----------------------------------------------------------------- | ------------------------------------------------ |
+| Fields, ticks and `localStorage` come back                        | Passed in tests and in a browser on the computer |
+| Repeats, deleting, making an activity repeat, stopping a repeat   | Passed in tests                                  |
+| A copy of the database has the entries                            | Passed in tests                                  |
+| Type check, lint, format, tests                                   | Passed                                           |
+| On the phone: reopen, full screen, repeat, the 15 ways to get out | Not tried: the owner chose to skip it            |
+| Update on the phone                                               | It opens, and the plans are still there          |
+
+### Known limitations
+
+- What a mini app keeps only in its own code, such as a count made with buttons, is forgotten unless it saves that itself.
+- A new version of a mini app starts empty.
+- The last half second can be lost if the plan is closed right after a change.
+- Markdown files don't have the entries. Backups do.
+
+### Next
+
+Step 3, parts that need the internet (decision 81).
+
+## Mini apps report (2026-12-29)
+
+Asked for by the owner, who wants the interactive parts of ChatGPT's answers in Dayflow. This is step 1 of three.
+
+### Implemented
+
+- A "Mini apps" switch in "Plan with AI". The prompt then asks for a small web page where it helps, such as a servings calculator or a timer
+- The mini app is shown in the plan, as tall as its content, with a full-screen button. It can be tried before saving
+- It follows the light and dark colours, also while it runs
+- It is locked in: no internet, no other pages, nothing of the plan
+- If its code has a mistake, a short message says so and the rest of the plan still works
+- While editing, a short line stands in place of the code
+
+There is no database change. The new package is `react-native-webview`, with a patch. New code is in `src/features/mini-apps`, `mini-app.ts`, `plan-scroll-view.tsx` and `take-mini-apps.ts`. Decision 79 is in [DECISIONS.md](DECISIONS.md).
+
+### Results
+
+| Check                                                        | Result                                                            |
+| ------------------------------------------------------------ | ----------------------------------------------------------------- |
+| Answers of two AIs (Claude Sonnet in English, Haiku in Thai) | Every mini app was read. Three of the four were used on the phone |
+| A plan from ChatGPT, made by the owner                       | Its mini app looks right in Preview                               |
+| A mini app that tries 15 ways to get out                     | All stopped on the phone. In an ordinary browser, most got out    |
+| Links, a form, a phone link and a link to another app        | They do nothing                                                   |
+| A mini app with a mistake                                    | The message is shown, in English and Thai                         |
+| Try, save, open from Today, full screen, go back             | Passed on the phone                                               |
+| Type in a field at the bottom                                | It moves above the keyboard, in Preview                           |
+| Type check, lint, format, tests                              | Passed                                                            |
+
+### Problems found on the phone and fixed
+
+- A direct connection got out through an empty frame, so the code now runs in a sealed one.
+- The plan jumped at the first touch of a mini app, and the next taps missed.
+- A tap on a link left an error page in place of the mini app.
+
+### Known limitations
+
+- What the user does in a mini app is forgotten when the plan is closed, and full screen starts it anew. (Step 2 changed that.)
+- A timer stops when the plan is closed, and doesn't remind.
+- Parts that need the internet, such as weather or a map, are step 3.
+- Backups, repeats and text at 150% weren't tried on the phone with a mini app.
+- The patch is for Android only.
+
+### Next
+
+Step 2, which the owner approved.
 
 ## Pictures from an AI's plan (2026-12-29)
 
