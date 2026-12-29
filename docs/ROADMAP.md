@@ -17,7 +17,7 @@
 
 ## M7 report (2026-12-29)
 
-Tested in Dayflow Test. Waiting for the owner to accept it. The installed app still has M6.
+Tested in Dayflow Test and accepted by the owner. The installed app was then updated to version code 8. It kept its data and opened without errors.
 
 ### Implemented
 
