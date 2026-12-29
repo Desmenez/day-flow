@@ -1,6 +1,8 @@
 import type { List, Paragraph, PhrasingContent, Table, Text } from 'mdast';
 import { toString } from 'mdast-util-to-string';
 
+import { takePhoto } from './photo-text';
+
 /**
  * Finds the parts of a plan that have their own look, such as ingredients, steps and nutrition.
  * They are ordinary Markdown, so the text stays readable in any other app. What isn't recognised
@@ -9,7 +11,9 @@ import { toString } from 'mdast-util-to-string';
 
 /** A step or an ingredient, in the pieces it is drawn in. */
 export type TaskParts = {
-  /** Shown in place of a picture. */
+  /** The ID of the user's picture. */
+  photo?: string;
+  /** Shown while there is no picture. */
   emoji?: string;
   title: PhrasingContent[];
   /** Of an ingredient, such as "50 g". */
@@ -103,11 +107,12 @@ export function taskListKind(list: List, heading = ''): TaskListKind {
 
 export function readTaskParts(line: Paragraph, kind: TaskListKind): TaskParts {
   const [head, detail] = splitAt(line.children, NEW_LINE) ?? [line.children, []];
-  const { emoji, rest } = takeEmoji(head);
+  const { photo, rest: words } = takePhoto(head);
+  const { emoji, rest } = takeEmoji(words);
   // Only an emoji: then it is the text.
-  if (rest.length === 0) return { title: head, detail };
+  if (rest.length === 0) return { photo, title: words, detail };
   const item = kind === 'items' ? splitItem(rest) : undefined;
-  return item ? { emoji, ...item, detail } : { emoji, title: rest, detail };
+  return item ? { photo, emoji, ...item, detail } : { photo, emoji, title: rest, detail };
 }
 
 /** Whether a step already says which one it is. */

@@ -1,6 +1,7 @@
 import { Alert } from 'react-native';
 
 import { ChoiceDialog } from '@/components/ui/choice-dialog';
+import { listPhotoIds } from '@/features/markdown/photo-text';
 import { useI18n } from '@/i18n/use-i18n';
 
 import { saveToFolder, shareFile, type OutgoingFile } from './file-transfer';
@@ -8,6 +9,8 @@ import { saveToFolder, shareFile, type OutgoingFile } from './file-transfer';
 export type ExportRequest = {
   /** What the file has in it. */
   body: string;
+  /** The text of a plan. Its pictures aren't in the file, and this lets the dialog say so. */
+  markdown?: string;
   /** Makes the file once the user has chosen where it goes. */
   createFile: () => OutgoingFile;
 };
@@ -24,6 +27,7 @@ export function ExportDialog({
   onClose: () => void;
 }) {
   const { t } = useI18n();
+  const hasPhotos = listPhotoIds(request.markdown ?? '').length > 0;
   const run = async (work: (file: OutgoingFile) => Promise<void>) => {
     try {
       await work(request.createFile());
@@ -44,7 +48,7 @@ export function ExportDialog({
   return (
     <ChoiceDialog
       title={t('export.title')}
-      body={request.body}
+      body={hasPhotos ? `${request.body}\n\n${t('export.noPhotos')}` : request.body}
       choices={[
         { label: t('export.share'), onPress: () => void run(share) },
         { label: t('export.save'), onPress: () => void run(save) },

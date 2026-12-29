@@ -1,4 +1,7 @@
+import { use } from 'react';
 import { Text as NativeText, type TextProps as NativeTextProps } from 'react-native';
+
+import { TextSizeContext } from './text-size';
 
 const VARIANTS = {
   display: 'text-display font-bold',
@@ -37,5 +40,9 @@ type TextProps = NativeTextProps & {
  */
 export function Text({ variant = 'body', tone, className = '', ...props }: TextProps) {
   const color = TONES[tone ?? (MUTED_BY_DEFAULT.has(variant) ? 'muted' : 'ink')];
-  return <NativeText className={`${VARIANTS[variant]} ${color} ${className}`} {...props} />;
+  // A new text for a new size: otherwise it keeps the space of the old size and is cut off.
+  const size = use(TextSizeContext);
+  return (
+    <NativeText key={size} className={`${VARIANTS[variant]} ${color} ${className}`} {...props} />
+  );
 }

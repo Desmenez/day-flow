@@ -83,6 +83,17 @@ History and routines (M7) didn't change the database. Whether a date was missed 
 
 Rules are written and read only by `src/utils/recurrence.ts`. The 31st is saved as "the last of the days 28 to 31" (`BYMONTHDAY=28,29,30,31;BYSETPOS=-1`), which gives the last day of shorter months. A rule it didn't write is refused, not guessed at.
 
+### `photos`
+
+The user's pictures. A text refers to one as `![](photo:ID)`, on its first line for the cover or at the start of a task. There is no foreign key, because the reference is in the text.
+
+| Column            | Notes                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------- |
+| `id`              | The first 16 characters of the SHA-256 of `data`, so a saved picture never changes    |
+| `data`            | A WebP file, at most 1280 pixels for a cover and 640 for a task                       |
+| `width`, `height` | In pixels, so the screen doesn't move when the picture appears                        |
+| `added_at`        | When it was last chosen. Unused pictures are deleted once this is more than a day ago |
+
 ## Backups
 
 M8 didn't change the database. A copy is the whole database as one file.

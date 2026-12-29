@@ -22,7 +22,9 @@ import { UpdateNotice } from '@/features/activities/update-notice';
 import { activityFile } from '@/features/files/create-files';
 import { ExportDialog } from '@/features/files/export-dialog';
 import { MarkdownView } from '@/features/markdown/markdown-view';
+import { splitCover } from '@/features/markdown/photo-text';
 import { TaskStateContext } from '@/features/markdown/task-state';
+import { Cover } from '@/features/photos/cover';
 import { settingsRepository } from '@/features/settings/settings-store';
 import { ContentHeader } from '@/features/templates/content-header';
 import { useI18n } from '@/i18n/use-i18n';
@@ -33,6 +35,7 @@ export default function ActivityScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const activity = useDatabaseQuery(useCallback(() => activityRepository.get(id), [id]));
+  const { cover, text } = useMemo(() => splitCover(activity?.markdown ?? ''), [activity?.markdown]);
   const items = useDatabaseQuery(useCallback(() => activityRepository.listItems(id), [id]));
   const [isDeleted, setIsDeleted] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -188,21 +191,25 @@ export default function ActivityScreen() {
         }}
       />
       <ScrollView contentContainerClassName="px-gutter pb-8">
-        <ContentHeader content={activity} />
+        <ContentHeader content={activity} cover={cover ? <Cover photo={cover} /> : undefined} />
         <PlannedTime activity={activity} onChange={() => change('/activity/[id]/time')} />
         <UpdateNotice activity={activity} />
-        {activity.markdown.trim() ? (
+        {text.trim() ? (
           <TaskStateContext value={taskState}>
-            <MarkdownView source={activity.markdown} title={activity.title} />
+            <MarkdownView source={text} title={activity.title} />
           </TaskStateContext>
-        ) : (
+        ) : cover ? null : (
           <Text tone="muted">{t('activity.noContent')}</Text>
         )}
       </ScrollView>
       <ActivityControls activity={activity} checked={taskState.checked} />
       {isExporting ? (
         <ExportDialog
-          request={{ body: t('export.activity.body', { title }), createFile }}
+          request={{
+            body: t('export.activity.body', { title }),
+            markdown: activity.markdown,
+            createFile,
+          }}
           onClose={() => setIsExporting(false)}
         />
       ) : null}

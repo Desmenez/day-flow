@@ -312,8 +312,8 @@ export const en = {
   'routines.missing.title': 'This routine no longer exists',
   'own.new': 'New activity',
   'own.edit': 'Edit activity',
-  'own.mode.timeOnly': 'Time',
-  'own.mode.time': 'Time and reminder',
+  'own.mode.time': 'Time',
+  'own.preview.failed': "The preview couldn't be made. Your text is still there.",
   'own.text': 'Notes',
   'own.text.placeholder': 'Write anything: notes, steps, a shopping list…',
   'own.fromLibrary': 'Choose from Library',
@@ -418,7 +418,8 @@ export const en = {
   'export.activity.body':
     '"{title}" as a Markdown file, with its ticks, planned time and reminder.',
   'export.zip.body':
-    "Templates in one ZIP file: {count}. This isn't a backup. To keep everything, use the backup in Settings.",
+    "Templates in one ZIP file: {count}. This isn't a backup. To keep everything, use the backup in Settings. Photos aren't in the files.",
+  'export.noPhotos': "Its photos aren't in the file.",
   'export.saved.title': 'File saved',
   'export.failed': "The file couldn't be made or sent. Try again.",
   'import.title': 'Import templates',
@@ -470,7 +471,7 @@ export const en = {
   'import.shareEmpty.body':
     'Save the file to your phone, then open Library and choose "Import files".',
   'own.markdown.hint':
-    'This plan has a table or explained steps, so you see its formatting signs here. Preview shows how it will look.',
+    'This plan has a table, explained steps or photos, so you see its formatting signs here. Preview shows how it will look.',
   'tasks.done': 'Done',
   'tasks.step': 'Step {number}',
   'tasks.prepare': 'Get these ready',
@@ -484,6 +485,21 @@ export const en = {
   'nutrition.protein': 'Protein',
   'nutrition.carbs': 'Carbs',
   'nutrition.fat': 'Fat',
+  'photo.title': 'Photo',
+  'photo.body': 'Dayflow keeps its own smaller copy on this phone, without the place it was taken.',
+  'photo.gallery': 'Choose from gallery',
+  'photo.camera': 'Take a photo',
+  'photo.remove': 'Remove this photo',
+  'photo.add': 'Add a photo',
+  'photo.change': 'Change the photo',
+  'photo.cover': 'Cover photo',
+  'photo.cover.add': 'Add a cover photo',
+  'photo.cover.change': 'Change cover',
+  'photo.denied.title': 'Dayflow may not use the camera',
+  'photo.denied.body':
+    "Allow the camera for Dayflow in your phone's settings, or choose a photo from the gallery.",
+  'photo.failed.title': "This photo couldn't be added",
+  'photo.failed.body': 'Try again, or choose another photo.',
   'markdown.image.notImported': "This image isn't stored in Dayflow",
   'markdown.image.failed': "This image couldn't be loaded",
 } as const;

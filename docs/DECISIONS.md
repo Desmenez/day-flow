@@ -311,3 +311,31 @@ Words the app adds inside a plan, such as "Step 1", follow the plan's language a
 The visual editor would turn a table or an explained step into plain lines, and the app only warned about it. Now such a text opens as Markdown, with a preview, and is saved exactly as written. This changes decision 39 for these texts only.
 
 **Cost:** the user sees the formatting signs of these plans while changing them.
+
+## 72. Photos in the database (2026-12-29)
+
+Agreed with the owner. This completes what decision 45 left out. A copy stays one file with everything, and restoring it can't leave photos behind. Dayflow saves its own smaller copy as WebP, at most 1280 pixels for a cover and 640 for a task, so the original can be deleted from the gallery. Drawing the photo again also leaves out where it was taken.
+
+**Cost:** every copy has every photo. The estimate is 10–20 MB for 100 photos, and there are about 10 automatic copies. Separate files would be smaller, but then a backup is no longer one file.
+
+## 73. A photo is an ordinary image in the text (2026-12-29)
+
+A photo is written as `![](photo:ID)`: on the first line for the cover, and at the start of a task for its tile. So it follows the text when a plan repeats, is copied from a template or is finished, without new columns in three tables. The emoji stays in the text and comes back when the photo is removed. The ID comes from the photo's bytes, so the same photo is saved once.
+
+**Cost:** other apps can't show these images in an exported file. The app says that photos aren't in the file. Searching for "photo" also finds plans that have one.
+
+## 74. Unused photos are removed at the start (2026-12-29)
+
+Agreed with the owner. After each start, Dayflow deletes its copy of photos that no template, activity, repeat or history refers to. Photos chosen in the last day are kept, because the plan may not be saved yet. The gallery is never touched.
+
+## 75. Android's own photo screen, and the camera (2026-12-29)
+
+`expo-image-picker` opens Android's photo screen, which gives Dayflow only the chosen photo and needs no permission. Only "Take a photo" asks for the camera. The microphone permission of the package is blocked. `expo-image-manipulator` makes the smaller copy.
+
+**Cost:** Android can close Dayflow while the camera is open. What wasn't saved in the editor is then lost.
+
+## 76. The window stays open when the phone's text size changes (2026-12-29)
+
+Found while testing photos. When the text size, bold text or display size changed, Android rebuilt Dayflow's window. Unsaved writing was lost, and the photo screen couldn't be opened until the app was started again, because Expo keeps it tied to the old window. `plugins/with-steady-window.js` makes Dayflow handle these changes itself. `Text` is drawn anew when the size changes, because it would otherwise be cut off.
+
+**Cost:** React Native only notices the new text size when Dayflow is opened again. If it is changed from the quick settings while Dayflow is on the screen, words can be cut off until then.

@@ -8,9 +8,11 @@ import { useColorScheme } from 'nativewind';
 import { useEffect } from 'react';
 
 import { ErrorScreen } from '@/components/error-screen';
+import { TextSizeProvider } from '@/components/ui/text-size';
 import { DatabaseProvider } from '@/db/database-provider';
 import { BackupListener } from '@/features/backup/backup-listener';
 import { ShareListener } from '@/features/files/share-listener';
+import { PhotoCleanup } from '@/features/photos/photo-cleanup';
 import { ReminderListener } from '@/features/reminders/reminder-listener';
 import { ThemePreferenceProvider } from '@/features/settings/theme-preference';
 import { useThemeColors } from '@/hooks/use-theme-colors';
@@ -40,7 +42,9 @@ export default function RootLayout() {
     >
       <ThemePreferenceProvider>
         <HideSplashScreen />
-        <RootNavigator />
+        <TextSizeProvider>
+          <RootNavigator />
+        </TextSizeProvider>
       </ThemePreferenceProvider>
     </DatabaseProvider>
   );
@@ -72,6 +76,7 @@ function RootNavigator() {
       </Stack>
       <ReminderListener />
       <ShareListener />
+      <PhotoCleanup />
       <BackupListener />
     </>
   );

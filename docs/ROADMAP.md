@@ -15,6 +15,49 @@
 | M8        | Automatic backup and restore. Sync was left out (decision 56)                 | Done   |
 | M9        | Plan with any AI by copy and paste (decision 65)                              | Done   |
 | After M9  | Richer plans: descriptions, nutrition and explained steps on cards            | Done   |
+| After M9  | The user's own photos in plans                                                | Done   |
+
+## Photos report (2026-12-29)
+
+Asked for by the owner after the richer plans. Tested in Dayflow Test. The owner then asked for the installed app to be updated, now version code 12. It kept its data and opened without errors.
+
+### Implemented
+
+- A cover photo above the title, and photos in place of the emoji of an ingredient or step
+- They are added, changed and removed in Preview, from the gallery or the camera, in activities and templates
+- A repeating plan shows its photos on the later dates too. Finished dates don't change
+- Dayflow keeps its own smaller copy in the database, without the place, so a backup is still one file
+- Copies that nothing uses are removed after a day
+- Preview is now there for every activity the user writes
+- Changing the phone's text or display size no longer loses unsaved writing (decision 76)
+
+One migration adds the `photos` table. New packages are `expo-image-picker` and `expo-image-manipulator`. New code is in `src/features/photos`, `photo-text.ts` and `photo-repository.ts`. Decisions 72–76 are in [DECISIONS.md](DECISIONS.md).
+
+### Results
+
+| Check                                                      | Result                                                     |
+| ---------------------------------------------------------- | ---------------------------------------------------------- |
+| Cover: add, change, remove. Task photo: add, remove        | Passed on the phone                                        |
+| A sideways photo                                           | Shown the right way up                                     |
+| What is saved                                              | WebP of the planned sizes, without place or camera details |
+| Later dates of a repeat, a template, a simple checklist    | Passed on the phone                                        |
+| Backup saved, plan deleted, cache cleared, backup restored | Everything came back, with photos                          |
+| Light and dark, text at 150%                               | Passed on the phone                                        |
+| Camera refused                                             | Explained, and nothing is lost                             |
+| Type check, lint, format, tests                            | Passed                                                     |
+
+### Known limitations
+
+- Taking a photo with the camera wasn't tried, only the question for permission.
+- Tested with drawn pictures. The size of backups with real photos is an estimate (decision 72).
+- Removing unused copies is tested automatically, not on the phone, because it takes a day.
+- Photos aren't in shared or exported files, and an AI's pictures don't come with its copied text.
+- If Android closes the app while the camera is open, unsaved writing is lost.
+- If the text size is changed while Dayflow stays on the screen, words can be cut off until it is opened again.
+
+### Next
+
+Nothing is planned. The owner decides.
 
 ## Richer plans report (2026-12-29)
 
@@ -41,14 +84,14 @@ There is no database change and no new package. New code is `plan-parts.ts`, `ta
 
 ### Known limitations
 
-- There are no photos. An emoji is shown instead (decision 70).
+- There were no photos yet. An emoji is shown instead (decision 70).
 - An AI that writes the text differently gives ordinary lists and tables.
 - Nutrition numbers are the AI's estimates. The table is for one serving, but the ingredients can be for more.
 - TalkBack wasn't tested.
 
 ### Next
 
-Photos of the user's own, after approval.
+Photos of the user's own, reported above.
 
 ## M9 report (2026-12-29)
 

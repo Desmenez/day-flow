@@ -2,7 +2,7 @@
 
 Personal life planner: schedule an activity, get reminded, open it, and work through its Markdown checklist. Built for personal use first, with room to become a commercial product.
 
-**Status:** M0 (foundation), M1 (Activity Library), M2 (Activity Execution), M3 (Today and scheduling) and one-time reminders are done, which completes the MVP. M4 (Calendar), activities written without a template, M5 (Repeating reminders and recurrence), M6 (Markdown import and export, without pictures), M7 (Routines and history), M8 (Backup, without sync) and M9 (Plan with AI, by copy and paste) are done too. Richer plans (cards for ingredients, steps and nutrition) came after M9. All of it is in the installed app. See `docs/ROADMAP.md`.
+**Status:** M0 (foundation), M1 (Activity Library), M2 (Activity Execution), M3 (Today and scheduling) and one-time reminders are done, which completes the MVP. M4 (Calendar), activities written without a template, M5 (Repeating reminders and recurrence), M6 (Markdown import and export, without pictures), M7 (Routines and history), M8 (Backup, without sync) and M9 (Plan with AI, by copy and paste) are done too. Richer plans (cards for ingredients, steps and nutrition) and the user's own photos in plans came after M9. All of it is in the installed app. See `docs/ROADMAP.md`.
 
 ## Working agreement
 
@@ -40,6 +40,7 @@ pnpm db:check
 - **Activities are copies.** Only "Update from template" may change a copy's content. Activities the user wrote (`isOwn`, `template_revision` 0) are changed on their own screen. Finished ones never change.
 - **Markdown is the only saved format.** The editor for own activities works in HTML; convert with `src/features/markdown/rich-text.ts`. Open a text with `toEditorText`, because that editor would flatten tables and explained steps.
 - **Cards are recognised, never saved.** `plan-parts.ts` finds ingredients, steps and nutrition in ordinary Markdown. What it doesn't recognise must still be shown. When it changes, change the prompts in `ai-prompt.ts` and `schedule-prompt.ts` with it.
+- **Photos** are in the database and in the text as `![](photo:ID)`. Change them in a text only with `src/features/markdown/photo-text.ts`, and take the cover out with `splitCover` before showing or editing a text. Files in the cache are only for drawing. New places that store a text have to be added to `listUsed` in `photo-repository.ts`, or their photos are deleted.
 - **Planned times** are clock times with a time zone, never UTC. Convert them only with `src/utils/wall-time.ts` and `planMoments`. "Now" and "overdue" are calculated, never saved.
 - **Plans change only in the activity repository** (`schedule`, `changePlan`, `startPlanned`, `skip`, `reopen`, `delete`), because reminders follow every change there.
 - **Dates of a repeat aren't saved** until one is started, skipped or changed by itself. For lists, use `repeats` in `activity-store.ts`: `listPlanned` and `listPlannedBetween` of the repository return only saved ones. The ID (`occurrenceId`) is the same either way.

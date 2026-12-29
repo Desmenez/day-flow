@@ -33,7 +33,7 @@ System font, so Thai uses the device's own Thai typeface. Use the `Text` compone
 
 `Screen`, `Text`, `Button`, `Chip`, `TextField`, `SegmentedControl`, `SwitchRow`, `EmptyState`, `FloatingButton`, `HeaderButton`, `DateTimeDialog` and `ChoiceDialog`, in `src/components/ui`.
 
-Plans have `TaskCard`, `NutritionCard` and `FactsRow`, in `src/features/markdown`. An emoji at the start of a step or ingredient is shown on a tile, where a picture could be.
+Plans have `TaskCard`, `NutritionCard` and `FactsRow`, in `src/features/markdown`. A step or ingredient has a tile with the user's photo, or else its emoji. While editing, the tile is a button with a small camera. `Cover`, in `src/features/photos`, is the large photo above the title. Tall photos are cut to 4:3, so the plan stays on the screen.
 
 ## App icon
 

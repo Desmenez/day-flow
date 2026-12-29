@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, ScrollView, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, ScrollView, TextInput, View } from 'react-native';
 import type { EnrichedTextInputInstance } from 'react-native-enriched-html';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,8 +14,11 @@ import type { OwnContent } from '@/db/repositories/activity-repository';
 import { firstLineOf, type EditorText } from '@/features/markdown/editor-text';
 import { MarkdownInput } from '@/features/markdown/markdown-input';
 import { MarkdownView } from '@/features/markdown/markdown-view';
+import type { PhotoPlace } from '@/features/markdown/photo-edit-context';
+import { writeCover, writeTaskPhoto } from '@/features/markdown/photo-text';
 import { readRichText } from '@/features/markdown/rich-text';
 import { RichTextInput } from '@/features/markdown/rich-text-input';
+import { PhotoEditing } from '@/features/photos/photo-editing';
 import { askForReminders } from '@/features/reminders/reminder-store';
 import { describeReminder } from '@/features/reminders/reminders';
 import { CategoryPicker } from '@/features/templates/category-picker';
@@ -68,6 +71,9 @@ export function OwnActivityEditor(props: OwnActivityEditorProps) {
   /** Only for text that the visual editor can't hold. It is saved exactly as written. */
   const written = 'markdown' in text ? text.markdown : undefined;
   const [markdown, setMarkdown] = useState(written);
+  /** What the visual editor had when Preview was opened. */
+  const [previewed, setPreviewed] = useState('');
+  const [cover, setCover] = useState(text.cover);
   const [mode, setMode] = useState<Mode>(
     // An answer from an assistant is read first, and changed only if something is wrong.
     props.startsOnPlan ? 'details' : isDraft && written !== undefined ? 'preview' : 'write',
@@ -82,13 +88,12 @@ export function OwnActivityEditor(props: OwnActivityEditorProps) {
   const isSaving = useRef(false);
   const problems = usePlanProblems(choice);
 
-  // Next to Preview there is no room for the longer one.
-  const timeLabel = markdown === undefined ? 'own.mode.time' : 'own.mode.timeOnly';
   const hasChanges =
     title !== props.title ||
     categoryId !== props.categoryId ||
     choice !== props.plan ||
     markdown !== written ||
+    cover !== text.cover ||
     hasNewText;
   useConfirmDiscard(hasChanges, isSaved);
 
@@ -114,23 +119,45 @@ export function OwnActivityEditor(props: OwnActivityEditorProps) {
       return false;
     }
     onSave(
-      { title: name, categoryId, markdown: content.markdown },
+      { title: name, categoryId, markdown: writeCover(content.markdown, cover) },
       choice && { ...choice, plan: firstOf(choice, new Date()) },
     );
     return true;
+  };
+
+  const readEditor = async () => {
+    try {
+      return await input.current?.getHTML();
+    } catch (error) {
+      console.error('Reading the text failed', error);
+      return undefined;
+    }
+  };
+
+  const openMode = async (next: Mode) => {
+    if (next === 'preview' && markdown === undefined) {
+      const html = await readEditor();
+      if (html === undefined) {
+        Alert.alert(t('common.failed.title'), t('own.preview.failed'));
+        return;
+      }
+      setPreviewed(readRichText(html).markdown);
+    }
+    setMode(next);
+  };
+
+  const shown = markdown ?? previewed;
+  const changePhoto = (place: PhotoPlace, photo: string | undefined) => {
+    if (place === 'cover') setCover(photo);
+    // The visual editor can't hold pictures between its words, so from here it is Markdown.
+    else setMarkdown(writeTaskPhoto(shown, place, photo));
   };
 
   const save = async () => {
     // Ignores a second tap while the editor hands over its text, or before the screen closes.
     if (isSaving.current) return;
     isSaving.current = true;
-    const html =
-      markdown === undefined
-        ? await input.current?.getHTML().catch((error: unknown) => {
-            console.error('Reading the text failed', error);
-            return undefined;
-          })
-        : undefined;
+    const html = markdown === undefined ? await readEditor() : undefined;
     let isDone = false;
     attempt(t, () => {
       if (markdown !== undefined) {
@@ -158,13 +185,11 @@ export function OwnActivityEditor(props: OwnActivityEditorProps) {
       />
       <SegmentedControl
         value={mode}
-        onChange={setMode}
+        onChange={(next) => void openMode(next)}
         options={[
           { value: 'write', label: t('editor.mode.write') },
-          ...(markdown === undefined
-            ? []
-            : [{ value: 'preview' as const, label: t('editor.mode.preview') }]),
-          { value: 'details', label: t(choice ? timeLabel : 'editor.field.category') },
+          { value: 'preview', label: t('editor.mode.preview') },
+          { value: 'details', label: t(choice ? 'own.mode.time' : 'editor.field.category') },
         ]}
       />
       <View className="flex-1" style={{ paddingBottom: isKeyboardVisible ? 0 : insets.bottom }}>
@@ -216,7 +241,7 @@ export function OwnActivityEditor(props: OwnActivityEditorProps) {
               ) : null}
             </PlanSummary>
           ) : null}
-          {'html' in text ? (
+          {'html' in text && markdown === undefined ? (
             <RichTextInput
               inputRef={input}
               defaultValue={text.html}
@@ -247,14 +272,18 @@ export function OwnActivityEditor(props: OwnActivityEditorProps) {
         </View>
         {mode === 'preview' ? (
           <ScrollView contentContainerClassName="gap-4 px-gutter py-5">
-            <Text variant="display" accessibilityRole="header">
-              {title}
-            </Text>
-            {markdown?.trim() ? (
-              <MarkdownView source={markdown} title={title} />
-            ) : (
-              <Text tone="muted">{t('editor.preview.empty')}</Text>
-            )}
+            <PhotoEditing cover={cover} onChange={changePhoto}>
+              {title ? (
+                <Text variant="display" accessibilityRole="header">
+                  {title}
+                </Text>
+              ) : null}
+              {shown.trim() ? (
+                <MarkdownView source={shown} title={title} />
+              ) : (
+                <Text tone="muted">{t('editor.preview.empty')}</Text>
+              )}
+            </PhotoEditing>
           </ScrollView>
         ) : null}
         {mode === 'details' ? (

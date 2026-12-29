@@ -1,9 +1,9 @@
-import { CryptoDigestAlgorithm, digest } from 'expo-crypto';
 import { Directory, File } from 'expo-file-system';
 import Storage from 'expo-sqlite/kv-store';
 import { useSyncExternalStore } from 'react';
 
 import { pickFolder, writeToFolder } from '@/features/files/file-transfer';
+import { fingerprint } from '@/utils/fingerprint';
 import { toWallTime, type WallTime } from '@/utils/wall-time';
 
 import { newestFirst, readCopyName, type CopyKind } from './backup-files';
@@ -48,11 +48,6 @@ function openFolder(address: string): BackupFolder {
         .find((file) => file.name === name)
         ?.delete(),
   };
-}
-
-async function fingerprint(bytes: Uint8Array): Promise<string> {
-  const result = await digest(CryptoDigestAlgorithm.SHA256, new Uint8Array(bytes));
-  return [...new Uint8Array(result)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 /** Saves a copy to the chosen folder if something changed. */

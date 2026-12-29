@@ -41,11 +41,21 @@ Dependencies point downwards: routes → features → repositories → SQLite. F
 - **Parts of a plan** (`plan-parts.ts`): finds ingredients, steps, nutrition and short facts in the tree. `task-card.tsx`, `nutrition-card.tsx` and `facts-row.tsx` draw them. What isn't recognised is drawn as usual.
 - **Writing with visible formatting** (`rich-text-input.tsx`, `rich-text.ts`): the editor for own activities. It works in HTML. `toRichText` and `readRichText` convert, so only Markdown is saved.
 
-Safety: raw HTML is shown as text, only web, email and phone links open, and only HTTPS images load.
+Safety: raw HTML is shown as text, only web, email and phone links open, and only HTTPS images and the user's own photos load.
 
 `TaskStateContext` makes checkboxes interactive. It gives the renderer the ticks and a function to call with the position of a tapped checkbox, so the renderer doesn't know how they are saved. Without it, checkboxes are read-only.
 
 A tick must not read the text again or redraw other checkboxes. That is why `MarkdownView` and `TaskRow` use `memo`, and why `onToggle` has to stay the same function between ticks. `parseMarkdown` remembers the last document, so its tree must not be changed.
+
+## Photos
+
+- `markdown/photo-text.ts`: finds, adds and removes photos in a text, and changes nothing else in it. No React or phone code.
+- `photo-repository.ts`: the `photos` table, and which photos nothing uses any more.
+- `photos/choose-photo.ts`: Android's photo screen or the camera, and the smaller copy.
+- `photos/photo-store.ts`: writes a photo to the cache, because Android draws from files. The database stays the source of truth, and a missing file is written again.
+- `photos/photo-editing.tsx`: put around a preview, it lets the user change photos. `PhotoEditContext` tells each task to show its tile as a button.
+
+While editing, the cover is kept apart from the text (`toEditorText`), so that simple text can stay in the visual editor. A photo on a task turns the text into Markdown there.
 
 ## Own activities
 

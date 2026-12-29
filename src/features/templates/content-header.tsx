@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
@@ -14,10 +15,12 @@ type ContentHeaderProps = {
     'title' | 'description' | 'categoryId' | 'icon' | 'color' | 'durationMinutes'
   >;
   tags?: string[];
+  /** The large picture above it. */
+  cover?: ReactNode;
 };
 
 /** The title and details above a template's or an activity's text. */
-export function ContentHeader({ content, tags = [] }: ContentHeaderProps) {
+export function ContentHeader({ content, tags = [], cover }: ContentHeaderProps) {
   const { t } = useI18n();
   const category = useCategories().byId.get(content.categoryId);
   const { title, description, durationMinutes } = content;
@@ -28,6 +31,7 @@ export function ContentHeader({ content, tags = [] }: ContentHeaderProps) {
 
   return (
     <View className="gap-1 pb-6">
+      {cover ? <View className="pb-3 pt-2">{cover}</View> : null}
       <Text variant="display" accessibilityRole="header">
         {title}
       </Text>

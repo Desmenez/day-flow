@@ -10,6 +10,9 @@ import { Text } from '@/components/ui/text';
 import type { Template, TemplateInput } from '@/db/repositories/template-repository';
 import { MarkdownInput } from '@/features/markdown/markdown-input';
 import { MarkdownView } from '@/features/markdown/markdown-view';
+import type { PhotoPlace } from '@/features/markdown/photo-edit-context';
+import { splitCover, writeCover, writeTaskPhoto } from '@/features/markdown/photo-text';
+import { PhotoEditing } from '@/features/photos/photo-editing';
 import { useConfirmDiscard } from '@/hooks/use-confirm-discard';
 import { useKeyboardVisible } from '@/hooks/use-keyboard-visible';
 import { useI18n } from '@/i18n/use-i18n';
@@ -93,6 +96,16 @@ export function TemplateEditor({ template, imported }: TemplateEditorProps) {
     ]);
   };
 
+  const { cover, text } = splitCover(draft.markdown);
+  const changePhoto = (place: PhotoPlace, photo: string | undefined) =>
+    setDraft((current) => ({
+      ...current,
+      markdown:
+        place === 'cover'
+          ? writeCover(current.markdown, photo)
+          : writeTaskPhoto(current.markdown, place, photo),
+    }));
+
   const categoryIds = categories.map((category) => category.id);
   const prompt = buildAiPrompt({ language, categoryId: draft.categoryId, categoryIds });
 
@@ -155,12 +168,14 @@ export function TemplateEditor({ template, imported }: TemplateEditorProps) {
           />
         ) : null}
         {mode === 'preview' ? (
-          <ScrollView contentContainerClassName="px-gutter py-5">
-            {draft.markdown.trim() ? (
-              <MarkdownView source={draft.markdown} />
-            ) : (
-              <Text tone="muted">{t('editor.preview.empty')}</Text>
-            )}
+          <ScrollView contentContainerClassName="gap-4 px-gutter py-5">
+            <PhotoEditing cover={cover} onChange={changePhoto}>
+              {text.trim() ? (
+                <MarkdownView source={text} />
+              ) : (
+                <Text tone="muted">{t('editor.preview.empty')}</Text>
+              )}
+            </PhotoEditing>
           </ScrollView>
         ) : null}
       </View>

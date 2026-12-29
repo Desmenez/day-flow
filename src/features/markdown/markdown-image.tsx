@@ -4,10 +4,12 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
+import { usePhoto } from '@/features/photos/use-photo';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useI18n } from '@/i18n/use-i18n';
 
 import { isRemoteImage } from './links';
+import { photoIdOf } from './photo-text';
 
 const DEFAULT_ASPECT_RATIO = 16 / 9;
 
@@ -16,7 +18,9 @@ export function MarkdownImage({ url, alt }: { url: string; alt: string }) {
   const [failed, setFailed] = useState(false);
   const [size, setSize] = useState<{ width: number; height: number }>();
 
-  if (!isRemoteImage(url))
+  const photo = usePhoto(photoIdOf(url));
+
+  if (!photo && !isRemoteImage(url))
     return <Placeholder alt={alt} reason={t('markdown.image.notImported')} />;
   if (failed) return <Placeholder alt={alt} reason={t('markdown.image.failed')} />;
 
@@ -24,7 +28,7 @@ export function MarkdownImage({ url, alt }: { url: string; alt: string }) {
     // Fills the width, but never beyond the image's own size, which would blur it.
     <View className="overflow-hidden rounded-card bg-line" style={{ maxWidth: size?.width }}>
       <Image
-        source={url}
+        source={photo?.uri ?? url}
         accessibilityLabel={alt}
         contentFit="contain"
         style={{

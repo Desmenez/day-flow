@@ -55,10 +55,11 @@ export function lineLook(
   definitions: Definitions,
   stepLabel = '',
 ) {
-  const { emoji, title, amount, value, detail } = readTaskParts(line, kind);
+  const { photo, emoji, title, amount, value, detail } = readTaskParts(line, kind);
   const inline = (nodes: PhrasingContent[]) => <Inline nodes={nodes} definitions={definitions} />;
   const isStep = kind === 'steps';
   return {
+    photo,
     emoji,
     title: (
       <Text variant={isStep ? 'strong' : 'body'}>

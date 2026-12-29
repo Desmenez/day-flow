@@ -79,7 +79,9 @@ Library has "Import or export". A template and an activity have a share button. 
 
 The MVP is M0–M3 plus simple one-time reminders. Repeating activities and reminders came in M5.
 
-Import and export, with ZIP and sharing, came in M6. Pictures aren't included yet.
+Import and export, with ZIP and sharing, came in M6. Photos aren't in these files.
+
+The user's own photos, for the cover, ingredients and steps of a plan, came after M9. They are added in Preview while editing.
 
 History and routines came in M7.
 

@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useState, type ComponentProps } from 'react';
+import { useCallback, useMemo, useState, type ComponentProps } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,6 +12,8 @@ import { TemplateActivityPanel } from '@/features/activities/template-activity-p
 import { templateFile } from '@/features/files/create-files';
 import { ExportDialog } from '@/features/files/export-dialog';
 import { MarkdownView } from '@/features/markdown/markdown-view';
+import { splitCover } from '@/features/markdown/photo-text';
+import { Cover } from '@/features/photos/cover';
 import { ContentHeader } from '@/features/templates/content-header';
 import { templateRepository } from '@/features/templates/template-store';
 import { useThemeColors } from '@/hooks/use-theme-colors';
@@ -23,6 +25,7 @@ export default function TemplateScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const template = useDatabaseQuery(useCallback(() => templateRepository.get(id), [id]));
+  const { cover, text } = useMemo(() => splitCover(template?.markdown ?? ''), [template?.markdown]);
   const [isDeleted, setIsDeleted] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
 
@@ -80,11 +83,15 @@ export default function TemplateScreen() {
         }}
       />
       <ScrollView contentContainerClassName="px-gutter pb-8">
-        <ContentHeader content={template} tags={template.tags} />
+        <ContentHeader
+          content={template}
+          tags={template.tags}
+          cover={cover ? <Cover photo={cover} /> : undefined}
+        />
         <TemplateActivityPanel template={template} />
-        {template.markdown.trim() ? (
-          <MarkdownView source={template.markdown} title={template.title} />
-        ) : (
+        {text.trim() ? (
+          <MarkdownView source={text} title={template.title} />
+        ) : cover ? null : (
           <Text tone="muted">{t('template.noContent')}</Text>
         )}
       </ScrollView>
@@ -107,6 +114,7 @@ export default function TemplateScreen() {
         <ExportDialog
           request={{
             body: t('export.template.body', { title: template.title }),
+            markdown: template.markdown,
             createFile: () => templateFile(template),
           }}
           onClose={() => setIsExporting(false)}
