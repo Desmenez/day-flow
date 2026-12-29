@@ -17,7 +17,7 @@
 
 ## M8 report (2026-12-29)
 
-Tested in Dayflow Test. The installed app has not been updated yet.
+Tested in Dayflow Test. The owner then asked for the installed app to be updated, now version code 9. It opened without errors. No backup folder is chosen there yet: the owner does that once.
 
 ### Implemented
 
