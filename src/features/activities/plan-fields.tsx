@@ -3,20 +3,32 @@ import { Pressable, View } from 'react-native';
 
 import { Chip } from '@/components/ui/chip';
 import { DateTimeDialog } from '@/components/ui/date-time-dialog';
+import { SwitchRow } from '@/components/ui/switch-row';
 import { Text } from '@/components/ui/text';
 import type { Plan } from '@/db/repositories/activity-repository';
 import { ReminderPicker } from '@/features/reminders/reminder-picker';
 import { useI18n } from '@/i18n/use-i18n';
 import { movePattern } from '@/utils/recurrence';
-import { addDays, addMinutes, dateOf, daysBetween, timeOf, toWallTime } from '@/utils/wall-time';
+import {
+  addDays,
+  addMinutes,
+  dateOf,
+  daysBetween,
+  shiftDate,
+  timeOf,
+  toWallTime,
+} from '@/utils/wall-time';
 
 import { placeOf } from './describe-plan';
 import { OverlapNotice } from './overlap-notice';
 import {
   firstOf,
+  isEventChoice,
+  isLong,
   moveStart,
   nextHalfHour,
   setDate,
+  setEndDate,
   setEndTime,
   setStartTime,
   type PlanChoice,
@@ -41,7 +53,7 @@ type PlanFieldsProps = PlanChoice & {
   seriesId?: string;
 };
 
-/** Chooses the date, start, end, repeat and reminder. */
+/** Chooses the date, start, end, last day, repeat and reminder, and whether it is an event. */
 export function PlanFields({
   onChange,
   target = 'activity',
@@ -53,15 +65,16 @@ export function PlanFields({
   const { t } = useI18n();
   const { now, timeZone, describeDay } = useDescribePlan();
   const { error, isReminderPast } = usePlanProblems(choice);
-  const [picking, setPicking] = useState<'date' | 'start' | 'end'>();
+  const [picking, setPicking] = useState<'date' | 'start' | 'end' | 'endDate'>();
   const first = firstOf(choice, now);
+  const isEvent = isEventChoice(choice);
   const changePlan = (changed: Plan) => {
     const changedDate = dateOf(changed.start);
     // Moving the date moves a pattern such as "every Monday" along with it.
     const isMoved = repeat !== null && changedDate !== dateOf(plan.start);
     onChange({
+      ...choice,
       plan: changed,
-      reminder,
       repeat: isMoved ? { ...repeat, pattern: movePattern(repeat.pattern, changedDate) } : repeat,
     });
   };
@@ -69,6 +82,9 @@ export function PlanFields({
   const date = dateOf(plan.start);
   const today = dateOf(toWallTime(now, plan.timeZone));
   const tomorrow = dateOf(addDays(`${today}T00:00`, 1));
+  const [endDate, extraDays] = [dateOf(plan.end), daysBetween(plan.start, plan.end)];
+  const nextDay = shiftDate(date, 1);
+  const isLater = extraDays > 1;
   const isOtherDate = date !== today && date !== tomorrow;
 
   return (
@@ -105,10 +121,41 @@ export function PlanFields({
           <TimeField
             label={t('plan.ends')}
             value={timeOf(plan.end)}
-            note={daysBetween(plan.start, plan.end) > 0 ? t('plan.nextDay') : undefined}
+            note={
+              isLater
+                ? t('plan.laterDays', { count: extraDays })
+                : extraDays === 1
+                  ? t('plan.nextDay')
+                  : undefined
+            }
             onPress={() => setPicking('end')}
           />
         </View>
+        {/* A repeat is always shorter than a day. */}
+        {repeat || target === 'repeat' ? null : (
+          <View className="mt-4">
+            <Text variant="label" className="mb-2">
+              {t('plan.endDate')}
+            </Text>
+            <View className="flex-row flex-wrap gap-2">
+              <Chip
+                label={t('plan.sameDay')}
+                selected={endDate === date}
+                onPress={() => changePlan(setEndDate(plan, date))}
+              />
+              <Chip
+                label={t('plan.followingDay')}
+                selected={endDate === nextDay}
+                onPress={() => changePlan(setEndDate(plan, nextDay))}
+              />
+              <Chip
+                label={isLater ? describeDay(endDate) : t('plan.otherDate')}
+                selected={isLater}
+                onPress={() => setPicking('endDate')}
+              />
+            </View>
+          </View>
+        )}
         {error ? (
           <Text variant="label" tone="danger" accessibilityLiveRegion="polite" className="mt-2">
             {t(`plan.error.${error}`)}
@@ -144,10 +191,12 @@ export function PlanFields({
           </View>
         </View>
       ) : null}
-      {target === 'date' ? null : (
+      {target === 'date' ? null : isLong(plan) && !repeat ? (
+        <Text variant="detail">{t('plan.longNoRepeat')}</Text>
+      ) : (
         <RepeatFields
           value={repeat}
-          onChange={(changed) => onChange({ plan, reminder, repeat: changed })}
+          onChange={(changed) => onChange({ ...choice, repeat: changed })}
           date={date}
           firstDate={dateOf(first.start)}
           today={today}
@@ -157,9 +206,15 @@ export function PlanFields({
       {error ? null : (
         <OverlapNotice plan={first} repeat={repeat} activityId={activityId} seriesId={seriesId} />
       )}
+      <SwitchRow
+        label={t('event.title')}
+        detail={t('event.detail')}
+        isOn={isEvent}
+        onToggle={() => onChange({ ...choice, isEvent: !isEvent })}
+      />
       <ReminderPicker
         value={reminder}
-        onChange={(minutes) => onChange({ plan, reminder: minutes, repeat })}
+        onChange={(minutes) => onChange({ ...choice, reminder: minutes })}
         isPast={isReminderPast}
       />
       {picking === 'date' ? (
@@ -168,6 +223,15 @@ export function PlanFields({
           value={date}
           minimum={date < today ? date : today}
           onPick={(picked) => changePlan(setDate(plan, picked))}
+          onClose={() => setPicking(undefined)}
+        />
+      ) : null}
+      {picking === 'endDate' ? (
+        <DateTimeDialog
+          mode="date"
+          value={endDate}
+          minimum={date}
+          onPick={(picked) => changePlan(setEndDate(plan, picked))}
           onClose={() => setPicking(undefined)}
         />
       ) : null}
@@ -197,7 +261,7 @@ function TimeField({ label, value, note, onPress }: TimeFieldProps) {
         accessibilityRole="button"
         accessibilityLabel={[label, value, note].filter(Boolean).join(', ')}
         onPress={onPress}
-        className="min-h-touch flex-row flex-wrap items-center gap-x-2 rounded-card border border-line bg-surface px-4 py-3 active:opacity-60"
+        className="min-h-touch flex-row flex-wrap items-center gap-x-2 rounded-card bg-surface px-4 py-3 active:opacity-60"
       >
         <Text variant="strong">{value}</Text>
         {note ? <Text variant="label">{note}</Text> : null}

@@ -53,6 +53,7 @@ export function HistoryList({ templateId }: { templateId?: string }) {
       text: totalItems > 0 ? `${text} · ${progress}` : text,
       icon: isCompleted ? 'checkmark-circle' : 'play-skip-forward-circle',
       isFaded: !isCompleted,
+      isHollow: !isCompleted,
     };
   };
 

@@ -23,6 +23,8 @@ export default function NewActivityScreen() {
     plan: suggestPlan(null, new Date(), timeZone, { date, time }),
     reminder: DEFAULT_REMINDER,
     repeat: null,
+    // Templates and answers from an AI are mostly routines, so only this screen has it.
+    eventByDefault: true,
   }));
 
   return (

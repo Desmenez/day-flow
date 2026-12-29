@@ -3,6 +3,7 @@ import { toString } from 'mdast-util-to-string';
 import type { Activity, OwnContent, Plan } from '@/db/repositories/activity-repository';
 import type { Repeat } from '@/db/repositories/occurrences';
 import type { Template, TemplateInput } from '@/db/repositories/template-repository';
+import { isLong } from '@/features/activities/plan';
 import { readDetails, type FrontMatter } from '@/features/markdown/front-matter';
 import { parseMarkdown } from '@/features/markdown/parse-markdown';
 import { unwrapCodeFence } from '@/features/markdown/unwrap-code-fence';
@@ -46,6 +47,8 @@ export type ImportedActivity = {
   plan: Plan | null;
   reminder: number | null;
   repeat: Repeat | null;
+  /** Empty if the file doesn't say it. */
+  isEvent?: boolean;
   notes: Note[];
 };
 
@@ -81,18 +84,22 @@ export function writeActivity(
       | 'plannedEnd'
       | 'plannedTimeZone'
       | 'reminderMinutes'
+      | 'isEvent'
     >,
   checked: readonly boolean[],
   repeat: Repeat | null,
 ): string {
   const { title, description, categoryId, durationMinutes, status } = activity;
-  const { plannedStart, plannedEnd, plannedTimeZone, reminderMinutes } = activity;
+  const { plannedStart, plannedEnd, plannedTimeZone, reminderMinutes, isEvent } = activity;
   const dayflow: DayflowFields = { format: FORMAT, type: 'activity', status: STATUS_WORDS[status] };
   if (plannedStart && plannedEnd && plannedTimeZone) {
     dayflow.start = plannedStart;
     dayflow.end = plannedEnd;
     dayflow.timezone = plannedTimeZone;
     dayflow.reminder = reminderMinutes ?? 'none';
+    // Only what an import wouldn't expect, which is that just trips are events.
+    const isTrip = isLong({ start: plannedStart, end: plannedEnd });
+    if (isEvent !== isTrip) dayflow.event = isEvent;
     if (repeat) {
       dayflow.repeat = toRRule(repeat.pattern);
       if (repeat.endDate) dayflow['repeat-until'] = repeat.endDate;
@@ -187,7 +194,7 @@ const cleanTags = (tags: string[]) =>
 
 function readPlan(
   dayflow: DayflowFields,
-): Pick<ImportedActivity, 'plan' | 'reminder' | 'repeat' | 'notes'> {
+): Pick<ImportedActivity, 'plan' | 'reminder' | 'repeat' | 'isEvent' | 'notes'> {
   const { start, end, timezone: timeZone } = dayflow;
   const none = { plan: null, reminder: null, repeat: null };
   if (start === undefined && end === undefined) return { ...none, notes: [] };
@@ -195,14 +202,17 @@ function readPlan(
     return { ...none, notes: [{ kind: 'time' }] };
   }
   const length = minutesBetween(start, end);
-  if (length <= 0 || length >= DAY_MINUTES) return { ...none, notes: [{ kind: 'time' }] };
+  if (length <= 0) return { ...none, notes: [{ kind: 'time' }] };
 
   const reminder = REMINDER_CHOICES.find((minutes) => minutes === dayflow.reminder) ?? null;
-  const repeat = readRepeat(dayflow);
+  // A repeat is always shorter than a day.
+  const repeat =
+    length >= DAY_MINUTES && dayflow.repeat !== undefined ? undefined : readRepeat(dayflow);
   return {
     plan: { start, end, timeZone },
     reminder,
     repeat: repeat ?? null,
+    ...(typeof dayflow.event === 'boolean' ? { isEvent: dayflow.event } : {}),
     notes: repeat === undefined ? [{ kind: 'repeat' }] : [],
   };
 }

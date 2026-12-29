@@ -39,7 +39,7 @@ export default function SettingsScreen() {
       <Text variant="label" accessibilityRole="header" className="mb-2 mt-8">
         {t('settings.about')}
       </Text>
-      <View className="rounded-card border border-line bg-surface">
+      <View className="rounded-card bg-surface">
         <InfoRow label={t('settings.version')} value={Constants.expoConfig?.version ?? '–'} />
         <View className="h-px bg-line" />
         <InfoRow label={t('settings.timeZone')} value={timeZone} />

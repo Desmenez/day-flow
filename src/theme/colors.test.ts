@@ -13,7 +13,38 @@ function contrast(a: string, b: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
-const NOT_TEXT: ColorName[] = ['canvas', 'surface', 'line', 'on-accent', 'scrim'];
+/** Backgrounds, and text that is only used on one of them. */
+const NOT_TEXT: ColorName[] = [
+  'canvas',
+  'surface',
+  'line',
+  'on-accent',
+  'scrim',
+  'glow',
+  'selected',
+  'next',
+  'next-end',
+  'on-next',
+  'next-button',
+  'on-next-button',
+  'shade',
+  'on-shade',
+  'shade-accent',
+  'on-shade-accent',
+  'on-category',
+];
+
+/** Text or an icon, and what it is on. */
+const PAIRS: [ColorName, ColorName][] = [
+  ['on-accent', 'accent'],
+  ['ink', 'selected'],
+  ['accent', 'selected'],
+  ['on-next', 'next'],
+  ['on-next', 'next-end'],
+  ['on-next-button', 'next-button'],
+  ['on-shade', 'shade'],
+  ['on-shade-accent', 'shade-accent'],
+];
 
 describe.each<ColorScheme>(['light', 'dark'])('%s theme', (scheme) => {
   const theme = colors[scheme];
@@ -24,7 +55,16 @@ describe.each<ColorScheme>(['light', 'dark'])('%s theme', (scheme) => {
     expect(contrast(theme[name], theme.surface)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('button text is readable on the accent colour', () => {
-    expect(contrast(theme['on-accent'], theme.accent)).toBeGreaterThanOrEqual(4.5);
+  it.each(PAIRS)('%s is readable on %s', (text, background) => {
+    expect(contrast(theme[text], theme[background])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('icons are clear on every category colour', () => {
+    const categories = (Object.keys(theme) as ColorName[]).filter((name) =>
+      name.startsWith('category-'),
+    );
+    for (const name of categories) {
+      expect(contrast(theme['on-category'], theme[name])).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

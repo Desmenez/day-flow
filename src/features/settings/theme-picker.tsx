@@ -27,10 +27,7 @@ export function ThemePicker() {
 
   return (
     <View>
-      <View
-        accessibilityRole="radiogroup"
-        className="overflow-hidden rounded-card border border-line bg-surface"
-      >
+      <View accessibilityRole="radiogroup" className="overflow-hidden rounded-card bg-surface">
         {THEME_PREFERENCES.map((option, index) => (
           <Pressable
             key={option}

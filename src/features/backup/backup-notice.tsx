@@ -24,7 +24,7 @@ export function BackupNotice({ now }: { now: Date }) {
     send: ['backup.send', send] as const,
   }[notice];
   return (
-    <View className="mb-6 gap-3 rounded-card border border-line bg-surface p-4">
+    <View className="mb-6 gap-3 rounded-card bg-surface p-4">
       <View>
         <Text variant="strong" tone={notice === 'send' ? 'ink' : 'danger'}>
           {t(`backup.notice.${notice}.title`)}

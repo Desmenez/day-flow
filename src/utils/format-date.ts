@@ -11,16 +11,6 @@ const LOCALE_TAG: Record<Language, string> = {
 
 type FormatOptions = { language: Language; timeZone: string };
 
-/** For example "Monday 28 December" or "วันจันทร์ที่ 28 ธันวาคม". */
-export function formatDayHeading(instant: Date, { language, timeZone }: FormatOptions): string {
-  return new Intl.DateTimeFormat(LOCALE_TAG[language], {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    timeZone,
-  }).format(instant);
-}
-
 /** For example "28 Dec, 14:32" or "28 ธ.ค. 14:32". */
 export function formatMoment(instant: Date, { language, timeZone }: FormatOptions): string {
   return new Intl.DateTimeFormat(LOCALE_TAG[language], {
@@ -41,6 +31,17 @@ export function formatDay(date: string, today: string, language: Language): stri
     month: 'short',
     year: date.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric',
   });
+}
+
+/** A date such as "2026-12-31" as "Thursday", "31 December" and "Thursday 31 December". */
+export function formatLongDay(date: string, today: string, language: Language) {
+  const year = date.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric';
+  const day = { day: 'numeric', month: 'long', year } as const;
+  return {
+    weekday: formatDate(date, language, { weekday: 'long' }),
+    day: formatDate(date, language, day),
+    full: formatDate(date, language, { ...day, weekday: 'long' }),
+  };
 }
 
 const formatDate = (date: string, language: Language, options: Intl.DateTimeFormatOptions) =>
@@ -72,6 +73,18 @@ export function formatDateRange(
 /** For example "December 2026" or "ธันวาคม 2569". */
 export const formatMonth = (date: string, language: Language): string =>
   formatDate(date, language, { month: 'long', year: 'numeric' });
+
+/** For example "December", without the year. */
+export const formatMonthName = (date: string, language: Language): string =>
+  formatDate(date, language, { month: 'long' });
+
+/** For example "2026", or "2569" in Thai. */
+export const formatYear = (date: string, language: Language): string =>
+  new Intl.DateTimeFormat(LOCALE_TAG[language], { year: 'numeric', timeZone: 'UTC' })
+    .formatToParts(new Date(`${date}T00:00Z`))
+    .filter(({ type }) => type === 'year')
+    .map(({ value }) => value)
+    .join('');
 
 /** For example "Tue" or "อ". Thai's short names are too long for a calendar column. */
 export const formatWeekday = (date: string, language: Language): string =>

@@ -48,7 +48,7 @@ export function OnlineCard({ part }: { part: OnlinePart }) {
       ? t('online.currency', { from: part.from, to: part.to })
       : t(`online.${part.kind}`, { words: part.words });
   return (
-    <View className="overflow-hidden rounded-card border border-line bg-surface">
+    <View className="overflow-hidden rounded-card bg-surface">
       <View className="flex-row items-center gap-3 border-b border-line px-4 py-3">
         <Ionicons name={ICONS[part.kind]} size={20} color={colors.accent} accessible={false} />
         <Text variant="strong" className="flex-1">

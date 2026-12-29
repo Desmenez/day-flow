@@ -67,6 +67,25 @@ const get = (id: string) => {
   if (!activity) throw new Error(`Missing: ${id}`);
   return activity;
 };
+it('remembers whether a repeat is an event, on every date and when it changes', () => {
+  const first = repository.scheduleOwn(own, [], on('2027-01-01'), null, daily, true);
+  const seriesId = readOccurrenceId(first)?.seriesId ?? '';
+  const at = (day: number) => occurrenceId(seriesId, jan(day));
+  const isEvent = (day: number) => get(at(day)).isEvent;
+  repository.startPlanned(at(2));
+  expect([isEvent(1), isEvent(2)]).toEqual([true, true]);
+
+  repository.changeSeriesPlan(seriesId, jan(5), on('2027-01-05', '20:00', '21:00'), null, daily);
+  expect(isEvent(6)).toBe(true);
+  repository.changeSeriesPlan(seriesId, jan(8), on('2027-01-08'), null, daily, false);
+  expect([isEvent(7), isEvent(9)]).toEqual([true, false]);
+
+  repository.changePlan(at(9), on('2027-01-09'), null, true);
+  expect([isEvent(9), isEvent(10)]).toEqual([true, false]);
+  repository.changePlan(at(9), on('2027-01-09', '08:00', '09:00'), null);
+  expect(isEvent(9)).toBe(true);
+});
+
 const ticks = (id: string) => repository.listItems(id).map((item) => item.checkedAt !== null);
 const rows = () => db.all<{ id: string }>(sql`SELECT id FROM activities ORDER BY id`);
 /** The dates without their own row, as each part gives them, in the first days of January. */

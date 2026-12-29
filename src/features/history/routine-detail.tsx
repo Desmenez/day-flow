@@ -54,6 +54,7 @@ export function RoutineDetail({ seriesId }: { seriesId: string }) {
             text: `${t(RESULTS[result].label)} · ${timeOfPlan(activity)}`,
             icon: RESULTS[result].icon,
             isFaded: result !== 'done',
+            isHollow: result !== 'done',
           }}
         />
       )}

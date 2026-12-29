@@ -3,9 +3,9 @@ import type { Repeat } from '@/db/repositories/occurrences';
 import { datesBetween } from '@/utils/recurrence';
 import { dateOf, shiftDate, type WallTime } from '@/utils/wall-time';
 
-import { planMoments, planOf, setDate } from './plan';
+import { isLong, planMoments, planOf, setDate } from './plan';
 
-type Moments = { start: Date; end: Date };
+export type Moments = { start: Date; end: Date };
 
 /** One that ends exactly when the other starts doesn't overlap it. */
 export const isSameTime = (a: Moments, b: Moments): boolean => a.start < b.end && b.start < a.end;
@@ -29,16 +29,20 @@ export type Overlap<Other extends Overlapping = ActivitySummary> = {
 
 /**
  * The activities planned for some of the same time as any of these plans, in time order. The
- * plans have to be in time order too, and not overlap each other.
+ * plans have to be in time order too, and not overlap each other. A long plan only overlaps other
+ * long ones: a trip has plans of its own.
  */
 export function findOverlaps<Other extends Overlapping>(
   plans: readonly Plan[],
   activities: readonly Other[],
 ): Overlap<Other>[] {
+  const isForLong = plans.some(isLong);
   const others = activities
     .flatMap((activity) => {
       const plan = planOf(activity);
-      return plan && takesTime(activity) ? [{ activity, moments: planMoments(plan) }] : [];
+      return plan && takesTime(activity) && isLong(plan) === isForLong
+        ? [{ activity, moments: planMoments(plan) }]
+        : [];
     })
     .sort((a, b) => a.moments.start.getTime() - b.moments.start.getTime());
 

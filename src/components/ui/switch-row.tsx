@@ -22,7 +22,7 @@ export function SwitchRow({ label, detail, isOn, onToggle, isInGroup }: SwitchRo
       accessibilityState={{ checked: isOn }}
       onPress={onToggle}
       className={`min-h-touch flex-row items-center gap-4 bg-surface px-4 py-3 active:bg-canvas ${
-        isInGroup ? '' : 'rounded-card border border-line'
+        isInGroup ? '' : 'rounded-card'
       }`}
     >
       <View className="flex-1">

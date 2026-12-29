@@ -13,58 +13,66 @@ import { CALENDAR_VIEWS, type CalendarView } from './calendar';
 type CalendarHeaderProps = {
   /** The day, week or month on screen. */
   title: string;
+  subtitle: string;
   view: CalendarView;
   date: string;
   onChangeView: (view: CalendarView) => void;
   onChangeDate: (date: string) => void;
   onStep: (direction: 1 | -1) => void;
-  onToday: () => void;
 };
 
 export function CalendarHeader({
   title,
+  subtitle,
   view,
   date,
   onChangeView,
   onChangeDate,
   onStep,
-  onToday,
 }: CalendarHeaderProps) {
   const { t } = useI18n();
   const themeColors = useThemeColors();
   const [isPicking, setIsPicking] = useState(false);
 
   return (
-    <View className="px-gutter pb-2 pt-2">
-      <View className="flex-row items-center">
+    <View className="gap-2.5 px-3.5 pb-2.5 pt-2">
+      <View className="flex-row items-center gap-2">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={title}
+          accessibilityLabel={`${title}, ${subtitle}`}
           accessibilityHint={t('calendar.goToDate')}
           onPress={() => setIsPicking(true)}
-          className="min-h-touch flex-1 flex-row items-center gap-1 active:opacity-60"
+          className="min-h-touch flex-1 pl-1.5 active:opacity-60"
         >
-          <Text variant="title" accessibilityLiveRegion="polite" className="shrink">
-            {title}
+          <View className="flex-row items-center gap-2">
+            <Text
+              variant="heading"
+              accessibilityLiveRegion="polite"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              className="shrink"
+            >
+              {title}
+            </Text>
+            <Ionicons
+              name="chevron-down"
+              size={18}
+              color={themeColors['ink-muted']}
+              accessible={false}
+            />
+          </View>
+          <Text variant="detail" numberOfLines={1}>
+            {subtitle}
           </Text>
-          <Ionicons
-            name="chevron-down"
-            size={18}
-            color={themeColors['ink-muted']}
-            accessible={false}
+        </Pressable>
+        <View className="flex-row rounded-full bg-surface">
+          <StepButton
+            icon="chevron-back"
+            label={t('calendar.previous')}
+            onPress={() => onStep(-1)}
           />
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          onPress={onToday}
-          className="min-h-touch justify-center px-2 active:opacity-60"
-        >
-          <Text variant="label" tone="accent">
-            {t('tabs.today')}
-          </Text>
-        </Pressable>
-        <StepButton icon="chevron-back" label={t('calendar.previous')} onPress={() => onStep(-1)} />
-        <StepButton icon="chevron-forward" label={t('calendar.next')} onPress={() => onStep(1)} />
+          <StepButton icon="chevron-forward" label={t('calendar.next')} onPress={() => onStep(1)} />
+        </View>
       </View>
       <SegmentedControl
         options={CALENDAR_VIEWS.map((value) => ({ value, label: t(`calendar.view.${value}`) }))}

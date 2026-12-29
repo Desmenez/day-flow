@@ -17,7 +17,7 @@ export function PromptPreview({ prompt }: { prompt: string }) {
         {t('ai.prompt')}
       </Text>
       <Text variant="detail">{t('ai.prompt.detail')}</Text>
-      <View className="rounded-card border border-line bg-surface px-4 pt-1">
+      <View className="rounded-card bg-surface px-4 pt-1">
         <MoreButton
           label={t(isOpen ? 'common.less' : 'ai.prompt.all')}
           isOpen={isOpen}

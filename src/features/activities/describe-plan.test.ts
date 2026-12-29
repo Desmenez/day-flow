@@ -18,6 +18,7 @@ it.each([
   ['2026-12-29T11:00', '2026-12-29T13:00', 'now', 'Today', '11:00–13:00'],
   ['2026-12-28T18:00', '2026-12-28T19:00', 'overdue', 'Yesterday', '18:00–19:00'],
   ['2026-12-30T23:00', '2026-12-31T01:00', 'upcoming', 'Tomorrow', '23:00–01:00 (+1 day)'],
+  ['2026-12-28T08:00', '2026-12-30T18:00', 'now', 'Yesterday', '08:00 – Wed 30 Dec, 18:00'],
 ])('describes %s to %s', (start, end, state, day, time) => {
   expect(describeAt(start, end)).toEqual({ state, day, time });
 });

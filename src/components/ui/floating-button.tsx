@@ -3,17 +3,27 @@ import { Pressable } from 'react-native';
 
 import { useThemeColors } from '@/hooks/use-theme-colors';
 
-/** The main action of a tab, in the bottom corner. Leave room below scrolling content. */
+import { BAR_GAP, BAR_HEIGHT, useBarBottom } from './bar-space';
+
+/** The main action of a tab, beside the tab bar. Leave room for both with `useBarSpace`. */
 export function FloatingButton({ label, onPress }: { label: string; onPress: () => void }) {
   const themeColors = useThemeColors();
+  const bottom = useBarBottom();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      className="absolute bottom-5 right-5 h-14 w-14 items-center justify-center rounded-card bg-accent active:opacity-80"
+      className="absolute items-center justify-center rounded-full bg-accent active:opacity-80"
+      style={{
+        bottom,
+        right: BAR_GAP,
+        width: BAR_HEIGHT,
+        height: BAR_HEIGHT,
+        boxShadow: `0 6px 20px ${themeColors.scrim}40`,
+      }}
     >
-      <Ionicons name="add" size={28} color={themeColors['on-accent']} />
+      <Ionicons name="add" size={30} color={themeColors['on-accent']} accessible={false} />
     </Pressable>
   );
 }

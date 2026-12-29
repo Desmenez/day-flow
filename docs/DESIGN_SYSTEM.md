@@ -1,6 +1,6 @@
 # Design system
 
-Calm and minimal: neutral surfaces, one accent, and colour reserved for categories and actions.
+Called Flow Glow (decision 86). The day is a line, the next activity is a bright card on it, and a soft light is behind the top of the screen. Colour is reserved for categories and actions.
 
 ## Colour
 
@@ -13,27 +13,57 @@ Defined once in `src/theme/palette.json` for light and dark. Tailwind turns each
 | `line`                    | Borders and dividers                            |
 | `accent`, `on-accent`     | Primary actions and selection; text on accent   |
 | `danger`                  | Errors and destructive actions                  |
+| `notice`                  | Activities at the same time: worth knowing      |
 | `protein`, `carbs`, `fat` | The parts of the energy on a nutrition card     |
-| `scrim`                   | Darkens the screen behind a dialog              |
+| `scrim`                   | Darkens the screen behind a dialog; shadows     |
+| `selected`                | The chosen tab or option; secondary buttons     |
+| `glow`                    | The soft light behind the top of a screen       |
+| `next*`, `on-next*`       | The card of the next activity and its button    |
+| `shade*`, `on-shade*`     | On photos: the same in light and dark           |
+| `on-category`             | Icons and words on a category's colour          |
 | `category-*`              | One for each of the ten default categories      |
 
 A test checks that every text colour meets WCAG AA contrast (4.5:1) on both backgrounds in both themes.
 
 ## Type
 
-System font, so Thai uses the device's own Thai typeface. Use the `Text` component. `variant` sets size and weight: `display` 30/44, `heading` 24/36, `title` 20/32, `body` and `strong` 16/26, `label`, `detail` and `code` 14/22, `caption` 12/20. `tone` sets the colour. Don't set these with classes, because competing classes are resolved by stylesheet order. Line heights are generous so Thai vowels and tone marks aren't clipped.
+System font, so Thai uses the device's own Thai typeface. Use the `Text` component. `variant` sets size and weight: `display` 34/50, `heading` 26/40, `title` 20/32, `body` and `strong` 16/26, `label`, `detail` and `code` 14/22, `caption` 12/20. `tone` sets the colour. Don't set these with classes, because competing classes are resolved by stylesheet order. Line heights are generous so Thai vowels and tone marks aren't clipped.
 
 ## Layout
 
 - Screen margin: `px-gutter` (20)
 - Minimum touch target: `min-h-touch` (48)
-- Grouped content: `rounded-card` (16) with a `border-line` border, no shadows
+- Grouped content: `rounded-card` (24) on `surface`, without a border
+- Pictures in a card: `rounded-tile` (16)
+- Shadows only below what floats: the tab bar, the + button and the card of the next activity
+- Gradients are drawn by React Native itself, with `gradient` and `stop` from `src/components/ui/gradients.tsx`. Its property still has the name `experimental_backgroundImage`, so check them after an update of React Native.
+- The tab bar floats above the content. Every tab leaves `useBarSpace` free at its end, and has `BarFade` before its + button.
+
+## Movement
+
+Every movement tells something: what was chosen, what is going on, or what has just happened. The parts are in `src/components/ui/motion.tsx`, made with Reanimated.
+
+- `SlidingPill` moves to the chosen tab or option, and `Pop` gives a small bounce to a new tab's icon and to a new tick
+- `Appear` lets the rows of Today rise into place one after another, and `Glide` moves what is below something that opens
+- `Pulse` is a growing ring for what is going on right now: a started activity, or one whose time has come. Nothing else moves without end, and it rests while another screen is open.
+- `ProgressFill` slides to its new length
+- `ActivityMoment` shows "Started!" or "Well done!" over the screen, without blocking it
+- Changes take 0.13 to 0.45 seconds. Everything stays still if the phone is set to remove animations, so check `useReducedMotion` in new ones.
+- Use `style` on `Animated.View`, because it doesn't know class names
 
 ## Components
 
-`Screen`, `Text`, `Button`, `Chip`, `TextField`, `SegmentedControl`, `SwitchRow`, `MoreButton`, `EmptyState`, `FloatingButton`, `HeaderButton`, `DateTimeDialog` and `ChoiceDialog`, in `src/components/ui`.
+`Screen`, `TabBar`, `BottomBar`, `Text`, `Button`, `Chip`, `TextField`, `SegmentedControl`, `SwitchRow`, `MoreButton`, `EmptyState`, `FloatingButton`, `HeaderButton`, `DateTimeDialog` and `ChoiceDialog`, in `src/components/ui`.
 
-Plans have `TaskCard`, `NutritionCard` and `FactsRow`, in `src/features/markdown`. A step or ingredient has a tile with the user's photo, or else its emoji. While editing, the tile is a button with a small camera. `Cover`, in `src/features/photos`, is the large photo above the title. Tall photos are cut to 4:3, so the plan stays on the screen.
+Plans have `TaskCard`, `NutritionCard` and `FactsRow`, in `src/features/markdown`. A step or ingredient has a tile with the user's photo, or else its emoji. While editing, the tile is a button with a small camera.
+
+Lists of activities have `ActivityRow`, with a `CategoryBadge`: a circle of 52, and only an outline for what was missed or skipped. `Timeline` draws the line behind them. `NextActivity` is the card on Today, with the cover photo if there is one, and those at the same time in a darker part below. `SameTimeBox` puts activities at the same time on one `surface`, with their badges joined. A row that passes midnight has a tail in its category's colour towards the other day, and a label with a moon or an arrow.
+
+Today has its own page, `DayPage` in `src/features/today`. Its title becomes one line when the content scrolls, and stays at the top with `WeekStrip`. The date is always visible.
+
+Calendar has `PlanBlock` in Day, smaller blocks in Week, and `LongBar` for a trip, which Today has too. `useItemLook` gives all of them their colours: filled when still to do, pale when completed (26% of the colour, and 16% in light), and an outline when overdue, missed or skipped. Words on a pale colour are `ink-muted` in light, where the colour itself is too hard to read. `PhotoFill` puts a cover behind words with enough shade, and an edge in the category's colour. A block that goes on in another day has a flat edge there.
+
+`PlanPage`, in `src/features/templates`, is the page of an activity and of a template. Its cover goes up to the edge of the phone and disappears into the background. While editing, `CoverField` shows it as a card, cut to 4:3 if it is tall.
 
 ## App icon
 

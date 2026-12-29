@@ -27,7 +27,7 @@ export function BackupSettings() {
 
   return (
     <View className="gap-3">
-      <View className="gap-3 rounded-card border border-line bg-surface p-4">
+      <View className="gap-3 rounded-card bg-surface p-4">
         {folder ? (
           <>
             <View className="gap-1">
@@ -95,7 +95,7 @@ export function BackupSettings() {
         />
       </View>
 
-      <View className="gap-3 rounded-card border border-line bg-surface p-4">
+      <View className="gap-3 rounded-card bg-surface p-4">
         <Text variant="detail">{t('backup.send.why')}</Text>
         <Button
           label={t('backup.send')}

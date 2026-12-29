@@ -1,12 +1,14 @@
 import { useCallback } from 'react';
 import { FlatList } from 'react-native';
 
+import { useBarSpace } from '@/components/ui/bar-space';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import type { TemplateFilter } from '@/db/repositories/template-repository';
 import { useDatabaseQuery } from '@/db/use-database-query';
 import { useI18n } from '@/i18n/use-i18n';
 
+import { ReadyBanner } from './ready/ready-banner';
 import { LibraryFilters } from './library-filters';
 import { TemplateListItem } from './template-list-item';
 import { templateRepository } from './template-store';
@@ -22,8 +24,10 @@ type TemplateListProps = {
 /** All templates, with search and filters. */
 export function TemplateList({ filter, onFilter, onPress }: TemplateListProps) {
   const { t } = useI18n();
+  const space = useBarSpace();
   const { categories, byId } = useCategories();
   const templates = useDatabaseQuery(useCallback(() => templateRepository.list(filter), [filter]));
+  const isFiltered = Boolean(filter.search || filter.categoryId || filter.favoritesOnly);
 
   return (
     <>
@@ -38,8 +42,10 @@ export function TemplateList({ filter, onFilter, onPress }: TemplateListProps) {
             onPress={onPress}
           />
         )}
+        ListHeaderComponent={isFiltered ? null : ReadyBanner}
         keyboardShouldPersistTaps="handled"
-        contentContainerClassName="grow pb-24"
+        contentContainerClassName="grow"
+        contentContainerStyle={{ paddingBottom: space }}
         ListEmptyComponent={
           <EmptyState
             icon="search-outline"

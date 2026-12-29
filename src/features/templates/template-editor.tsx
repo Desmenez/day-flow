@@ -137,15 +137,17 @@ export function TemplateEditor({ template, imported }: TemplateEditorProps) {
           headerRight: () => <HeaderButton label={t('editor.save')} onPress={save} />,
         }}
       />
-      <SegmentedControl
-        value={mode}
-        onChange={setMode}
-        options={[
-          { value: 'details', label: t('editor.mode.details') },
-          { value: 'write', label: t('editor.mode.write') },
-          { value: 'preview', label: t('editor.mode.preview') },
-        ]}
-      />
+      <View className="px-gutter pb-2 pt-1">
+        <SegmentedControl
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: 'details', label: t('editor.mode.details') },
+            { value: 'write', label: t('editor.mode.write') },
+            { value: 'preview', label: t('editor.mode.preview') },
+          ]}
+        />
+      </View>
       <View className="flex-1" style={{ paddingBottom: isKeyboardVisible ? 0 : insets.bottom }}>
         {mode === 'details' ? (
           <TemplateDetailsForm

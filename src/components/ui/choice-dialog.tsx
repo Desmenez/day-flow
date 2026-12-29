@@ -29,25 +29,22 @@ export function ChoiceDialog({ title, body, choices, isDestructive, onClose }: C
           importantForAccessibility="no"
           className="absolute inset-0 bg-scrim opacity-60"
         />
-        <View
-          accessibilityViewIsModal
-          className="max-h-full shrink rounded-card border border-line bg-canvas"
-        >
+        <View accessibilityViewIsModal className="max-h-full shrink rounded-card bg-canvas">
           <ScrollView contentContainerClassName="gap-3 p-5">
             <Text variant="title" accessibilityRole="header">
               {title}
             </Text>
             <Text tone="muted">{body}</Text>
-            {choices.map(({ label, detail, onPress }) => (
+            {choices.map(({ label, detail, onPress }, index) => (
               <Pressable
-                key={label}
+                key={index}
                 accessibilityRole="button"
                 accessibilityLabel={detail ? `${label}. ${detail}` : label}
                 onPress={() => {
                   onClose();
                   onPress();
                 }}
-                className="min-h-touch justify-center rounded-card border border-line bg-surface px-4 py-3 active:opacity-60"
+                className="min-h-touch justify-center rounded-card bg-surface px-4 py-3 active:opacity-60"
               >
                 <Text variant="strong" tone={isDestructive ? 'danger' : 'ink'}>
                   {label}

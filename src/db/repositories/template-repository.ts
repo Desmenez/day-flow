@@ -13,7 +13,7 @@ import {
   type SQL,
 } from 'drizzle-orm';
 
-import { contains } from '../contains';
+import { contains, containsInPlan } from '../contains';
 import { activityTemplates, categories, tags, templateTags } from '../schema';
 import { runInTransaction } from '../transaction';
 import type { Database, Transaction } from '../types';
@@ -127,7 +127,7 @@ export function createTemplateRepository(
         ? or(
             contains(activityTemplates.title, text),
             contains(activityTemplates.description, text),
-            contains(activityTemplates.markdown, text),
+            containsInPlan(activityTemplates.markdown, text),
             exists(matchingTags),
           )
         : undefined,

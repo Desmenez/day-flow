@@ -21,6 +21,12 @@ const TONES = {
   accent: 'text-accent',
   'on-accent': 'text-on-accent',
   danger: 'text-danger',
+  notice: 'text-notice',
+  'on-next': 'text-on-next',
+  'on-next-button': 'text-on-next-button',
+  'on-category': 'text-on-category',
+  'on-shade': 'text-on-shade',
+  'on-shade-accent': 'text-on-shade-accent',
 } as const;
 
 const MUTED_BY_DEFAULT: ReadonlySet<keyof typeof VARIANTS> = new Set([

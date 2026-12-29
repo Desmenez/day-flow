@@ -27,7 +27,7 @@ export function AnswerParts() {
       <Text variant="label" accessibilityRole="header">
         {t('ai.parts')}
       </Text>
-      <View className="overflow-hidden rounded-card border border-line bg-surface">
+      <View className="overflow-hidden rounded-card bg-surface">
         {parts.map(({ key, isOn, set }) => (
           <View key={key} className="border-b border-line">
             <SwitchRow

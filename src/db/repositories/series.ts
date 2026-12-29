@@ -57,11 +57,13 @@ export function findPart(
   return removed ? undefined : part;
 }
 
-const planColumns = (plan: Plan, reminderMinutes: number | null) => ({
+const planColumns = (plan: Plan, reminderMinutes: number | null, isEvent?: boolean) => ({
   startTime: timeOf(plan.start),
   lengthMinutes: minutesBetween(plan.start, plan.end),
   timeZone: plan.timeZone,
   reminderMinutes,
+  // Drizzle leaves out what is undefined, so it stays as it is.
+  isEvent,
 });
 
 /** Saves a repeat, and returns the ID of its first date. */
@@ -72,6 +74,7 @@ export function addSeries(
   plan: Plan,
   reminderMinutes: number | null,
   { pattern, endDate }: Repeat,
+  isEvent: boolean,
 ): string {
   const [seriesId, createdAt] = [createId(), now()];
   const startDate = firstDate(pattern, dateOf(plan.start));
@@ -84,7 +87,7 @@ export function addSeries(
       startDate,
       endDate,
       rule: toRRule(pattern),
-      ...planColumns(plan, reminderMinutes),
+      ...planColumns(plan, reminderMinutes, isEvent),
       ...content,
       createdAt,
       updatedAt: createdAt,
@@ -122,7 +125,7 @@ const deletePart = (tx: Transaction, { id }: SeriesPart) =>
   tx.delete(recurrenceParts).where(eq(recurrenceParts.id, id)).run();
 
 /**
- * Changes the time, reminder and pattern. Parts with different text keep their text. The plan
+ * Changes the time, reminder, pattern and, if given, whether it is an event. Parts with different text keep their text. The plan
  * can start after `from`, if its new time has already passed on that date.
  */
 export function changePartsPlan(
@@ -133,6 +136,7 @@ export function changePartsPlan(
   plan: Plan,
   reminderMinutes: number | null,
   { pattern, endDate }: Repeat,
+  isEvent?: boolean,
 ) {
   const parts = partsFrom(tx, dependencies, seriesId, from);
   const planDate = dateOf(plan.start);
@@ -153,7 +157,7 @@ export function changePartsPlan(
         startDate: start,
         endDate: end,
         rule: toRRule(pattern),
-        ...planColumns(plan, reminderMinutes),
+        ...planColumns(plan, reminderMinutes, isEvent),
         updatedAt: dependencies.now(),
       })
       .where(eq(recurrenceParts.id, part.id))

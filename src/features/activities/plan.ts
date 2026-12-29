@@ -33,12 +33,26 @@ export function planMoments({ start, end, timeZone }: Plan): { start: Date; end:
   return { start: startsAt, end: endsAt < startsAt ? startsAt : endsAt };
 }
 
+/**
+ * Whether a plan takes a day or longer, such as a trip. It goes on beside the other plans of its
+ * days, so it is shown as a bar above them, and doesn't overlap them. A repeat is always shorter.
+ */
+export const isLong = ({ start, end }: Pick<Plan, 'start' | 'end'>): boolean =>
+  minutesBetween(start, end) >= DAY_MINUTES;
+
 export type PlanState = 'upcoming' | 'now' | 'overdue';
 
 /** Where a plan that hasn't been started stands. It's overdue once its end has passed. */
 export function planState(moments: { start: Date; end: Date }, now: Date): PlanState {
   if (now >= moments.end) return 'overdue';
   return now >= moments.start ? 'now' : 'upcoming';
+}
+
+/** How much of a plan's time has passed, from 0 to 1. */
+export function shareOf({ start, end }: { start: Date; end: Date }, now: Date): number {
+  const length = end.getTime() - start.getTime();
+  if (length <= 0) return now >= end ? 1 : 0;
+  return Math.min(1, Math.max(0, (now.getTime() - start.getTime()) / length));
 }
 
 /** The next half hour by the clock. */
@@ -82,14 +96,49 @@ export const setDate = (plan: Plan, date: string) => moveStart(plan, withDate(pl
 export const setStartTime = (plan: Plan, time: string) =>
   moveStart(plan, `${dateOf(plan.start)}T${time}`);
 
-/** An end earlier than the start is on the next day. */
+/** An end earlier than the start is on the next day. A long plan keeps its last day. */
 export function setEndTime(plan: Plan, time: string): Plan {
+  if (isLong(plan)) return { ...plan, end: `${dateOf(plan.end)}T${time}` };
   const end = `${dateOf(plan.start)}T${time}`;
   return { ...plan, end: time < timeOf(plan.start) ? addMinutes(end, DAY_MINUTES) : end };
 }
 
+export const setEndDate = (plan: Plan, date: string): Plan => ({
+  ...plan,
+  end: withDate(plan.end, date),
+});
+
 /** When to do an activity, how often, and how many minutes before it to remind the user. */
-export type PlanChoice = { plan: Plan; reminder: number | null; repeat: Repeat | null };
+export type PlanChoice = {
+  plan: Plan;
+  reminder: number | null;
+  repeat: Repeat | null;
+  /** Whether it is an event. Empty until the user says so, and then `isEventChoice` decides. */
+  isEvent?: boolean;
+  /** Whether a short plan that doesn't repeat is an event, as when the user writes it by hand. */
+  eventByDefault?: boolean;
+};
+
+/**
+ * Whether a plan is an event, such as a date or a conference, and not a routine. Unless the user
+ * chose, a trip is one, and something that repeats isn't.
+ */
+export const isEventChoice = ({
+  plan,
+  repeat,
+  isEvent,
+  eventByDefault = false,
+}: Omit<PlanChoice, 'reminder'>): boolean =>
+  isEvent ?? (repeat === null && (eventByDefault || isLong(plan)));
+
+/** The same for a plan that was saved. What Dayflow wouldn't choose itself was the user's choice. */
+export function savedEventChoice(
+  isEvent: boolean,
+  { plan, repeat }: Pick<PlanChoice, 'plan' | 'repeat'>,
+): Pick<PlanChoice, 'isEvent' | 'eventByDefault'> {
+  const expected = isEventChoice({ plan, repeat, eventByDefault: isEvent });
+  return { eventByDefault: isEvent, isEvent: expected === isEvent ? undefined : isEvent };
+}
 
 /**
  * What a form changes: an activity that may repeat, one date of a repeat, or the repeat itself.
@@ -115,11 +164,12 @@ export function firstPlan(plan: Plan, { pattern }: Repeat, now: Date): Plan {
   return first;
 }
 
-export type PlanError = 'noLength' | 'over' | 'noDates';
+export type PlanError = 'noLength' | 'over' | 'noDates' | 'longRepeat';
 
 /** `plan` is the first time, if it repeats. */
 export function findPlanError(plan: Plan, repeat: Repeat | null, now: Date): PlanError | undefined {
   if (plan.end <= plan.start) return 'noLength';
+  if (repeat && isLong(plan)) return 'longRepeat';
   if (repeat?.endDate && repeat.endDate < dateOf(plan.start)) return 'noDates';
   return planMoments(plan).end <= now ? 'over' : undefined;
 }

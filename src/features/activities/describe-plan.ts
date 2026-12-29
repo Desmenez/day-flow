@@ -4,15 +4,22 @@ import type { Translate } from '@/i18n/use-i18n';
 import { formatDay } from '@/utils/format-date';
 import { dateOf, daysBetween, timeOf, toWallTime } from '@/utils/wall-time';
 
-import { movePlanTo, planMoments, planState, type PlanState } from './plan';
+import { isLong, movePlanTo, planMoments, planState, type PlanState } from './plan';
 
-export type DescribeOptions = { now: Date; timeZone: string; language: Language; t: Translate };
+export type DescribeOptions = {
+  now: Date;
+  timeZone: string;
+  language: Language;
+  t: Translate;
+  /** Leaves out "(+1 day)", where the end is said in another way. */
+  hidesNextDay?: boolean;
+};
 
 export type PlanDescription = {
   state: PlanState;
   /** For example "Today", "Tomorrow" or "Fri 1 Jan 2027". */
   day: string;
-  /** For example "18:00–19:00" or "23:00–01:00 (+1 day)". */
+  /** For example "18:00–19:00", "23:00–01:00 (+1 day)" or "08:00 – Fri 1 Jan, 18:00". */
   time: string;
 };
 
@@ -26,12 +33,24 @@ export function describeDay(date: string, { now, timeZone, language, t }: Descri
   return formatDay(date, dateOf(today), language);
 }
 
+/** A start and end by the clock, without the date of the start. */
+export function describeTimes(
+  { start, end }: Pick<Plan, 'start' | 'end'>,
+  { now, timeZone, language, t, hidesNextDay = false }: DescribeOptions,
+): string {
+  if (isLong({ start, end })) {
+    const lastDay = formatDay(dateOf(end), dateOf(toWallTime(now, timeZone)), language);
+    return `${timeOf(start)} – ${lastDay}, ${timeOf(end)}`;
+  }
+  const range = `${timeOf(start)}–${timeOf(end)}`;
+  return daysBetween(start, end) > 0 && !hidesNextDay ? `${range} (${t('plan.nextDay')})` : range;
+}
+
 /** Uses the phone's time zone, and adds the original time if that was different. */
 export function describePlan(plan: Plan, options: DescribeOptions): PlanDescription {
   const { now, timeZone, t } = options;
   const local = movePlanTo(plan, timeZone);
-  const range = `${timeOf(local.start)}–${timeOf(local.end)}`;
-  const time = daysBetween(local.start, local.end) > 0 ? `${range} (${t('plan.nextDay')})` : range;
+  const time = describeTimes(local, options);
   const elsewhere = t('plan.elsewhere', {
     time: timeOf(plan.start),
     place: placeOf(plan.timeZone),

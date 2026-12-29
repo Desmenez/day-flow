@@ -26,10 +26,11 @@ Fixed and flexible are not in the app. The user moves every activity, so the lab
 - An own activity can be changed until it is finished. The user sees and edits the ticks together with the text. A copy of a template is changed only by "Update from template".
 - An own activity without a title gets the first line of its text as the title.
 - A planned activity always has a start and an end. It can be read and skipped, but its steps can be ticked only after Start.
+- An activity can end on a later day. One of a day or longer, such as a trip, can't repeat. It is a bar above the other activities of its days, on Today too, and not the large card there. It isn't counted in what is done today until it ends (decision 90).
 - An activity is overdue when its planned end passes and it hasn't been started. It stays on Today until the user starts, skips, changes or deletes it.
 - An activity has one reminder or none. New ones start with 10 minutes before. The app says so before saving if a reminder's time has already passed.
 - A reminder disappears when its activity is started, skipped or deleted, and moves with its time.
-- Activities may overlap. The app names the others before saving and never stops the user. Only planned and started activities count, and one that ends as another starts doesn't overlap it.
+- Activities may overlap. The app names the others before saving and never stops the user. Only planned and started activities count, and one that ends as another starts doesn't overlap it. A trip only overlaps other activities of a day or longer, because it has plans of its own.
 - The calendar shows activities with a planned time, at that time, also when they are finished or skipped.
 - Changing the template never changes a planned time or its reminder.
 - A planned time stays the same moment when the user travels: 18:00 in Bangkok is shown as 20:00 in Tokyo.
@@ -53,7 +54,7 @@ Fixed and flexible are not in the app. The user moves every activity, so the lab
 - With a backup folder chosen, Dayflow saves a copy there when the user leaves the app and something changed. It keeps the last copy of 7 days and of 3 months before them, and never deletes a copy the user saved.
 - If changes stay without a backup for 3 days because of a problem, Today says so. Once a month it reminds the user to send a copy off the phone, unless that is turned off.
 - Dayflow never sends anything to an AI. "Plan with AI" writes a prompt that the user copies into any AI, and reads the answer they paste. The prompt on the screen is exactly what is copied. It shows its first lines until the user opens all of it (decision 84).
-- The prompt has what the user wrote, the date, time and time zone, the language and the category names. Busy times and names of templates are added only when the user turns them on. Titles of activities, notes, ticks and history are never in it.
+- The prompt has what the user wrote, the date, time and time zone, the language and the category names. Busy times and names of templates are added only when the user turns them on. Titles of activities, notes, ticks and history are never in it. Busy times don't have trips, so that the AI can plan something during one.
 - The prompt asks for what is needed to do the activity: a description, what to prepare, explained steps and, for food, estimated nutrition. Something simple, like a call, gets none of that. Pictures, live data, mini apps, nutrition and tips are optional parts: only where the activity needs them, or when the user asks (decision 82). Food recipes are the exception: they always have pictures of the dish and its ingredients, unless the user turned pictures off (decision 83).
 - An answer can have mini apps, such as a servings calculator, a timer or a chart, unless the user turned them off. They work without internet, and can't see or change anything in Dayflow. They remember what the user did, also in backups. In a repeat, a new date starts with the amounts of the last one, and nothing ticked (decision 80). The user can try one before saving. The checklist stays outside of it, and only that counts for progress and history.
 - An answer can have the weather, a map, photos or an exchange rate, unless the user turned them off. They load when a saved plan is opened. Without internet, they say so and offer to try again, and the rest of the plan works as always (decision 81).
@@ -65,7 +66,11 @@ Fixed and flexible are not in the app. The user moves every activity, so the lab
 
 Today, Calendar, Library and Settings tabs, plus the activity execution screen.
 
-Today shows, in order: in progress, overdue, planned for today, upcoming days, and done today. A repeat is among the upcoming days once, at its next date. The upcoming list was added before the calendar. The owner will decide whether to keep it after using both.
+Today shows one day. A strip with the days of the week is at the top: dots are activities that are left, and a tick means that all of them are completed. A trip only counts on days without other activities. A tap shows another day, a swipe shows other weeks, and "Back to today" or the Today tab returns. The date and the strip stay visible while scrolling (decision 88).
+
+For today itself it shows, in order: how much is done, in progress, overdue, and planned for today. Tapping "3 of 9 done" opens what was completed or skipped today. Skipped ones aren't counted. A line marks the time now. The first activity planned for today is a large card with a Start button, which starts it and opens it. Once its time has come, the card says how much time is left. Other days show everything planned on them, as in Calendar.
+
+Activities at the same time are together in one box, on today and on later days (decision 91). From four on, the box shows two, and a tap opens the others. If the first activity of today shares its time, the others are on its card. After scheduling an activity from Today, its day is shown.
 
 The + button on Today and Calendar, and a tap on a free time, open the writing screen: a title, text with visible formatting, the time and the reminder. "Choose from Library" and "Plan with AI" are on that screen until the user writes something.
 
@@ -73,7 +78,15 @@ The clock button on Today opens History and Routines. History has search and fil
 
 A plan shows its ingredients, steps and nutrition on cards, with how many are done. "Start again" removes the ticks of the steps after asking. A list or table that isn't recognised looks as it did before.
 
-Calendar has three views. Day is a timeline, where an activity that passes midnight is on both days. Week is a list and Month has a dot for each activity that wasn't skipped; both show an activity on the day it starts.
+Calendar has three views (decision 89). The arrows and a swipe go to the next or previous one, a tap on the title chooses a date, and "Back to today" returns.
+
+- Day is a timeline with the strip of Today above it. An activity is a block in the colour of its category, as tall as it is long. Completed ones are pale, and overdue, missed and skipped ones are an outline. Two that overlap are side by side, and "+1" lists the others. A free time of half an hour to 3 hours between two activities is a dashed box: a tap on it, or on any other free place, plans something then.
+- Week has the seven days side by side with all 24 hours. Short activities only show their icon. A tap on a day opens it.
+- Month has up to three lines on each day, in the colours of its activities, and "+2" for more. Skipped ones aren't shown. A tap on a day lists its activities below, and a tap on its name opens it.
+
+An activity that passes midnight is on both days in Day and Week, with a flat edge and the time it began or ends. On Today it says "Ends tomorrow at 01:30", and the page of the next day has it first, with "Until 01:30". Month and Today's strip have it on the day it starts. A trip is one bar across its days, and Day also says "Day 2 of 3". An activity with a cover shows that photo in all three views. In Month, a repeat has a line instead, or every day would have the same photo.
+
+Library has a card that opens the ready-made templates: 22 in English and in Thai, in every category. Each one has emoji on its lines and one mini app, such as a timer, a servings calculator, flashcards or a budget. Some also have the weather, a map, photos or an exchange rate. A tap shows a template and lets the user try it, and "+" adds it. Nothing is added by itself.
 
 Library has "Import or export". A template and an activity have a share button. Text and files can also be sent to Dayflow from other apps.
 

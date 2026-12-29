@@ -5,7 +5,7 @@ import {
   type TemplateRepository,
 } from '@/db/repositories/template-repository';
 import { migrateDatabase } from '@/db/migrate';
-import { getSamples } from '@/features/templates/samples';
+import { getReadyTemplates } from '@/features/templates/ready/ready-templates';
 import { createTestDatabase } from '@/test/test-database';
 
 import { compareTemplates, defaultChoice, toImport, type Choice } from './compare-templates';
@@ -70,7 +70,12 @@ describe('a Library as a ZIP', () => {
   let second: TemplateRepository;
   beforeEach(async () => {
     [first, second] = [await createLibrary(), await createLibrary()];
-    first.create([...getSamples('th'), PLAIN]);
+    first.create([
+      ...getReadyTemplates('th')
+        .slice(0, 4)
+        .map(({ input }) => input),
+      PLAIN,
+    ]);
   });
 
   it('comes back in another Dayflow, and only once', () => {

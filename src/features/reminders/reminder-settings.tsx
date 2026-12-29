@@ -33,7 +33,7 @@ export function ReminderSettings() {
   };
 
   return (
-    <View className="gap-3 rounded-card border border-line bg-surface p-4">
+    <View className="gap-3 rounded-card bg-surface p-4">
       {isAllowed === undefined ? null : (
         <Text tone={isAllowed ? 'ink' : 'danger'}>
           {t(isAllowed ? 'reminder.on' : 'reminder.off')}

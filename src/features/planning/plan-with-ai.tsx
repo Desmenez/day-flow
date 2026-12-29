@@ -2,8 +2,8 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Alert, KeyboardAvoidingView, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BottomBar } from '@/components/ui/bottom-bar';
 import { Button } from '@/components/ui/button';
 import { CheckRow } from '@/components/ui/check-row';
 import { Chip } from '@/components/ui/chip';
@@ -42,7 +42,6 @@ export function PlanWithAi() {
   const { t, language } = useI18n();
   const router = useRouter();
   const { from } = useLocalSearchParams<ScheduleParams>();
-  const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const isKeyboardVisible = useKeyboardVisible();
   const { now, timeZone } = useDescribePlan();
@@ -182,10 +181,7 @@ export function PlanWithAi() {
       </ScrollView>
       {/* The keyboard needs the room while writing. */}
       {isKeyboardVisible ? null : (
-        <View
-          className="gap-2 border-t border-line bg-surface px-gutter pt-3"
-          style={{ paddingBottom: insets.bottom + 12 }}
-        >
+        <BottomBar>
           <Button
             label={t(isCopied ? 'editor.ai.copied' : 'editor.ai.copy')}
             icon={isCopied ? 'checkmark' : 'copy-outline'}
@@ -197,7 +193,7 @@ export function PlanWithAi() {
             variant="secondary"
             onPress={paste}
           />
-        </View>
+        </BottomBar>
       )}
     </KeyboardAvoidingView>
   );

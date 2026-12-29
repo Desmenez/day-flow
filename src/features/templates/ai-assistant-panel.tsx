@@ -13,7 +13,7 @@ export function AiAssistantPanel({ prompt, onPaste }: AiAssistantPanelProps) {
   const { isCopied, copy, paste } = useAiClipboard(prompt, onPaste);
 
   return (
-    <View className="gap-3 rounded-card border border-line bg-surface p-4">
+    <View className="gap-3 rounded-card bg-surface p-4">
       <View>
         <Text variant="strong">{t('editor.ai.title')}</Text>
         <Text variant="detail">{t('editor.ai.body')}</Text>

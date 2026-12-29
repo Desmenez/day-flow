@@ -16,7 +16,7 @@ export function NutritionCard({ energy, macros, caption, others }: Nutrition) {
   const t = useContentText();
   const hasShares = macros.every(({ share }) => share !== undefined);
   return (
-    <View className="gap-4 rounded-card border border-line bg-surface p-4">
+    <View className="gap-4 rounded-card bg-surface p-4">
       <View accessible>
         <Text variant="detail">{[t('nutrition.energy'), caption].filter(Boolean).join(' · ')}</Text>
         <Text variant="display">{energy.amount}</Text>

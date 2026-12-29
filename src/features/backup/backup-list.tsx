@@ -155,7 +155,7 @@ export function BackupList() {
               accessibilityLabel={[title, kind, detail].join('. ')}
               disabled={isWaiting}
               onPress={() => void run(async () => open(await item.read()))}
-              className={`min-h-touch gap-1 rounded-card border border-line bg-surface px-4 py-3 active:opacity-60 ${
+              className={`min-h-touch gap-1 rounded-card bg-surface px-4 py-3 active:opacity-60 ${
                 isWaiting ? 'opacity-40' : ''
               }`}
             >

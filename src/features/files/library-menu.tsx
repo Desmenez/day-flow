@@ -38,7 +38,7 @@ export function LibraryMenu({ filter }: { filter: TemplateFilter }) {
 
   return (
     <>
-      <IconButton icon="swap-vertical" label={t('files.menu')} onPress={open} />
+      <IconButton variant="round" icon="swap-vertical" label={t('files.menu')} onPress={open} />
       {counts ? (
         <ChoiceDialog
           title={t('files.menu')}

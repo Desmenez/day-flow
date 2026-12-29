@@ -2,8 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState, type ComponentProps } from 'react';
 import { Alert, Pressable, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BottomBar } from '@/components/ui/bottom-bar';
 import { EmptyState } from '@/components/ui/empty-state';
 import { IconButton } from '@/components/ui/icon-button';
 import { Text } from '@/components/ui/text';
@@ -12,11 +12,10 @@ import { TemplateActivityPanel } from '@/features/activities/template-activity-p
 import { templateFile } from '@/features/files/create-files';
 import { ExportDialog } from '@/features/files/export-dialog';
 import { MarkdownView } from '@/features/markdown/markdown-view';
-import { PlanScrollView } from '@/features/markdown/plan-scroll-view';
 import { splitCover } from '@/features/markdown/photo-text';
 import { OnlineContext } from '@/features/online/online-context';
-import { Cover } from '@/features/photos/cover';
 import { ContentHeader } from '@/features/templates/content-header';
+import { PlanPage } from '@/features/templates/plan-page';
 import { templateRepository } from '@/features/templates/template-store';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useI18n } from '@/i18n/use-i18n';
@@ -76,23 +75,19 @@ export default function TemplateScreen() {
 
   return (
     <View className="flex-1 bg-canvas">
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <IconButton
-              icon="share-social-outline"
-              label={t('export.title')}
-              onPress={() => setIsExporting(true)}
-            />
-          ),
-        }}
-      />
-      <PlanScrollView contentContainerClassName="px-gutter pb-8">
-        <ContentHeader
-          content={template}
-          tags={template.tags}
-          cover={cover ? <Cover photo={cover} /> : undefined}
-        />
+      <Stack.Screen options={{ headerShown: false }} />
+      <PlanPage
+        cover={cover}
+        tools={(variant) => (
+          <IconButton
+            icon="share-social-outline"
+            label={t('export.title')}
+            variant={variant}
+            onPress={() => setIsExporting(true)}
+          />
+        )}
+      >
+        <ContentHeader content={template} tags={template.tags} />
         <TemplateActivityPanel template={template} />
         {text.trim() ? (
           <OnlineContext value={NO_DATE}>
@@ -101,7 +96,7 @@ export default function TemplateScreen() {
         ) : cover ? null : (
           <Text tone="muted">{t('template.noContent')}</Text>
         )}
-      </PlanScrollView>
+      </PlanPage>
       <ActionBar>
         <Action
           icon="create-outline"
@@ -132,14 +127,10 @@ export default function TemplateScreen() {
 }
 
 function ActionBar({ children }: { children: React.ReactNode }) {
-  const insets = useSafeAreaInsets();
   return (
-    <View
-      className="flex-row border-t border-line bg-surface"
-      style={{ paddingBottom: insets.bottom }}
-    >
-      {children}
-    </View>
+    <BottomBar>
+      <View className="flex-row overflow-hidden rounded-card bg-surface">{children}</View>
+    </BottomBar>
   );
 }
 

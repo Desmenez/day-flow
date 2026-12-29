@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BottomBar } from '@/components/ui/bottom-bar';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import type { Plan } from '@/db/repositories/activity-repository';
@@ -45,7 +45,6 @@ export function PlanForm({
   children,
 }: PlanFormProps) {
   const { t } = useI18n();
-  const insets = useSafeAreaInsets();
   const [choice, setChoice] = useState(initial);
   const { error, isReminderPast } = usePlanProblems(choice);
   const isSaved = useRef(false);
@@ -76,17 +75,14 @@ export function PlanForm({
         />
         {children}
       </ScrollView>
-      <View
-        className="border-t border-line bg-surface px-gutter pt-3"
-        style={{ paddingBottom: insets.bottom + 12 }}
-      >
+      <BottomBar>
         <Button
           label={t('plan.save')}
           icon="checkmark"
           onPress={save}
           disabled={error !== undefined}
         />
-      </View>
+      </BottomBar>
     </View>
   );
 }

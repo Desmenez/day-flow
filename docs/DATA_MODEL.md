@@ -43,7 +43,7 @@ One time the user does something.
 | `template_revision`                                                                    | The template's revision when its content was copied. 0 means the user wrote it without a template              |
 | `title`, `description`, `category_id`, `icon`, `color`, `duration_minutes`, `markdown` | Copied from the template, or written by the user. Own activities have no description, icon, colour or duration |
 | `status`                                                                               | `planned`, `in_progress`, `completed` or `skipped`. Checked by the app, not the database                       |
-| `planned_start`, `planned_end`                                                         | Local clock times such as `2026-12-29T18:00`. An end after midnight has the next day's date                    |
+| `planned_start`, `planned_end`                                                         | Local clock times such as `2026-12-29T18:00`. An end after midnight has a later date                           |
 | `planned_time_zone`                                                                    | The IANA zone those times are in. All three are set, or none                                                   |
 | `reminder_minutes`                                                                     | Minutes before the planned start: 0 is at the start, and null is no reminder                                   |
 | `started_at`                                                                           | Empty until it is started. Reopen uses this to choose between `planned` and `in_progress`                      |

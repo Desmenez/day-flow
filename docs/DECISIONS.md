@@ -142,7 +142,7 @@ Agreed with the owner. Dragging competes with scrolling and swiping, can move an
 
 ## 35. Week is a list (2026-12-28)
 
-Agreed with the owner. Seven columns on a phone are about 50dp wide, too narrow for Thai or large text.
+Replaced by 89. Agreed with the owner. Seven columns on a phone are about 50dp wide, too narrow for Thai or large text.
 
 ## 36. The calendar shows only planned times (2026-12-28)
 
@@ -450,3 +450,57 @@ Agreed with the owner. The screen had three long explanations and then the whole
 Agreed with the owner, to reach the steps sooner. The time, repeat and reminder were a line each, with a large button below. Now they are two short lines, and a tap on them changes the time or reminder. A changed template is one line with "Update", which still asks first. The other documents call that "Update from template".
 
 **Cost:** it is less obvious that the time can be changed. An arrow at the end of the line shows it.
+
+## 86. A new look: Flow Glow (2026-12-29)
+
+Chosen by the owner from pictures of five looks. Today shows the day as a line with a mark at the time now. The first activity that isn't over is a large card with Start, and with its cover photo if it has one. Cards have no borders, the tab bar floats with the + button beside it, and a cover goes up to the edge of the phone.
+
+Gradients and shadows are drawn by React Native, so there is no new package. The font is still the phone's own. The pictures had Google Sans, which would make the app larger.
+
+**Cost:** React Native still calls its gradients experimental. Without them, the app would show plain colours. A card with a photo is taller, so about one activity less fits on Today. The names in the tab bar grow only a little with the phone's text size, because the bar can't grow.
+
+## 87. Movement (2026-12-29)
+
+The owner asked for more animation, and left the design open. The app now shows with movement which tab was chosen, what is going on right now, and that an activity has started or is completed. Reanimated was already in the app, so there is no new package.
+
+**Cost:** The ring behind a started activity moves as long as Today is open, which uses a little battery. It rests on other screens.
+
+## 88. Today shows one day (2026-12-29)
+
+Chosen by the owner from pictures of three layouts. With plans for a whole year, the list of upcoming days never ended: it was hard to get back to today, "Done today" was far below, and the date was gone after scrolling. Now the page has one day, a strip with the week for the others, and the count of what is done at the top. The title and the strip stay visible.
+
+This ends the open question about the upcoming list, which was there before Calendar was.
+
+**Cost:** upcoming activities are no longer together in one list. Calendar's Week and Month show more days at once, and Routines has the next date of each repeat. The strip takes a part of the screen that rows had.
+
+## 89. A new Calendar (2026-12-29)
+
+Chosen by the owner from pictures of three layouts. Day fills each activity with its colour, Week has seven columns with all 24 hours, and Month has lines and the activities of the chosen day below. Covers are shown in all three. This replaces 35: the columns are still about 50 wide, but colours and icons now say most of it, and the whole week is visible at once.
+
+**Cost:** in Week, a short activity shows only its icon, and its block is smaller than our touch target of 48. Day has the title of everything.
+
+## 90. Activities of several days (2026-12-29)
+
+Asked for by the owner. Until now an activity was always shorter than a day. Now it can end on any later day. One of a day or longer is a trip to the app: a bar above the other activities, which doesn't overlap them and isn't the next thing to do on Today. The database already had room for it, so nothing had to be converted.
+
+A trip can't repeat. The dates of a repeat could then cover each other, and nearly every rule about them expects that they don't.
+
+**Cost:** the app doesn't warn when something is planned during a trip. An earlier version of Dayflow can't read the time of a trip from an exported file, and asks for a new one.
+
+## 91. Activities at the same time, and past midnight, on Today (2026-12-29)
+
+Chosen by the owner from pictures of three layouts. Today didn't say that activities overlap, and other days only had a red "Overlaps" without the name of the other one. Now they are in one box, or on the card of the next activity. Each one in a box shares time with at least one other in it, so with three or more the title says "overlap" and not "same time".
+
+An activity past midnight only had "(+1 day)". Now it says when it ends, and the page of the next day has it too.
+
+**Cost:** an activity that takes most of the day, such as work, has all others of that day in its box or on its card, folded after the first ones. What was missed or already started isn't in a box, because Today has it in another place.
+
+## 92. Ready-made templates with mini apps (2026-12-29)
+
+Asked for by the owner: more templates, all with our interactive parts. The four plain examples became 22, and they can be added one by one at any time. Before, a button added all examples, and only to an empty Library. This replaces 14, but its reason stays: nothing is added by itself, so a deleted one doesn't come back.
+
+Their mini apps are copied into the text of each template, and not built into the app. So everything that works for a mini app of an assistant also works here: entries are kept with the activity, and a template can be shared, exported and changed.
+
+If the user still has one of the four plain examples with nothing changed, the button updates it instead of adding a second one with the same title. Plans keep their own copy (15).
+
+**Cost:** a mistake in a mini app that is corrected later stays in templates that were already added. Each template is 5 to 9 KB instead of less than 1. The sound of a timer is only heard while its page is open.

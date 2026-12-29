@@ -262,6 +262,49 @@ describe('the choice of dates', () => {
   });
 });
 
+describe('events', () => {
+  const once = (title: string, plan: Plan, isEvent = true) =>
+    repository.scheduleOwn(
+      { title, categoryId: 'work', markdown: '' },
+      [],
+      plan,
+      null,
+      null,
+      isEvent,
+    );
+  const titles = (now: Date) => repeats.listEvents(now).map(({ title }) => title);
+
+  it('are listed in time order until they are over', () => {
+    const { start, timeZone } = on(3, '08:00');
+    once('trip', { start, end: `${jan(6)}T20:00`, timeZone });
+    once('far', on(28));
+    once('talk', on(4, '09:00', '10:00'));
+    once('milk', on(4, '09:00', '10:00'), false);
+    once('tokyo', on(4, '11:30', '12:30', 'Asia/Tokyo'));
+    expect(titles(at(1, '12:00'))).toEqual(['trip', 'talk', 'tokyo', 'far']);
+    // Half past twelve in Tokyo is half past ten in Bangkok.
+    expect(titles(at(4, '10:00'))).toEqual(['trip', 'tokyo', 'far']);
+    expect(titles(at(4, '10:30'))).toEqual(['trip', 'far']);
+  });
+
+  it('leave the list when they are finished', () => {
+    const talk = once('talk', on(4));
+    repository.startPlanned(talk);
+    expect(titles(at(1, '12:00'))).toEqual(['talk']);
+    repository.complete(talk);
+    repository.skip(once('party', on(5)));
+    expect(titles(at(1, '12:00'))).toEqual([]);
+  });
+
+  it('that repeat have the date under way and the next one', () => {
+    const content = { title: 'Birthday', categoryId: 'personal', markdown: '' };
+    add();
+    repository.scheduleOwn(content, [], on(1), null, daily, true);
+    expect(days(repeats.listEvents(at(3, '18:30')))).toEqual([3, 4]);
+    expect(days(repeats.listEvents(at(3, '19:00')))).toEqual([4]);
+  });
+});
+
 it('knows the usual time of a repeat when one date was moved', () => {
   const { id } = add();
   repository.changePlan(id(3), on(3, '07:00', '08:00'), 10);

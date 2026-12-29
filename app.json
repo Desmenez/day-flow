@@ -10,7 +10,7 @@
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "app.dayflow.planner",
-      "versionCode": 19,
+      "versionCode": 22,
       "allowBackup": false,
       "permissions": ["android.permission.USE_EXACT_ALARM"],
       "blockedPermissions": [
@@ -31,12 +31,12 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F6F8F7",
+          "backgroundColor": "#F5F9F7",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76,
           "dark": {
             "image": "./assets/images/splash-icon-dark.png",
-            "backgroundColor": "#101413"
+            "backgroundColor": "#0A100E"
           }
         }
       ],

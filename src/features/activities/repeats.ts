@@ -6,13 +6,13 @@ import type {
 import { planOn, ruleOf, toOccurrence, type Repeat } from '@/db/repositories/occurrences';
 import type { SeriesPartSummary } from '@/db/repositories/series';
 import { datesBetween, lastDate, nextDate } from '@/utils/recurrence';
-import { dateOf, shiftDate, toWallTime, type WallTime } from '@/utils/wall-time';
+import { addMinutes, dateOf, shiftDate, toWallTime, type WallTime } from '@/utils/wall-time';
 
 import { planMoments, planOf } from './plan';
 
 type Repository = Pick<
   ActivityRepository,
-  'listPlanned' | 'listPlannedBetween' | 'listParts' | 'listTakenDates'
+  'listPlanned' | 'listPlannedBetween' | 'listParts' | 'listTakenDates' | 'listEvents'
 >;
 
 /** One date of a repeat, as its pattern gives it. */
@@ -128,7 +128,7 @@ export function createRepeatReader(repository: Repository) {
     const latest = latestBegun(parts, now);
     if (!latest) return [];
     const begun = new Map([[seriesId, startOf(latest)]]);
-    // Nothing takes longer than a day, so one under way began at most two dates ago.
+    // A repeat is always shorter than a day, so one under way began at most two dates ago.
     const recent = parts.flatMap((part) => {
       const today = dateIn(now, part.timeZone);
       return datesBetween(ruleOf(part), shiftDate(today, -2), today).map((date) => ({
@@ -172,6 +172,30 @@ export function createRepeatReader(repository: Repository) {
         return [...listBegun(seriesId, parts, now), ...(next ? [next] : [])];
       });
       return [...listUnmissed(now), ...repeated];
+    },
+
+    /**
+     * Events that aren't over, in time order. One that repeats, such as a birthday, has only the
+     * date under way and its next one.
+     */
+    listEvents(now: Date): ActivitySummary[] {
+      const momentsOf = (activity: ActivitySummary) => {
+        const plan = planOf(activity);
+        return plan ? planMoments(plan) : { start: now, end: now };
+      };
+      const repeated = readSeries().flatMap(([seriesId, all]) => {
+        const parts = all.filter(({ isEvent }) => isEvent);
+        if (parts.length === 0) return [];
+        const next = findNext(seriesId, parts, now);
+        return [...listBegun(seriesId, parts, now), ...(next ? [next] : [])];
+      });
+      // Nowhere is more than a day behind this time.
+      const from = addMinutes(toWallTime(now, 'UTC'), -DAY_MS / 60_000);
+      return [...repository.listEvents(from), ...repeated]
+        .map((activity) => ({ activity, ...momentsOf(activity) }))
+        .filter(({ end }) => end > now)
+        .sort((a, b) => a.start.getTime() - b.start.getTime())
+        .map(({ activity }) => activity);
     },
 
     /**

@@ -86,16 +86,23 @@ While editing, the cover is kept apart from the text (`toEditorText`), so that s
 
 `own-activity-editor.tsx` in `src/features/activities` writes a new activity and changes an existing one. The native editor holds the text, so it is hidden rather than removed when the other tab is open, and it is asked for the text on saving.
 
-`plan-fields.tsx` has the date, time, overlap and reminder choices. This screen and the time screen (`plan-form.tsx`) share it.
+`plan-fields.tsx` has the date, time, last day, overlap and reminder choices. This screen and the time screen (`plan-form.tsx`) share it.
 
 ## Planned times
 
 - `src/utils/wall-time.ts`: clock times, time zones and daylight saving. No other code converts them.
-- `plan.ts` in `src/features/activities`: what a plan means, and how changing one part changes the others.
-- `today.ts`: sorts planned activities into the sections of Today.
+- `plan.ts` in `src/features/activities`: what a plan means, and how changing one part changes the others. `isLong` decides what is a trip: a day or longer.
+- `today.ts`: sorts planned activities into overdue, today and later days.
+- `same-time.ts`: puts activities that share time together, and decides how many of them to fold. `SameTimeBox` draws them.
 - `describe-plan.ts`: a plan as text.
 
 These have no React or database code. `useDescribePlan` connects them to the clock, time zone and language. `useNow` updates as each minute begins, so Today changes by itself, at midnight too.
+
+## Today
+
+`src/features/today`. The tab shows one day. `day-progress.ts` works out how much of today is done, without React or database code. The strip, the names of a day and the bar of a trip are shared with Calendar, and are in its folder.
+
+`shown-day.ts` remembers which day is shown until the app closes. The Today tab and "Back to today" reset it, and scheduling an activity sets it to that day. `TodayPlans` uses `listCurrent`, and `OtherDayPlans` uses the items of Calendar, so both tabs always agree.
 
 ## Repeats
 
@@ -117,11 +124,17 @@ These have no React or database code. `useDescribePlan` connects them to the clo
 
 ## Calendar
 
-`src/features/calendar`. `calendar.ts` has no React or database code: it works out which dates a view shows, turns activities into items in the phone's time zone, and places a day's items on the timeline.
+`src/features/calendar`. `calendar.ts` has no React or database code: it works out which dates a view shows, turns activities into items in the phone's time zone, places a day's items on the timeline, finds the free times between them, and gives trips their lanes (`barsOf`).
 
+- `week-pages.ts` and `use-strip-page.ts`: the weeks of the strip, and the mark below each date. `day-title.ts`: the names of a day, long and on one line.
+- `night.ts`: what to say about an activity that passes midnight, on each of its two days. Today uses it.
+- `use-item-look.ts` decides the colours of an activity for all three views, so they always agree.
+- `useCovers` in `src/features/photos` reads the covers of all shown activities at once. Lists don't have texts, and the cover is in the text, so it reads only texts with a picture.
+- `listPlannedBetween` finds everything that is under way between two times, also a trip that began long before. A repeat is always shorter than a day, so `repeats.ts` looks back only two dates.
 - Activities are read by clock time, which ignores time zones. So `searchRange` asks for three extra days on each side, and the exact day is worked out afterwards.
-- Day view has room for two activities side by side. Others are behind a "+1" button that opens Week. Those still to do get the room first.
-- Half an hour is as tall as a touch target and grows with the text size. Shorter activities are drawn at that height, so the "Overlaps" label comes from the times, not from the layout.
+- Day and Week have room for two activities side by side. Others are behind a "+1" button, which lists them in Day and opens the day in Week. Those still to do get the room first.
+- In Week, an hour is only 25 high, so that a whole day almost fits. Its blocks are at least that tall, which is less than a touch target. A tap beside them opens the day, where everything is large.
+- In Day, half an hour is as tall as a touch target and grows with the text size. Shorter activities are drawn at that height, so the "Overlaps" label comes from the times, not from the layout.
 - `calendar-position.ts` keeps the view and date, so that scheduling can return to the right day. It isn't saved.
 
 ## Reminders
@@ -140,6 +153,17 @@ A repeat can go on for ever, so its reminders are set for 60 days ahead, and alw
 The phone's own list isn't proof that a reminder will arrive: Android drops the alarms of an app that is force-stopped, but `expo-notifications` still lists them. So opening or returning to the app sets them all again. Setting one with the same ID replaces it.
 
 After a restart, `expo-notifications` sets future reminders again without opening Dayflow, once the phone has been unlocked. It removes any whose time has passed.
+
+### Ready-made templates
+
+`src/features/templates/ready/`:
+
+- `en.ts` and `th.ts`: the texts. A test checks that both have the same parts, and that every line and every mini app is understood.
+- `tools.ts` and `tool-kit.ts`: twelve functions that write a mini app as one complete page. It is copied into the text of a template, so it is like one from an assistant and can be shared. `tools.test.ts` runs them all.
+- `ready-templates.ts`: gives each one an ID that never changes, and compares them with the Library. A new template needs a new key at the end of `KEYS`.
+- `ready-list.tsx`, `ready-preview.tsx`, `ready-banner.tsx`: the screens `/template/ready` and `/template/ready/[id]`.
+
+Search leaves out the code of the first mini app of a text (`containsInPlan` in `src/db/contains.ts`).
 
 ## Import and export
 

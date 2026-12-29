@@ -48,7 +48,7 @@ export function MarkdownImage({ url, alt }: { url: string; alt: string }) {
 function Placeholder({ alt, reason }: { alt: string; reason: string }) {
   const themeColors = useThemeColors();
   return (
-    <View className="flex-row items-center gap-3 rounded-card border border-line bg-surface p-4">
+    <View className="flex-row items-center gap-3 rounded-card bg-surface p-4">
       <Ionicons
         name="image-outline"
         size={24}

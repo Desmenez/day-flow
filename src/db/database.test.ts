@@ -21,7 +21,8 @@ beforeEach(async () => {
   await migrateDatabase(db);
 });
 
-const noRepeat = { series_id: null, occurrence_date: null };
+/** What later migrations add to a short activity from before repeats. */
+const noRepeat = { series_id: null, occurrence_date: null, is_event: 0 };
 
 describe('migrateDatabase', () => {
   const appliedMigrations = () => db.all(sql`SELECT * FROM __drizzle_migrations`).length;
@@ -137,6 +138,33 @@ describe('migrateDatabase', () => {
     expect(old.all(sql`SELECT * FROM activities`)).toEqual(
       before.map((row) => ({ ...row, reminder_minutes: null, ...noRepeat })),
     );
+  });
+
+  it('makes only the trips of an older database events', async () => {
+    const old = createTestDatabase();
+    const { journal } = migrations;
+    await migrate(old, {
+      ...migrations,
+      journal: { ...journal, entries: journal.entries.slice(0, 9) },
+    });
+    for (const [id, start, end] of [
+      ['day', '2026-12-29T18:00', '2026-12-30T18:00'],
+      ['night', '2026-12-29T18:00', '2026-12-30T17:59'],
+      ['trip', '2026-12-29T08:00', '2027-01-02T20:00'],
+      ['unplanned', null, null],
+    ]) {
+      old.run(sql`INSERT INTO activities
+        (id, template_revision, title, description, category_id, markdown, status, planned_start,
+          planned_end, planned_time_zone, created_at, updated_at)
+        VALUES (${id}, 0, 'x', '', 'other', '', 'planned', ${start}, ${end}, 'Asia/Bangkok', 10, 10)`);
+    }
+
+    await migrateDatabase(old);
+
+    expect(old.all(sql`SELECT id FROM activities WHERE is_event = 1 ORDER BY id`)).toEqual([
+      { id: 'day' },
+      { id: 'trip' },
+    ]);
   });
 
   it('upgrades an M4 database without changing anything, and can then repeat', async () => {

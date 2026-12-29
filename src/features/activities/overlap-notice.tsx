@@ -58,10 +58,7 @@ export function OverlapNotice(props: OverlapNoticeProps) {
   };
 
   return (
-    <View
-      accessibilityLiveRegion="polite"
-      className="flex-row gap-3 rounded-card border border-line bg-surface p-4"
-    >
+    <View accessibilityLiveRegion="polite" className="flex-row gap-3 rounded-card bg-surface p-4">
       <Ionicons
         name="alert-circle-outline"
         size={22}

@@ -27,7 +27,7 @@ export function TaskCard({ list, definitions, heading, renderBlock }: TaskCardPr
   const t = useContentText();
   const kind = taskListKind(list, heading);
   return (
-    <View className="rounded-card border border-line bg-surface px-4">
+    <View className="rounded-card bg-surface px-4">
       {kind === 'items' ? <ItemCount list={list} /> : null}
       {list.children.map((item, index) => {
         const [first, ...others] = item.children;
@@ -36,7 +36,7 @@ export function TaskCard({ list, definitions, heading, renderBlock }: TaskCardPr
         const stepLabel = t('tasks.step', { number: index + 1 });
         const look = hasLine ? lineLook(first, kind, definitions, stepLabel) : { title: null };
         return (
-          <View key={index} className={index > 0 ? 'border-t border-line' : ''}>
+          <View key={index} className={index > 0 && kind === 'steps' ? 'border-t border-line' : ''}>
             <TaskItem item={item} isInCard isStep={kind === 'steps'} {...look}>
               {nested.length > 0 ? nested.map(renderBlock) : null}
             </TaskItem>
@@ -96,7 +96,7 @@ function ItemCount({ list }: { list: List }) {
   if (!progress) return null;
   const { done, total } = progress;
   return (
-    <View className="flex-row justify-between gap-3 border-b border-line py-3">
+    <View className="flex-row justify-between gap-3 pb-1 pt-3">
       <Text tone="muted" className="flex-1">
         {t('tasks.prepare')}
       </Text>

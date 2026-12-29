@@ -1,6 +1,6 @@
 import type { Template } from '@/db/repositories/template-repository';
 import { parseMarkdown } from '@/features/markdown/parse-markdown';
-import { getSamples } from '@/features/templates/samples';
+import { getReadyTemplates } from '@/features/templates/ready/ready-templates';
 
 import { splitBlock } from './details-block';
 import {
@@ -13,7 +13,10 @@ import {
 } from './file-format';
 
 const ID = '6f0c1d2e-0000-4000-8000-00000000abcd';
-const IDS = ['cooking', 'exercise', 'personal', 'study', 'other'];
+const IDS = [
+  ...['cooking', 'meals', 'exercise', 'work', 'study', 'reading', 'health', 'personal'],
+  ...['household', 'other'],
+];
 const findCategoryId = (name: string) =>
   name === 'ทำอาหาร' ? 'cooking' : IDS.find((id) => id === name.toLowerCase());
 
@@ -70,7 +73,7 @@ ${template.markdown}`);
     expect(readTemplate(writeTemplate({ ...template, ...changes })).input).toEqual(input);
   });
 
-  it.each(getSamples('th').map((sample) => [sample.title, sample] as const))(
+  it.each(getReadyTemplates('th').map(({ input }) => [input.title, input] as const))(
     'comes back from the sample %s',
     (_title, sample) => {
       const back = readTemplate(writeTemplate({ ...sample, id: ID }));
@@ -187,6 +190,7 @@ const activity = {
   plannedEnd: '2026-12-31T00:30',
   plannedTimeZone: 'Asia/Bangkok',
   reminderMinutes: 10,
+  isEvent: false,
 };
 const weekly = {
   pattern: { unit: 'week' as const, interval: 2, weekdays: [1 as const, 3 as const] },
@@ -248,6 +252,27 @@ dayflow:
     });
   });
 
+  it('says whether it is an event only if that is not expected', () => {
+    const trip = { ...activity, plannedEnd: '2027-01-02T18:00' };
+    const read = (one: typeof activity) => readActivity(writeActivity(one, [], null)).isEvent;
+    expect(writeActivity({ ...activity, isEvent: true }, [], null)).toContain('  event: true\n');
+    expect(read({ ...activity, isEvent: true })).toBe(true);
+    expect(read(activity)).toBeUndefined();
+    expect(read({ ...trip, isEvent: true })).toBeUndefined();
+    expect(read(trip)).toBe(false);
+  });
+
+  it('can last several days, but not repeat then', () => {
+    const trip = { ...activity, isEvent: true, plannedEnd: '2027-01-02T18:00' };
+    const plan = { start: '2026-12-30T23:30', end: '2027-01-02T18:00', timeZone: 'Asia/Bangkok' };
+    expect(readActivity(writeActivity(trip, [], null))).toMatchObject({ plan, notes: [] });
+    expect(readActivity(writeActivity(trip, [], weekly))).toMatchObject({
+      plan,
+      repeat: null,
+      notes: [{ kind: 'repeat' }],
+    });
+  });
+
   it('keeps the original [X] when nothing changed', () => {
     expect(writeActivity(activity, [false, true, false], null)).toContain('- [X] two');
   });
@@ -267,7 +292,7 @@ dayflow:
   it.each([
     ['start: 2026-12-30T23:30', 'start: 2026-02-30T10:00', 'time'],
     ['end: 2026-12-31T00:30', 'end: 2026-12-30T10:00', 'time'],
-    ['end: 2026-12-31T00:30', 'end: 2027-12-31T00:30', 'time'],
+    ['end: 2026-12-31T00:30', 'end: 2026-12-29T00:30', 'time'],
     ['timezone: Asia/Bangkok', 'timezone: Mars/Base', 'time'],
     ['BYDAY=MO,WE', 'BYDAY=1MO', 'repeat'],
     ['repeat-until: 2027-03-31', 'repeat-until: soon', 'repeat'],

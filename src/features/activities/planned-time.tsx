@@ -64,13 +64,13 @@ export function PlannedTime({ activity, onChange }: { activity: Activity; onChan
     .join(' · ');
   const isSeparate = Boolean(repeatText && activity.hasRow);
   return (
-    <View className="mb-6 overflow-hidden rounded-card border border-line bg-surface">
+    <View className="mb-6 overflow-hidden rounded-card bg-surface">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={[heading, details].filter(Boolean).join(', ')}
         accessibilityHint={t('plan.change')}
         onPress={onChange}
-        className="min-h-touch flex-row items-center gap-3 px-4 py-3 active:bg-canvas"
+        className="min-h-[68px] flex-row items-center gap-4 px-5 py-3 active:opacity-60"
       >
         <Ionicons
           name="calendar-outline"

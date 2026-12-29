@@ -2,8 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, Pressable, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BottomBar } from '@/components/ui/bottom-bar';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { IconButton } from '@/components/ui/icon-button';
@@ -13,7 +13,7 @@ import { useDatabaseQuery } from '@/db/use-database-query';
 import { activityRepository, repeats } from '@/features/activities/activity-store';
 import { placeOf } from '@/features/activities/describe-plan';
 import { describeRepeat } from '@/features/activities/describe-repeat';
-import { firstOf } from '@/features/activities/plan';
+import { firstOf, isEventChoice } from '@/features/activities/plan';
 import { findPlanProblems } from '@/features/activities/plan-problems';
 import { useDescribePlan } from '@/features/activities/use-describe-plan';
 import { returnTo, type ScheduleParams } from '@/features/calendar/schedule-params';
@@ -57,7 +57,8 @@ const isReady = (row: ScheduleRow, now: Date) =>
 
 function toNewActivity({ content, choice }: ScheduleRow, now: Date): NewActivity {
   const { reminder: reminderMinutes, repeat } = choice;
-  const plan = { when: firstOf(choice, now), reminderMinutes, repeat };
+  const isEvent = isEventChoice(choice);
+  const plan = { when: firstOf(choice, now), reminderMinutes, repeat, isEvent };
   if (content.kind === 'own') {
     const { title, categoryId, markdown } = content;
     return { ...plan, own: { title, categoryId, markdown } };
@@ -71,7 +72,6 @@ function Check({ rows, isCutOff, leftOut, otherZone }: PastedAnswer) {
   const { t } = useI18n();
   const router = useRouter();
   const { from = 'today' } = useLocalSearchParams<ScheduleParams>();
-  const insets = useSafeAreaInsets();
   const { now } = useDescribePlan();
   const [isSaved, setIsSaved] = useState(false);
   const isSaving = useRef(false);
@@ -147,17 +147,14 @@ function Check({ rows, isCutOff, leftOut, otherZone }: PastedAnswer) {
           </View>
         }
       />
-      <View
-        className="border-t border-line bg-surface px-gutter pt-3"
-        style={{ paddingBottom: insets.bottom + 12 }}
-      >
+      <BottomBar>
         <Button
           label={t('ai.save', { count: total })}
           icon="checkmark"
           disabled={total === 0}
           onPress={save}
         />
-      </View>
+      </BottomBar>
     </View>
   );
 }

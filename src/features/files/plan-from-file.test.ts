@@ -11,6 +11,11 @@ it('keeps a time that is still to come', () => {
   });
 });
 
+it('keeps what the file says about an event', () => {
+  const read = { plan, reminder: 30, repeat: null, isEvent: true };
+  expect(planFromFile(read, now, ZONE).choice.isEvent).toBe(true);
+});
+
 it('keeps the moment in another time zone', () => {
   const { choice } = planFromFile({ plan, reminder: null, repeat: null }, now, 'Asia/Tokyo');
   expect(choice.plan).toEqual({

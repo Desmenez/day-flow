@@ -159,11 +159,7 @@ function Block({ node, definitions }: { node: RootContent; definitions: Definiti
       );
     case 'code':
       return (
-        <ScrollView
-          horizontal
-          className="rounded-card border border-line bg-surface"
-          contentContainerClassName="p-4"
-        >
+        <ScrollView horizontal className="rounded-card bg-surface" contentContainerClassName="p-4">
           <Text variant="code">{node.value}</Text>
         </ScrollView>
       );

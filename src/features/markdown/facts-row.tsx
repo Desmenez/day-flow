@@ -18,9 +18,12 @@ const ICONS: Record<FactKind, ComponentProps<typeof Ionicons>['name']> = {
 export function FactsRow({ facts }: { facts: Fact[] }) {
   const themeColors = useThemeColors();
   return (
-    <View className="flex-row flex-wrap justify-between gap-x-4 gap-y-2">
+    <View className="flex-row flex-wrap gap-2">
       {facts.map(({ text, kind, emoji }, index) => (
-        <View key={index} className="flex-row items-center gap-2">
+        <View
+          key={index}
+          className="min-h-[52px] grow flex-row items-center justify-center gap-2 rounded-[20px] bg-surface px-3 py-2"
+        >
           {emoji ? (
             <Text>{emoji}</Text>
           ) : (

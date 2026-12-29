@@ -41,6 +41,11 @@ export const activities = sqliteTable(
     plannedTimeZone: text('planned_time_zone'),
     /** How long before the planned start to remind the user. Empty for no reminder. */
     reminderMinutes: integer('reminder_minutes'),
+    /**
+     * Something to look forward to, such as a date or a conference, and not a routine. Calendar
+     * shows its name, and Today what comes next.
+     */
+    isEvent: integer('is_event', { mode: 'boolean' }).notNull().default(false),
     /** The repeat it is one time of. Empty if it doesn't repeat, or the repeat was deleted. */
     seriesId: text('series_id').references(() => recurrenceSeries.id, { onDelete: 'set null' }),
     /** Its date in the repeat, such as "2026-12-29". Stays the same when it is moved. */

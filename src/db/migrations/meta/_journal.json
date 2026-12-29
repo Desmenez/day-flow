@@ -64,6 +64,13 @@
       "when": 1798526827316,
       "tag": "0008_add_mini_app_entries",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798544782765,
+      "tag": "0009_add_events",
+      "breakpoints": true
     }
   ]
 }

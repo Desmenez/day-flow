@@ -52,6 +52,19 @@ it('groups the dates of a repeat, and counts each of the plans once', () => {
   ]);
 });
 
+it('lets a trip have plans of its own, but not another trip at the same time', () => {
+  const trip = { ...plan, end: '2027-01-01T12:00' };
+  const other = {
+    ...activity('other trip', '08:00', '09:00'),
+    plannedEnd: '2026-12-31T08:00',
+  } as ActivitySummary;
+  const inside = activity('inside', '18:10', '18:20');
+  const ids = (plans: (typeof plan)[]) =>
+    findOverlaps(plans, [inside, other]).map(({ activity: { id } }) => id);
+  expect(ids([trip])).toEqual(['other trip']);
+  expect(ids([plan])).toEqual(['inside']);
+});
+
 it('searches some days around the dates', () => {
   expect(searchRange('2026-12-31', '2027-01-01')).toEqual(['2026-12-28T00:00', '2027-01-04T00:00']);
 });

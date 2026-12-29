@@ -5,13 +5,18 @@ import type { Pattern } from '@/utils/recurrence';
 import {
   findPlanError,
   firstPlan,
+  isEventChoice,
+  isLong,
   movePlanTo,
   planMoments,
   planOf,
   planState,
+  savedEventChoice,
   setDate,
+  setEndDate,
   setEndTime,
   setStartTime,
+  shareOf,
   suggestPlan,
 } from './plan';
 
@@ -22,6 +27,40 @@ const plan = (start: string, end: string, zone = timeZone): Plan => ({
   timeZone: zone,
 });
 const evening = plan('2026-12-29T18:00', '2026-12-29T19:00');
+
+describe('whether a plan is an event', () => {
+  const daily: Repeat = { pattern: { unit: 'day', interval: 1 }, endDate: null };
+  const trip = plan('2026-12-29T08:00', '2027-01-02T20:00');
+
+  it.each([
+    ['one written by hand', { plan: evening, repeat: null, eventByDefault: true }, true],
+    ['one from a template or an AI', { plan: evening, repeat: null }, false],
+    ['a trip', { plan: trip, repeat: null }, true],
+    ['a repeat', { plan: evening, repeat: daily, eventByDefault: true }, false],
+    ['a birthday the user turned on', { plan: evening, repeat: daily, isEvent: true }, true],
+    ['a trip the user turned off', { plan: trip, repeat: null, isEvent: false }, false],
+  ])('%s', (_name, choice, expected) => {
+    expect(isEventChoice(choice)).toBe(expected);
+  });
+
+  it.each([
+    [evening, null],
+    [trip, null],
+    [evening, daily],
+  ])('stays as it was saved when the time is changed', (when, repeat) => {
+    for (const isEvent of [true, false]) {
+      const saved = savedEventChoice(isEvent, { plan: when, repeat });
+      expect(isEventChoice({ plan: when, repeat, ...saved })).toBe(isEvent);
+    }
+  });
+
+  it('is decided again when a saved one starts to repeat, unless the user chose', () => {
+    const saved = savedEventChoice(true, { plan: evening, repeat: null });
+    expect(isEventChoice({ plan: evening, repeat: daily, ...saved })).toBe(false);
+    const birthday = savedEventChoice(true, { plan: evening, repeat: daily });
+    expect(isEventChoice({ plan: evening, repeat: daily, ...birthday })).toBe(true);
+  });
+});
 
 describe('suggestPlan', () => {
   it.each([
@@ -60,6 +99,31 @@ describe('changing a plan', () => {
     expect(overnight.end).toBe('2026-12-30T01:00');
     expect(setEndTime(overnight, '19:00').end).toBe('2026-12-29T19:00');
     expect(setDate(overnight, '2026-12-31').end).toBe('2027-01-01T01:00');
+  });
+});
+
+describe('a plan of several days', () => {
+  const trip = setEndDate(evening, '2027-01-01');
+
+  it('keeps its last day when a time changes, and its length when the start moves', () => {
+    expect(trip).toEqual(plan('2026-12-29T18:00', '2027-01-01T19:00'));
+    expect(setEndTime(trip, '08:00').end).toBe('2027-01-01T08:00');
+    expect(setDate(trip, '2026-12-30').end).toBe('2027-01-02T19:00');
+    expect(setStartTime(trip, '20:00').end).toBe('2027-01-01T21:00');
+  });
+
+  it('is long from a day on', () => {
+    expect(isLong(trip)).toBe(true);
+    expect(isLong(plan('2026-12-29T18:00', '2026-12-30T18:00'))).toBe(true);
+    expect(isLong(plan('2026-12-29T18:00', '2026-12-30T17:59'))).toBe(false);
+  });
+
+  it("can't end before it starts, or repeat", () => {
+    const now = new Date('2026-12-29T12:00:00+07:00');
+    const daily: Repeat = { pattern: { unit: 'day', interval: 1 }, endDate: null };
+    expect(findPlanError(trip, null, now)).toBeUndefined();
+    expect(findPlanError(setEndDate(evening, '2026-12-28'), null, now)).toBe('noLength');
+    expect(findPlanError(trip, daily, now)).toBe('longRepeat');
   });
 });
 
@@ -128,4 +192,23 @@ it('has no plan unless every part is set', () => {
   const none = { plannedStart: null, plannedEnd: null, plannedTimeZone: null };
   expect(planOf(none)).toBeNull();
   expect(planOf({ ...none, plannedStart: evening.start })).toBeNull();
+});
+
+describe('shareOf', () => {
+  const at = (time: string) => new Date(`2026-12-29T${time}:00Z`);
+  const plan = { start: at('10:00'), end: at('11:00') };
+
+  it('tells how much of the time has passed', () => {
+    expect(shareOf(plan, at('10:15'))).toBe(0.25);
+  });
+
+  it('stays between 0 and 1', () => {
+    expect(shareOf(plan, at('09:00'))).toBe(0);
+    expect(shareOf(plan, at('12:00'))).toBe(1);
+  });
+
+  it('works for a plan without a length', () => {
+    expect(shareOf({ start: at('10:00'), end: at('10:00') }, at('09:59'))).toBe(0);
+    expect(shareOf({ start: at('10:00'), end: at('10:00') }, at('10:00'))).toBe(1);
+  });
 });

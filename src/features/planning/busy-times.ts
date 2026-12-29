@@ -1,6 +1,6 @@
 import type { ActivitySummary } from '@/db/repositories/activity-repository';
 import { takesTime } from '@/features/activities/overlaps';
-import { movePlanTo, planMoments, planOf } from '@/features/activities/plan';
+import { isLong, movePlanTo, planMoments, planOf } from '@/features/activities/plan';
 import { dateOf, shiftDate, toWallTime, type WallTime } from '@/utils/wall-time';
 
 /** How many days the prompt lists, today included. */
@@ -17,7 +17,10 @@ export function promptDates(now: Date, timeZone: string): [first: string, last: 
   return [today, shiftDate(today, PROMPT_DAYS - 1)];
 }
 
-/** When the user has something planned that isn't over, by the phone's clock and in order. */
+/**
+ * When the user has something planned that isn't over, by the phone's clock and in order. Without
+ * trips: the user can plan something during one.
+ */
 export function listBusyTimes(
   activities: readonly ActivitySummary[],
   now: Date,
@@ -27,7 +30,7 @@ export function listBusyTimes(
   const times = new Map<string, BusyTime>();
   for (const activity of activities) {
     const plan = planOf(activity);
-    if (!plan || !takesTime(activity) || planMoments(plan).end <= now) continue;
+    if (!plan || isLong(plan) || !takesTime(activity) || planMoments(plan).end <= now) continue;
     const { start, end } = movePlanTo(plan, timeZone);
     if (dateOf(start) <= last) times.set(busyKey({ start, end }), { start, end });
   }

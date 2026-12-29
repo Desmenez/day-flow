@@ -21,7 +21,7 @@ export function Cover({ photo: id }: { photo: string | undefined }) {
   if (!id) return null;
   if (!photo) {
     return (
-      <View className="rounded-card border border-line bg-surface p-4">
+      <View className="rounded-card bg-surface p-4">
         <Text variant="caption">{t(state ? `photo.${state}` : 'markdown.image.notImported')}</Text>
       </View>
     );

@@ -5,6 +5,7 @@ import { toString } from 'mdast-util-to-string';
 import { memo, use, type ReactNode } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
+import { Pop, useHasChanged } from '@/components/ui/motion';
 import { Text } from '@/components/ui/text';
 import { usePhoto } from '@/features/photos/use-photo';
 import { useThemeColors } from '@/hooks/use-theme-colors';
@@ -172,15 +173,19 @@ const LINE_HEIGHT = 26;
 function Checkbox({ checked }: { checked: boolean }) {
   const themeColors = useThemeColors();
   const { fontScale } = useWindowDimensions();
+  // Boxes that were ticked earlier stay still when the plan opens.
+  const hasChanged = useHasChanged(checked);
   return (
     // Centred on the first line, whatever text size the user has chosen.
     <View className="justify-center" style={{ height: LINE_HEIGHT * fontScale }}>
-      <Ionicons
-        name={checked ? 'checkmark-circle' : 'ellipse-outline'}
-        size={26}
-        color={checked ? themeColors.accent : themeColors['ink-muted']}
-        accessible={false}
-      />
+      <Pop isOn={checked && hasChanged}>
+        <Ionicons
+          name={checked ? 'checkmark-circle' : 'ellipse-outline'}
+          size={26}
+          color={checked ? themeColors.accent : themeColors['ink-muted']}
+          accessible={false}
+        />
+      </Pop>
     </View>
   );
 }
@@ -212,7 +217,7 @@ function Tile({ uri, emoji, isLarge, className, name = '', onPress }: TileProps)
     return (
       <View
         importantForAccessibility="no-hide-descendants"
-        className={`items-center justify-center overflow-hidden rounded-card bg-canvas ${size} ${className}`}
+        className={`items-center justify-center overflow-hidden rounded-tile bg-canvas ${size} ${className}`}
       >
         {content}
       </View>
@@ -227,7 +232,7 @@ function Tile({ uri, emoji, isLarge, className, name = '', onPress }: TileProps)
     >
       <View
         importantForAccessibility="no-hide-descendants"
-        className="flex-1 items-center justify-center overflow-hidden rounded-card border border-line bg-canvas"
+        className="flex-1 items-center justify-center overflow-hidden rounded-tile bg-canvas"
       >
         {content}
       </View>

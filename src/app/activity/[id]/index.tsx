@@ -1,5 +1,4 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, KeyboardAvoidingView, View } from 'react-native';
 
@@ -10,6 +9,7 @@ import { isOwn } from '@/db/repositories/activity-repository';
 import { occurrenceId, planOn } from '@/db/repositories/occurrences';
 import { useDatabaseQuery } from '@/db/use-database-query';
 import { ActivityControls } from '@/features/activities/activity-controls';
+import { ActivityMoment } from '@/features/activities/activity-moment';
 import { activityRepository, repeats } from '@/features/activities/activity-store';
 import { PlannedTime } from '@/features/activities/planned-time';
 import {
@@ -24,13 +24,12 @@ import { activityFile } from '@/features/files/create-files';
 import { ExportDialog } from '@/features/files/export-dialog';
 import { MarkdownView } from '@/features/markdown/markdown-view';
 import { splitCover } from '@/features/markdown/photo-text';
-import { PlanScrollView } from '@/features/markdown/plan-scroll-view';
 import { TaskStateContext } from '@/features/markdown/task-state';
 import { EntriesOwnerContext } from '@/features/mini-apps/entry-store';
 import { OnlineContext } from '@/features/online/online-context';
-import { Cover } from '@/features/photos/cover';
 import { settingsRepository } from '@/features/settings/settings-store';
 import { ContentHeader } from '@/features/templates/content-header';
+import { PlanPage } from '@/features/templates/plan-page';
 import { useI18n } from '@/i18n/use-i18n';
 import { attempt } from '@/utils/attempt';
 import { dateOf } from '@/utils/wall-time';
@@ -38,8 +37,7 @@ import { dateOf } from '@/utils/wall-time';
 export default function ActivityScreen() {
   const { t } = useI18n();
   const router = useRouter();
-  const headerHeight = useHeaderHeight();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, started } = useLocalSearchParams<{ id: string; started?: string }>();
   const activity = useDatabaseQuery(useCallback(() => activityRepository.get(id), [id]));
   const { cover, text } = useMemo(() => splitCover(activity?.markdown ?? ''), [activity?.markdown]);
   const items = useDatabaseQuery(useCallback(() => activityRepository.listItems(id), [id]));
@@ -176,38 +174,36 @@ export default function ActivityScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior="padding"
-      keyboardVerticalOffset={headerHeight}
-      className="flex-1 bg-canvas"
-    >
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <View className="flex-row">
-              {isEditable ? (
-                <IconButton
-                  icon="create-outline"
-                  label={t('own.edit')}
-                  onPress={() => change('/activity/[id]/edit')}
-                />
-              ) : null}
+    <KeyboardAvoidingView behavior="padding" className="flex-1 bg-canvas">
+      <Stack.Screen options={{ headerShown: false }} />
+      <PlanPage
+        cover={cover}
+        tools={(variant) => (
+          <>
+            {isEditable ? (
               <IconButton
-                icon="share-social-outline"
-                label={t('export.title')}
-                onPress={() => setIsExporting(true)}
+                icon="create-outline"
+                label={t('own.edit')}
+                variant={variant}
+                onPress={() => change('/activity/[id]/edit')}
               />
-              <IconButton
-                icon="trash-outline"
-                label={t('activity.delete')}
-                onPress={confirmDelete}
-              />
-            </View>
-          ),
-        }}
-      />
-      <PlanScrollView contentContainerClassName="px-gutter pb-8">
-        <ContentHeader content={activity} cover={cover ? <Cover photo={cover} /> : undefined} />
+            ) : null}
+            <IconButton
+              icon="share-social-outline"
+              label={t('export.title')}
+              variant={variant}
+              onPress={() => setIsExporting(true)}
+            />
+            <IconButton
+              icon="trash-outline"
+              label={t('activity.delete')}
+              variant={variant}
+              onPress={confirmDelete}
+            />
+          </>
+        )}
+      >
+        <ContentHeader content={activity} />
         <PlannedTime activity={activity} onChange={() => change('/activity/[id]/time')} />
         <UpdateNotice activity={activity} />
         {text.trim() ? (
@@ -221,8 +217,9 @@ export default function ActivityScreen() {
         ) : cover ? null : (
           <Text tone="muted">{t('activity.noContent')}</Text>
         )}
-      </PlanScrollView>
+      </PlanPage>
       <ActivityControls activity={activity} checked={taskState.checked} />
+      <ActivityMoment status={activity.status} isJustStarted={started !== undefined} />
       {isExporting ? (
         <ExportDialog
           request={{

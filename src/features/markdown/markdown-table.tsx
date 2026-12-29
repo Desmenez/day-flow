@@ -18,7 +18,7 @@ export function MarkdownTable({ node, definitions }: { node: Table; definitions:
   return (
     <View
       onLayout={(event) => setAvailableWidth(Math.floor(event.nativeEvent.layout.width) - 2)}
-      className="overflow-hidden rounded-card border border-line bg-surface"
+      className="overflow-hidden rounded-card bg-surface"
     >
       <ScrollView horizontal>
         <View>

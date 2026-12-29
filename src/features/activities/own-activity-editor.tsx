@@ -29,11 +29,11 @@ import { useKeyboardVisible } from '@/hooks/use-keyboard-visible';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useI18n } from '@/i18n/use-i18n';
 import { attempt } from '@/utils/attempt';
-import { dateOf, timeOf, toWallTime } from '@/utils/wall-time';
+import { dateOf, toWallTime } from '@/utils/wall-time';
 
 import { describeRepeat } from './describe-repeat';
 import { useOverlaps } from './overlap-notice';
-import { firstOf, type PlanChoice } from './plan';
+import { firstOf, isEventChoice, type PlanChoice } from './plan';
 import { PlanFields, usePlanProblems } from './plan-fields';
 import { shortenTitle } from './shorten-title';
 import { useDescribePlan } from './use-describe-plan';
@@ -187,15 +187,17 @@ export function OwnActivityEditor(props: OwnActivityEditorProps) {
           headerRight: () => <HeaderButton label={t('plan.save')} onPress={() => void save()} />,
         }}
       />
-      <SegmentedControl
-        value={mode}
-        onChange={(next) => void openMode(next)}
-        options={[
-          { value: 'write', label: t('editor.mode.write') },
-          { value: 'preview', label: t('editor.mode.preview') },
-          { value: 'details', label: t(choice ? 'own.mode.time' : 'editor.field.category') },
-        ]}
-      />
+      <View className="px-gutter pb-2 pt-1">
+        <SegmentedControl
+          value={mode}
+          onChange={(next) => void openMode(next)}
+          options={[
+            { value: 'write', label: t('editor.mode.write') },
+            { value: 'preview', label: t('editor.mode.preview') },
+            { value: 'details', label: t(choice ? 'own.mode.time' : 'editor.field.category') },
+          ]}
+        />
+      </View>
       <View className="flex-1" style={{ paddingBottom: isKeyboardVisible ? 0 : insets.bottom }}>
         {/* Hidden, not removed: the editor holds the text. */}
         <View className="flex-1" style={mode === 'write' ? undefined : { display: 'none' }}>
@@ -314,16 +316,15 @@ function PlanSummary({ choice, isReminderPast, onPress, children }: PlanSummaryP
   const { reminder, repeat } = choice;
   const { t, language } = useI18n();
   const colors = useThemeColors();
-  const { now, describeDay } = useDescribePlan();
+  const { now, describeDay, describeTimes } = useDescribePlan();
   const plan = firstOf(choice, now);
   const overlaps = useOverlaps({ plan, repeat });
-  const time = `${timeOf(plan.start)}–${timeOf(plan.end)}`;
 
   return (
     <View className="gap-2 px-gutter py-2">
       <View className="flex-row flex-wrap gap-2">
         <Chip
-          label={`${describeDay(dateOf(plan.start))}, ${time}`}
+          label={`${describeDay(dateOf(plan.start))}, ${describeTimes(plan)}`}
           selected={false}
           onPress={onPress}
           icon={<Ionicons name="calendar-outline" size={16} color={colors.accent} />}
@@ -352,6 +353,14 @@ function PlanSummary({ choice, isReminderPast, onPress, children }: PlanSummaryP
             />
           }
         />
+        {isEventChoice(choice) ? (
+          <Chip
+            label={t('event.title')}
+            selected={false}
+            onPress={onPress}
+            icon={<Ionicons name="star-outline" size={16} color={colors.accent} />}
+          />
+        ) : null}
         {children}
       </View>
       {isReminderPast ? (

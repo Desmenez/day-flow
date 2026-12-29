@@ -13,7 +13,7 @@ import { parseMarkdown } from '@/features/markdown/parse-markdown';
 import { dateOf } from '@/utils/wall-time';
 
 import { matchTicks, writtenTicks, type MatchedTicks } from './match-ticks';
-import type { PlanChoice, PlanTarget } from './plan';
+import { isEventChoice, type PlanChoice, type PlanTarget } from './plan';
 import { createRepeatReader } from './repeats';
 
 export const readTasks = (markdown: string) => listTasks(parseMarkdown(markdown));
@@ -35,51 +35,47 @@ export function startActivity(template: Template): string {
 }
 
 /** Plans an activity or a repeat with its own copy of the template, and returns its first ID. */
-export function scheduleActivity(
-  template: Template,
-  { plan, reminder, repeat }: PlanChoice,
-): string {
+export function scheduleActivity(template: Template, choice: PlanChoice): string {
+  const { plan, reminder, repeat } = choice;
   return activityRepository.schedule(
     template,
     readTasks(template.markdown).map((task) => task.checked),
     plan,
     reminder,
     repeat,
+    isEventChoice(choice),
   );
 }
 
 /** The same for one that the user wrote without a template. */
-export function scheduleOwnActivity(
-  content: OwnContent,
-  { plan, reminder, repeat }: PlanChoice,
-): string {
+export function scheduleOwnActivity(content: OwnContent, choice: PlanChoice): string {
+  const { plan, reminder, repeat } = choice;
+  const isEvent = isEventChoice(choice);
   const checked = readTasks(content.markdown).map((task) => task.checked);
-  return activityRepository.scheduleOwn(content, checked, plan, reminder, repeat);
+  return activityRepository.scheduleOwn(content, checked, plan, reminder, repeat, isEvent);
 }
 
 /**
- * Changes the time, reminder and pattern of an activity, one date of a repeat, or a repeat from
+ * Changes the time, reminder, pattern and kind of an activity, one date of a repeat, or a repeat from
  * this date on. Returns the ID of what it now is.
  */
-export function changeTime(
-  id: string,
-  target: PlanTarget,
-  { plan, reminder, repeat }: PlanChoice,
-): string {
+export function changeTime(id: string, target: PlanTarget, choice: PlanChoice): string {
+  const { plan, reminder, repeat } = choice;
+  const isEvent = isEventChoice(choice);
   if (target === 'activity' && repeat) {
-    return activityRepository.startRepeating(id, plan, reminder, repeat);
+    return activityRepository.startRepeating(id, plan, reminder, repeat, isEvent);
   }
   if (target !== 'repeat') {
-    activityRepository.changePlan(id, plan, reminder);
+    activityRepository.changePlan(id, plan, reminder, isEvent);
     return id;
   }
   if (!repeat) {
-    activityRepository.stopRepeating(id, plan, reminder);
+    activityRepository.stopRepeating(id, plan, reminder, isEvent);
     return id;
   }
   const key = readOccurrenceId(id);
   if (!key) throw new Error('This activity does not repeat');
-  activityRepository.changeSeriesPlan(key.seriesId, key.date, plan, reminder, repeat);
+  activityRepository.changeSeriesPlan(key.seriesId, key.date, plan, reminder, repeat, isEvent);
   return occurrenceId(key.seriesId, dateOf(plan.start));
 }
 

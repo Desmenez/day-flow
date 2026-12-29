@@ -78,7 +78,7 @@ export function UpdateNotice({ activity }: { activity: Activity }) {
     });
 
   return (
-    <View className="mb-6 flex-row items-center gap-3 rounded-card border border-line bg-surface pl-4 pr-2">
+    <View className="mb-6 flex-row items-center gap-3 rounded-card bg-surface pl-4 pr-2">
       <Text className="flex-1 py-3">{t('activity.update.available')}</Text>
       <HeaderButton label={t('activity.update.confirm')} onPress={confirmUpdate} />
     </View>

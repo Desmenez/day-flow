@@ -286,7 +286,9 @@ describe('planning', () => {
       repository.listPlannedBetween(from, to).map(({ id }) => id);
     expect(between(plan.start, later.start)).toEqual([skipped, planned]);
     expect(between(plan.start, '2027-01-01T00:00')).toEqual([skipped, planned, moved]);
-    expect(between('2026-12-29T18:01', later.start)).toEqual([]);
+    // One that is under way counts too, however long ago it began.
+    expect(between('2026-12-29T18:01', later.start)).toEqual([skipped, planned]);
+    expect(between(plan.end, later.start)).toEqual([]);
   });
 
   it('lists what was finished since a moment', () => {
@@ -400,4 +402,22 @@ it('deletes an activity with its checklist, but not its template', () => {
   repository.delete(start(template));
   expect(db.get(sql`SELECT count(*) AS total FROM checklist_items`)).toEqual({ total: 0 });
   expect(templates.get(template.id)).toBeDefined();
+});
+
+it('reads the texts of those with a picture, also of a repeat', () => {
+  const plan = { start: '2027-01-01T18:00', end: '2027-01-01T19:00', timeZone: 'Asia/Bangkok' };
+  const own = (markdown: string) => ({ title: 'Run', categoryId: 'exercise', markdown });
+  const picture = '![](photo:0f0f0f0f)';
+  const once = repository.scheduleOwn(own(picture), [], plan, null, null);
+  const plain = repository.scheduleOwn(own('Run'), [], plan, null, null);
+  const daily = { pattern: { unit: 'day', interval: 1 }, endDate: null } as const;
+  const first = repository.scheduleOwn(own(picture), [], plan, null, daily);
+  const later = first.replace('2027-01-01', '2027-01-05');
+  const before = first.replace('2027-01-01', '2026-12-05');
+  repository.skip(first);
+
+  expect(repository.listTextsWithPhotos([])).toEqual(new Map());
+  const found = repository.listTextsWithPhotos([once, plain, first, later, before, 'gone']);
+  expect([...found.keys()].sort()).toEqual([once, first, later].sort());
+  expect(found.get(later)).toBe(picture);
 });

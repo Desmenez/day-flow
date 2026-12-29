@@ -8,7 +8,7 @@ import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useI18n } from '@/i18n/use-i18n';
 import { formatDuration } from '@/utils/format-duration';
 
-import { CategoryIcon } from './category-icon';
+import { CategoryBadge } from './category-badge';
 import type { LabelledCategory } from './use-categories';
 
 type TemplateListItemProps = {
@@ -38,9 +38,9 @@ export const TemplateListItem = memo(function TemplateListItem({
         .filter(Boolean)
         .join(', ')}
       onPress={() => onPress(id)}
-      className="flex-row items-center gap-4 px-gutter py-3 active:bg-surface"
+      className="flex-row items-center gap-4 px-gutter py-2 active:opacity-60"
     >
-      <CategoryIcon
+      <CategoryBadge
         icon={template.icon ?? category?.icon}
         color={template.color ?? category?.color}
       />

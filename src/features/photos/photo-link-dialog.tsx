@@ -53,10 +53,7 @@ export function PhotoLinkDialog({ initialLink, onAdd, onClose }: PhotoLinkDialog
           importantForAccessibility="no"
           className="absolute inset-0 bg-scrim opacity-60"
         />
-        <View
-          accessibilityViewIsModal
-          className="max-h-full shrink rounded-card border border-line bg-canvas"
-        >
+        <View accessibilityViewIsModal className="max-h-full shrink rounded-card bg-canvas">
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-3 p-5">
             <Text variant="title" accessibilityRole="header">
               {t('photo.link')}

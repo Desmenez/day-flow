@@ -6,16 +6,18 @@ import {
   desc,
   eq,
   getTableColumns,
+  gt,
   gte,
   inArray,
   isNull,
+  like,
   lt,
   ne,
   or,
   sql,
 } from 'drizzle-orm';
 
-import { contains } from '../contains';
+import { contains, containsInPlan } from '../contains';
 import {
   activities,
   activityTemplates,
@@ -123,9 +125,12 @@ function ownContent({ title, categoryId, markdown }: OwnContent): Content {
 }
 
 /** An activity to plan: a copy of a template, or one the user wrote. */
-export type NewActivity = { when: Plan; reminderMinutes: number | null; repeat: Repeat | null } & (
-  { template: Template; own?: undefined } | { template?: undefined; own: OwnContent }
-);
+export type NewActivity = {
+  when: Plan;
+  reminderMinutes: number | null;
+  repeat: Repeat | null;
+  isEvent?: boolean;
+} & ({ template: Template; own?: undefined } | { template?: undefined; own: OwnContent });
 
 const planColumns = ({ start, end, timeZone }: Plan) => ({
   plannedStart: start,
@@ -147,7 +152,10 @@ export type Content = Pick<
   | 'durationMinutes'
 >;
 
-type PlanColumns = ReturnType<typeof planColumns> & { reminderMinutes: number | null };
+type PlanColumns = ReturnType<typeof planColumns> & {
+  reminderMinutes: number | null;
+  isEvent: boolean;
+};
 
 /** Dates of a repeat that have their own row but weren't started, from `from` on. */
 const plannedFrom = (seriesId: string, from: string) =>
@@ -212,9 +220,12 @@ export function createActivityRepository(
     when: Plan,
     reminderMinutes: number | null,
     repeat: Repeat | null,
+    isEvent: boolean,
   ): string {
-    if (repeat) return addSeries(tx, { createId, now }, content, when, reminderMinutes, repeat);
-    const values = { status: 'planned', ...planColumns(when), reminderMinutes } as const;
+    if (repeat) {
+      return addSeries(tx, { createId, now }, content, when, reminderMinutes, repeat, isEvent);
+    }
+    const values = { status: 'planned', ...planColumns(when), reminderMinutes, isEvent } as const;
     return insertActivity(tx, content, checked, values, now());
   }
 
@@ -308,11 +319,18 @@ export function createActivityRepository(
     return key && findPart(db, key.seriesId, key.date);
   }
 
-  function setPlan(tx: Transaction, id: string, when: Plan, reminderMinutes: number | null) {
+  /** Without `isEvent`, that stays as it is. */
+  function setPlan(
+    tx: Transaction,
+    id: string,
+    when: Plan,
+    reminderMinutes: number | null,
+    isEvent?: boolean,
+  ) {
     addRow(tx, id);
     const changed = tx
       .update(activities)
-      .set({ ...planColumns(when), reminderMinutes, updatedAt: now() })
+      .set({ ...planColumns(when), reminderMinutes, isEvent, updatedAt: now() })
       .where(and(eq(activities.id, id), eq(activities.status, 'planned')))
       .returning({ id: activities.id })
       .all();
@@ -380,14 +398,72 @@ export function createActivityRepository(
     },
 
     /**
-     * Everything with a row and a planned start from `from` up to, but not including, `to`,
-     * whatever its status. Compares clock times and ignores time zones, so ask for a few days extra.
+     * Events with a row that aren't finished and end after `from`, in time order. Compares clock
+     * times and ignores time zones, as below.
+     */
+    listEvents(from: WallTime): ActivitySummary[] {
+      return selectSummaries()
+        .where(
+          and(
+            eq(activities.isEvent, true),
+            inArray(activities.status, UNFINISHED),
+            gt(activities.plannedEnd, from),
+          ),
+        )
+        .orderBy(asc(activities.plannedStart), asc(activities.createdAt))
+        .all();
+    },
+
+    /**
+     * Everything with a row that is planned for some time between `from` and `to`, whatever its
+     * status. So also a trip that began long before. Compares clock times and ignores time zones, so ask for a few days extra.
      */
     listPlannedBetween(from: WallTime, to: WallTime): ActivitySummary[] {
       return selectSummaries()
-        .where(and(gte(activities.plannedStart, from), lt(activities.plannedStart, to)))
+        .where(and(gt(activities.plannedEnd, from), lt(activities.plannedStart, to)))
         .orderBy(asc(activities.plannedStart), asc(activities.createdAt))
         .all();
+    },
+
+    /**
+     * The texts of these activities, but only those with a picture. Lists don't read texts, and
+     * the cover of an activity is in its text.
+     */
+    listTextsWithPhotos(ids: readonly string[]): ReadonlyMap<string, string> {
+      const texts = new Map<string, string>();
+      if (ids.length === 0) return texts;
+      const { markdown } = activities;
+      const rows = db
+        .select({
+          id: activities.id,
+          markdown: sql<string | null>`case when ${markdown} like '%photo:%' then ${markdown} end`,
+        })
+        .from(activities)
+        .where(inArray(activities.id, [...ids]))
+        .all();
+      for (const row of rows) if (row.markdown) texts.set(row.id, row.markdown);
+
+      const withRow = new Set(rows.map(({ id }) => id));
+      const { seriesId, startDate, endDate } = recurrenceParts;
+      const parts = db
+        .select({ seriesId, startDate, endDate, markdown: recurrenceParts.markdown })
+        .from(recurrenceParts)
+        .where(like(recurrenceParts.markdown, '%photo:%'))
+        .all();
+      if (parts.length === 0) return texts;
+      for (const id of ids) {
+        const key = withRow.has(id) ? undefined : readOccurrenceId(id);
+        const part =
+          key &&
+          parts.find(
+            (other) =>
+              other.seriesId === key.seriesId &&
+              other.startDate <= key.date &&
+              (other.endDate === null || other.endDate >= key.date),
+          );
+        if (part) texts.set(id, part.markdown);
+      }
+      return texts;
     },
 
     /** Most recently completed or skipped first. */
@@ -421,7 +497,7 @@ export function createActivityRepository(
               ? or(
                   contains(activities.title, text),
                   contains(activities.description, text),
-                  contains(activities.markdown, text),
+                  containsInPlan(activities.markdown, text),
                 )
               : undefined,
           ),
@@ -518,9 +594,10 @@ export function createActivityRepository(
       when: Plan,
       reminderMinutes: number | null,
       repeat: Repeat | null = null,
+      isEvent = false,
     ): string {
       return runInTransaction(db, (tx) =>
-        plan(tx, copyContent(template), checked, when, reminderMinutes, repeat),
+        plan(tx, copyContent(template), checked, when, reminderMinutes, repeat, isEvent),
       );
     },
 
@@ -531,9 +608,10 @@ export function createActivityRepository(
       when: Plan,
       reminderMinutes: number | null,
       repeat: Repeat | null = null,
+      isEvent = false,
     ): string {
       return runInTransaction(db, (tx) =>
-        plan(tx, ownContent(content), checked, when, reminderMinutes, repeat),
+        plan(tx, ownContent(content), checked, when, reminderMinutes, repeat, isEvent),
       );
     },
 
@@ -543,20 +621,27 @@ export function createActivityRepository(
      */
     scheduleAll(items: readonly NewActivity[]): string[] {
       return runInTransaction(db, (tx) =>
-        items.map(({ template, own, when, reminderMinutes, repeat }) => {
+        items.map(({ template, own, when, reminderMinutes, repeat, isEvent = false }) => {
           const content = template ? copyContent(template) : ownContent(own);
-          return plan(tx, content, readChecks(content.markdown), when, reminderMinutes, repeat);
+          const checked = readChecks(content.markdown);
+          return plan(tx, content, checked, when, reminderMinutes, repeat, isEvent);
         }),
       );
     },
 
     /** Changes the time and reminder of one activity that hasn't been started. */
-    changePlan(id: string, when: Plan, reminderMinutes: number | null): void {
-      runInTransaction(db, (tx) => setPlan(tx, id, when, reminderMinutes));
+    changePlan(id: string, when: Plan, reminderMinutes: number | null, isEvent?: boolean): void {
+      runInTransaction(db, (tx) => setPlan(tx, id, when, reminderMinutes, isEvent));
     },
 
     /** Makes a planned activity repeat. Returns the ID of the first date, which replaces it. */
-    startRepeating(id: string, when: Plan, reminderMinutes: number | null, repeat: Repeat): string {
+    startRepeating(
+      id: string,
+      when: Plan,
+      reminderMinutes: number | null,
+      repeat: Repeat,
+      isEvent = false,
+    ): string {
       return runInTransaction(db, (tx) => {
         const removed = tx
           .delete(activities)
@@ -575,7 +660,16 @@ export function createActivityRepository(
         const { icon, color, markdown, durationMinutes } = activity;
         const copied = { templateId, templateRevision, title, description, categoryId };
         const content = { ...copied, icon, color, markdown, durationMinutes };
-        const firstId = addSeries(tx, { createId, now }, content, when, reminderMinutes, repeat);
+        const dependencies = { createId, now };
+        const firstId = addSeries(
+          tx,
+          dependencies,
+          content,
+          when,
+          reminderMinutes,
+          repeat,
+          isEvent,
+        );
         moveEntries(tx, id, firstId);
         return firstId;
       });
@@ -591,9 +685,11 @@ export function createActivityRepository(
       when: Plan,
       reminderMinutes: number | null,
       repeat: Repeat,
+      isEvent?: boolean,
     ): void {
+      const dependencies = { createId, now };
       runInTransaction(db, (tx) =>
-        changePartsPlan(tx, { createId, now }, seriesId, from, when, reminderMinutes, repeat),
+        changePartsPlan(tx, dependencies, seriesId, from, when, reminderMinutes, repeat, isEvent),
       );
     },
 
@@ -612,11 +708,11 @@ export function createActivityRepository(
     },
 
     /** Keeps this activity with this plan, and deletes the later dates that weren't started. */
-    stopRepeating(id: string, when: Plan, reminderMinutes: number | null): void {
+    stopRepeating(id: string, when: Plan, reminderMinutes: number | null, isEvent?: boolean): void {
       const key = readOccurrenceId(id);
       if (!key) throw new Error('This activity does not repeat');
       runInTransaction(db, (tx) => {
-        setPlan(tx, id, when, reminderMinutes);
+        setPlan(tx, id, when, reminderMinutes, isEvent);
         tx.delete(activities)
           .where(and(plannedFrom(key.seriesId, key.date), ne(activities.id, id)))
           .run();

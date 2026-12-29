@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { EmptyState } from '@/components/ui/empty-state';
 import { activityRepository, changeTime } from '@/features/activities/activity-store';
-import { movePlanTo, planOf } from '@/features/activities/plan';
+import { movePlanTo, planOf, savedEventChoice } from '@/features/activities/plan';
 import { PlanForm } from '@/features/activities/plan-form';
 import { repeatOf } from '@/features/activities/repeats';
 import { useTimeZone } from '@/hooks/use-time-zone';
@@ -52,6 +52,7 @@ export default function ChangeTimeScreen() {
           plan: isRepeat ? plan : movePlanTo(plan, timeZone),
           reminder: activity.reminderMinutes,
           repeat,
+          ...savedEventChoice(activity.isEvent, { plan, repeat }),
         }}
         onSave={(choice) => {
           savedId.current = changeTime(id, target, choice);

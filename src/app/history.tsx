@@ -16,11 +16,13 @@ export default function HistoryScreen() {
   return (
     <View className="flex-1 bg-canvas">
       <Stack.Screen options={{ title: t('history.open') }} />
-      <SegmentedControl
-        options={TABS.map((value) => ({ value, label: t(`${value}.title`) }))}
-        value={tab}
-        onChange={setTab}
-      />
+      <View className="px-gutter pb-2 pt-1">
+        <SegmentedControl
+          options={TABS.map((value) => ({ value, label: t(`${value}.title`) }))}
+          value={tab}
+          onChange={setTab}
+        />
+      </View>
       {tab === 'history' ? <HistoryList /> : <RoutineList />}
     </View>
   );

@@ -4,6 +4,7 @@ import { memo, useCallback, useRef, useState } from 'react';
 import { FlatList, Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BottomBar } from '@/components/ui/bottom-bar';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { IconButton } from '@/components/ui/icon-button';
@@ -32,7 +33,6 @@ function Review({ rows, problems, activitiesLeft, othersLeft }: PendingImport) {
   const { t } = useI18n();
   const router = useRouter();
   const navigation = useNavigation();
-  const insets = useSafeAreaInsets();
   const [choices, setChoices] = useState(() => rows.map(defaultChoice));
   const [preview, setPreview] = useState<ImportRow>();
   const isSaved = useRef(false);
@@ -101,17 +101,14 @@ function Review({ rows, problems, activitiesLeft, othersLeft }: PendingImport) {
           </View>
         }
       />
-      <View
-        className="border-t border-line bg-surface px-gutter pt-3"
-        style={{ paddingBottom: insets.bottom + 12 }}
-      >
+      <BottomBar>
         <Button
           label={t('import.confirm', { count: total })}
           icon="download-outline"
           disabled={total === 0}
           onPress={save}
         />
-      </View>
+      </BottomBar>
       {preview ? <Preview row={preview} onClose={() => setPreview(undefined)} /> : null}
     </View>
   );

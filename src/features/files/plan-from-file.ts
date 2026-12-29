@@ -12,7 +12,12 @@ import type { ImportedActivity } from './file-format';
 
 /** The plan to suggest for an activity from a file. `hasPassed` if its own time is over. */
 export function planFromFile(
-  { plan, reminder, repeat }: Pick<ImportedActivity, 'plan' | 'reminder' | 'repeat'>,
+  {
+    plan,
+    reminder,
+    repeat,
+    isEvent,
+  }: Pick<ImportedActivity, 'plan' | 'reminder' | 'repeat' | 'isEvent'>,
   now: Date,
   timeZone: string,
 ): { choice: PlanChoice; hasPassed: boolean } {
@@ -23,16 +28,17 @@ export function planFromFile(
       hasPassed: false,
     };
   }
+  const kept = { reminder, repeat, ...(isEvent === undefined ? {} : { isEvent }) };
   // A repeat keeps the clock time of its own zone.
   if (repeat) {
-    return { choice: { plan: firstPlan(plan, repeat, now), reminder, repeat }, hasPassed: false };
+    return { choice: { plan: firstPlan(plan, repeat, now), ...kept }, hasPassed: false };
   }
   if (planMoments(plan).end > now) {
-    return { choice: { plan: movePlanTo(plan, timeZone), reminder, repeat }, hasPassed: false };
+    return { choice: { plan: movePlanTo(plan, timeZone), ...kept }, hasPassed: false };
   }
   const length = minutesBetween(plan.start, plan.end);
   return {
-    choice: { plan: suggestPlan(length, now, timeZone), reminder, repeat },
+    choice: { plan: suggestPlan(length, now, timeZone), ...kept },
     hasPassed: true,
   };
 }

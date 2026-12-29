@@ -1,9 +1,9 @@
-import type { ActivitySummary } from '@/db/repositories/activity-repository';
+import type { ActivitySummary, Plan } from '@/db/repositories/activity-repository';
 import { useNow } from '@/hooks/use-now';
 import { useTimeZone } from '@/hooks/use-time-zone';
 import { useI18n } from '@/i18n/use-i18n';
 
-import { describeDay, describePlan, type PlanDescription } from './describe-plan';
+import { describeDay, describePlan, describeTimes, type PlanDescription } from './describe-plan';
 import { planOf } from './plan';
 
 type Planned = Pick<ActivitySummary, 'plannedStart' | 'plannedEnd' | 'plannedTimeZone'>;
@@ -18,9 +18,10 @@ export function useDescribePlan() {
     now,
     timeZone,
     describeDay: (date: string) => describeDay(date, options),
-    describePlan: (activity: Planned): PlanDescription | null => {
+    describeTimes: (plan: Plan) => describeTimes(plan, options),
+    describePlan: (activity: Planned, hidesNextDay = false): PlanDescription | null => {
       const plan = planOf(activity);
-      return plan && describePlan(plan, options);
+      return plan && describePlan(plan, { ...options, hidesNextDay });
     },
   };
 }

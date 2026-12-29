@@ -64,6 +64,18 @@ describe('list', () => {
     expect(titles({})).toEqual(['First, edited', 'Second']);
   });
 
+  it('searches the words of a plan, but not the code of its mini app', () => {
+    const tool = '```html mini app: Servings\n<button>Start</button>\n```';
+    add({ title: 'Curry', markdown: `Fry the paste\n\n${tool}\n\n- [ ] Add milk` });
+    add({ title: 'Cut off', markdown: '```html mini app: Timer\nstop' });
+    const titles = (search: string) => templates.list({ search }).map(({ title }) => title);
+    expect(titles('button')).toEqual([]);
+    expect(titles('paste')).toEqual(['Curry']);
+    expect(titles('servings')).toEqual(['Curry']);
+    expect(titles('add milk')).toEqual(['Curry']);
+    expect(titles('stop')).toEqual(['Cut off']);
+  });
+
   it('searches titles, content and tags, in English and Thai', () => {
     add({ title: 'Omelette', markdown: 'ใส่กระเทียมสามกลีบ' });
     add({ title: 'Workout', categoryId: 'exercise', tags: ['Strength'] });

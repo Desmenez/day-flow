@@ -45,16 +45,18 @@ export function TemplateActivityPanel({ template }: { template: Template }) {
   const nextTime = nextPlan ? `${nextPlan.day}, ${nextPlan.time}` : '';
 
   const open = (id: string) => router.push({ pathname: '/activity/[id]', params: { id } });
+  const openStarted = (id: string) =>
+    router.push({ pathname: '/activity/[id]', params: { id, started: '1' } });
   const startNew = () =>
     attempt(t, () => {
       // Ignores a second tap that arrives before this screen shows the first one's activity.
       if (activityRepository.findLatest(templateId).current?.id !== current?.id) return;
-      open(startActivity(template));
+      openStarted(startActivity(template));
     });
   const start = () => {
     if (!due) return startNew();
     const startPlanned = () => {
-      if (attempt(t, () => activityRepository.startPlanned(due.id))) open(due.id);
+      if (attempt(t, () => activityRepository.startPlanned(due.id))) openStarted(due.id);
     };
     Alert.alert(
       t('plan.startWhich.title'),
