@@ -84,7 +84,8 @@ export function readAnswer(pasted: string): Answer {
   }
   if (start !== -1 && Number(match(START, lines[start])?.[1]) > 1) return { problem: 'newer' };
 
-  const answer = lines.slice(start + 1);
+  const written = lines.slice(start + 1);
+  const answer = start === -1 ? written : markPlainTitles(written);
   const { lines: rest, miniApps } = takeMiniApps(
     answer,
     (index) => isLike(END, answer[index]) || startsActivity(answer, index),
@@ -171,6 +172,31 @@ function splitActivities(lines: string[], hasStart: boolean) {
   });
   finish();
   return { activities, timeZone };
+}
+
+/**
+ * Copying an answer can lose the "## " of its titles. Then a line with a date and a start right
+ * below it is a title. If any title still has its mark, nothing is changed.
+ */
+function markPlainTitles(lines: string[]): string[] {
+  const hasMarks = lines.some(
+    (line, index) => match(HEADING, line)?.[1]?.length === 2 || startsActivity(lines, index),
+  );
+  if (hasMarks) return lines;
+  return lines.map((line, index) => (isPlainTitle(lines, index) ? `## ${line.trim()}` : line));
+}
+
+function isPlainTitle(lines: string[], index: number): boolean {
+  const line = lines[index] ?? '';
+  if (line.length > MAX_LINE_LENGTH || !/\p{L}/u.test(line)) return false;
+  // In the code of a mini app, "date:" can be part of an object.
+  if (/[{([,;]\s*$/.test(line)) return false;
+  if ([HEADING, ZONE, FENCE].some((pattern) => isLike(pattern, line)) || readField(line)) {
+    return false;
+  }
+  const dateAt = lines.findIndex((next, at) => at > index && next.trim() !== '');
+  const [date, start] = [lines[dateAt], lines[dateAt + 1]].map((next) => readField(next ?? ''));
+  return date?.name === 'date' && start?.name === 'start';
 }
 
 /** Whether this is a heading with fields right below it. */

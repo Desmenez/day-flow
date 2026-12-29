@@ -31,13 +31,14 @@ type PromptOptions = {
 
 /**
  * Assistants tend to use everything they are told about. So these parts aren't in the format, and
- * come after this rule. The user asked for that (decision 82).
+ * come after this rule. The user asked for that (decision 82), and later for pictures in every
+ * recipe (decision 83). This rule names that exception, or the two would say opposite things.
  */
-const OPTIONAL_RULE =
-  "- Most activities need none of these parts. Add one only if I asked for it, or if the activity is hard to do without it. If you aren't sure, leave it out. If I ask for one, now or later, always add it. Don't tell me what you left out.";
+const optionalRule = (hasPictures: boolean) =>
+  `- Most activities need none of these parts.${hasPictures ? " The one exception: every food recipe has pictures, also if I didn't ask for them." : ''} Add any other part only if I asked for it, or if the activity is hard to do without it. If you aren't sure, leave it out. If I ask for one, now or later, always add it. Don't tell me what you left out.`;
 
 const PICTURE_RULES = [
-  '- Pictures: only if I ask for them, or for exercises that are hard to understand in words. Write only words, and my app makes the picture. Put one of the finished result on a line of its own above the description, and one in each ingredient or exercise, right after "- [ ] ". Write them exactly like these, always with the word picture in the round brackets and never a link: "![a glass of chocolate shake](picture)" and "- [ ] ![a glass of milk](picture) 🥛 Milk — 200 ml". At most 10 in one activity.',
+  '- Pictures: Always include pictures for food recipes, including one finished dish and one picture for each ingredient. For other activities, include pictures only when requested or when they help explain an exercise. Write only words, and my app makes the picture. Put the one of the finished dish or result on a line of its own above the description, and the others in each ingredient or exercise, right after "- [ ] ". Write them exactly like these, always with the word picture in the round brackets and never a link: "![a glass of chocolate shake](picture)" and "- [ ] ![a glass of milk](picture) 🥛 Milk — 200 ml". At most 10 in one activity: if a recipe has more ingredients, write them all, but leave out the pictures of the least important ones.',
   PICTURE_WORDS_RULE,
 ];
 
@@ -153,7 +154,7 @@ ${END_LINE}
       .join('\n'),
     [
       'Optional parts:',
-      OPTIONAL_RULE,
+      optionalRule(hasPictures),
       NUTRITION_RULE,
       TIPS_RULE,
       ...(hasPictures ? PICTURE_RULES : []),

@@ -430,3 +430,11 @@ Asked for by the owner: the AI used everything the prompt offers, in every plan.
 The switches stay. They say what the AI may use, and this rule says when. A part that is switched off isn't in the prompt at all.
 
 **Cost:** someone who likes pictures or a servings calculator in a recipe now has to ask for them, in a few words. The prompt for templates hasn't changed, because it already has one format for each kind of activity.
+
+## 83. Every recipe has pictures, and titles may lose their mark (2026-12-29)
+
+Asked for by the owner, who wants a picture of the finished dish and of each ingredient in every food recipe, without asking for them. This changes decision 82 for pictures in recipes only. Other activities have them only when asked, or to explain an exercise. The first rule of the optional parts names this exception, because it otherwise tells the AI to leave parts out. "Pictures" still turns them all off.
+
+An answer that the owner copied had no "## " before its title, so Dayflow found nothing in it. Now a line with a date and a start right below it is a title too. This is only for an answer with the first line of the format, and only if no title has its mark, so text in a plan isn't taken for a new activity.
+
+**Cost:** the free website makes one picture in about 45 seconds, and only while Dayflow is open. A recipe with 9 ingredients takes about 8 minutes. An activity still has at most 10, so a longer recipe has ingredients with only an emoji. A plan that lost all its marks also lost its headings and checkboxes, which Dayflow can't bring back.

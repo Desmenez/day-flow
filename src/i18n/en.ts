@@ -368,7 +368,7 @@ export const en = {
     'Your AI adds them only if a plan needs them or you ask for them. After you save, Dayflow sends only the place or currency to free websites when you open the plan: Open-Meteo, OpenStreetMap, Komoot, Wikimedia and Frankfurter. They need the internet.',
   'ai.pictures': 'Pictures',
   'ai.pictures.detail':
-    'Your AI adds them only if you ask for them, or for exercises that are hard to explain. It describes them in a few words. After you save, Dayflow sends only those words to Pollinations, a free website that makes the pictures. This takes about a minute for each while Dayflow is open.',
+    'Your AI adds them to every recipe. Otherwise only if you ask, or for exercises that are hard to explain. It describes them in a few words. After you save, Dayflow sends only those words to Pollinations, a free website that makes the pictures. This takes about a minute for each while Dayflow is open.',
   'ai.pictures.count': 'Pictures after you save: {count}',
   'ai.share': 'Also share with the AI',
   'ai.busy': 'My busy times',

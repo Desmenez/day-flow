@@ -21,6 +21,10 @@
 | After M9  | Mini apps remember what the user did (decision 80)                            | Done   |
 | After M9  | Weather, maps, photos and currency in a plan (decision 81)                    | Done   |
 
+## Pictures in every recipe (2026-12-29)
+
+Asked for by the owner. The prompt now always asks for a picture of the finished dish and of each ingredient in a food recipe (decision 83). An answer whose titles lost their "## " when it was copied can be read too. The owner saw the pictures arrive on the phone. In the installed app since version code 17.
+
 ## Prompt that uses only what is needed (2026-12-29)
 
 Asked for by the owner, because the AI used every part in every plan. Pictures, live data, mini apps, nutrition and tips are now optional parts, only where the activity needs them or when asked (decision 82). Tried with five answers of an AI that got only the prompt. The app read all of them.

@@ -76,6 +76,35 @@ it.each([
   expect(read(text)).toEqual(read(fenced));
 });
 
+it('finds titles that lost their mark when the answer was copied', () => {
+  expect(read(body.replace(/## /g, ' '))).toEqual(read(body));
+  expect(titles(read(body.replace(/## (.*)\n/g, '**$1**\n\n')))).toEqual([
+    'Run',
+    'Clean the house',
+  ]);
+  // Without the first line, it could be any text.
+  const plain = body.replace(/## /g, '').replace('dayflow: schedule 1\n', '');
+  expect(readAnswer(plain)).toEqual({ problem: 'nothing' });
+});
+
+it('takes no text for a title while the titles have their marks', () => {
+  const note = 'My flight\ndate: 2026-12-31\nstart: 09:00';
+  const answer = read(body.replace('- [ ] Warm up', `- [ ] Warm up\n\n${note}`));
+  expect(titles(answer)).toEqual(['Run', 'Clean the house']);
+  expect(answer.activities[0]?.text).toContain(note);
+});
+
+it('takes no code of a mini app for a title', () => {
+  const page =
+    '<!DOCTYPE html>\n<script>\nconst day = {\ndate: "2026-12-30",\nstart: "09:00",\n};\n</script>\n</html>';
+  const text = body
+    .replace(/## /g, '')
+    .replace('- [ ] Run 5 km', `- [ ] Run 5 km\n\nmini app: Timer\n${page}\nend of mini app`);
+  const answer = read(text);
+  expect(titles(answer)).toEqual(['Run', 'Clean the house']);
+  expect(answer.activities[0]?.miniApps?.[0]?.code).toBe(page);
+});
+
 it('understands fields in bold or as a list', () => {
   const answer = read(`dayflow: schedule 1
 ## **Run**

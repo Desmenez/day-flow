@@ -63,13 +63,16 @@ it('has nothing about busy times or templates unless they are shared', () => {
 it('asks for pictures only if the user wants them', () => {
   const prompt = buildSchedulePrompt(options);
   expect(prompt).toContain('- [ ] ![a glass of milk](picture) 🥛 Milk — 200 ml');
-  expect(prompt).toContain('- Pictures: only if I ask for them');
+  expect(prompt).toContain('- Pictures: Always include pictures for food recipes');
+  // The rule before it says to leave parts out, so it has to name this exception.
+  expect(prompt).toContain('every food recipe has pictures');
   const without = buildSchedulePrompt({ ...options, hasPictures: false, hasMiniApps: false });
   expect(without).not.toMatch(/!\[|\(picture\)/);
   expect(without).toContain('reminder: 10\n\nOne or two sentences about it.');
   expect(without).toContain('- [ ] 🥛 Name — amount');
   expect(without).toContain('No pictures, links or HTML.');
   expect(without).not.toContain('- Pictures:');
+  expect(without).not.toContain('has pictures');
 });
 
 it.each([
