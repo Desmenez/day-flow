@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { Chip } from '@/components/ui/chip';
+import { SearchField } from '@/components/ui/search-field';
 import type { TemplateFilter } from '@/db/repositories/template-repository';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useI18n } from '@/i18n/use-i18n';
@@ -22,29 +23,11 @@ export function LibraryFilters({ filter, onChange, categories }: LibraryFiltersP
 
   return (
     <View className="gap-3 pb-3">
-      <View className="mx-gutter min-h-touch flex-row items-center gap-2 rounded-full border border-line bg-surface pl-4">
-        <Ionicons name="search" size={20} color={themeColors['ink-muted']} accessible={false} />
-        <TextInput
-          value={search}
-          onChangeText={(text) => onChange({ ...filter, search: text })}
-          placeholder={t('library.search')}
-          accessibilityLabel={t('library.search')}
-          placeholderTextColor={themeColors['ink-muted']}
-          selectionColor={themeColors.accent}
-          returnKeyType="search"
-          className="flex-1 py-2 text-body text-ink"
-        />
-        {search ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('library.clearSearch')}
-            onPress={() => onChange({ ...filter, search: '' })}
-            className="h-touch w-touch items-center justify-center"
-          >
-            <Ionicons name="close-circle" size={20} color={themeColors['ink-muted']} />
-          </Pressable>
-        ) : null}
-      </View>
+      <SearchField
+        value={search}
+        label={t('library.search')}
+        onChange={(text) => onChange({ ...filter, search: text })}
+      />
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

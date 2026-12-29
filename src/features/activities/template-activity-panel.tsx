@@ -26,6 +26,10 @@ export function TemplateActivityPanel({ template }: { template: Template }) {
     useCallback(() => activityRepository.findLatest(templateId), [templateId]),
   );
 
+  const timesFinished = useDatabaseQuery(
+    useCallback(() => activityRepository.countFinished(templateId), [templateId]),
+  );
+
   const { now, timeZone, describePlan } = useDescribePlan();
   const allPlanned = useDatabaseQuery(useCallback(() => repeats.listCurrent(now), [now]));
 
@@ -96,6 +100,14 @@ export function TemplateActivityPanel({ template }: { template: Template }) {
       ) : null}
       {finished ? (
         <LinkRow label={finishedLabel(finished)} onPress={() => open(finished.id)} />
+      ) : null}
+      {timesFinished > 1 ? (
+        <LinkRow
+          label={t('history.ofTemplate', { count: timesFinished })}
+          onPress={() =>
+            router.push({ pathname: '/template/[id]/history', params: { id: templateId } })
+          }
+        />
       ) : null}
     </View>
   );

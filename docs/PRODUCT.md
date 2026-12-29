@@ -10,10 +10,11 @@ For something that won't be reused, the user writes the activity itself, without
 
 | Concept           | Meaning                                                                                                           |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Activity template | A reusable Markdown document in the Library: a recipe, workout or routine                                         |
+| Activity template | A reusable Markdown document in the Library: a recipe, workout or checklist                                       |
 | Activity          | One time the user does something, with its own content and its own checklist progress. It can have a planned time |
 | Own activity      | An activity the user wrote without a template                                                                     |
 | Repeat            | An activity that happens on many dates. Each date has its own ticks                                               |
+| Routine           | A repeat, seen as a whole: its pattern, what comes next, and which dates were done, skipped or missed             |
 | Fixed activity    | Has a set time, such as a meeting                                                                                 |
 | Flexible activity | Can move when the day changes, such as cooking or exercise                                                        |
 
@@ -42,6 +43,9 @@ Fixed and flexible are not in the app. The user moves every activity, so the lab
 - Completing and skipping can be undone with Reopen, which keeps the ticks. An activity skipped before it started goes back to planned.
 - Each occurrence has independent checklist progress.
 - Finishing a checklist doesn't complete the activity unless the user turns that on in Settings.
+- History has everything that was completed or skipped, under the day it was finished. It includes activities without a planned time and those whose template was deleted. Missed dates aren't in it, because nothing was done on them.
+- A routine counts its last 12 dates that were done, skipped or missed, such as "Done 9 of the last 12". Only done ones count as done. Deleted dates, and one that can still be done on Today, aren't counted. There are no streaks.
+- A repeat without dates left stays in Routines as ended, with its past. One that was deleted before its first date is gone.
 - The app never moves or deletes activities without approval.
 - Import shows what is in a file before anything is saved. A template that is already in the Library isn't added again. If the user's own is different, the app asks, and keeps both unless told otherwise.
 - An imported activity is a new, planned own activity. The user checks its time first. If a one-time activity's time has passed, the app suggests a new one.
@@ -56,6 +60,8 @@ Today shows, in order: in progress, overdue, planned for today, upcoming days, a
 
 The + button on Today and Calendar, and a tap on a free time, open the writing screen: a title, text with visible formatting, the time and the reminder. "Choose from Library" is on that screen until the user writes something.
 
+The clock button on Today opens History and Routines. History has search and filters. Routines lists every repeat by its next date, with ended ones folded at the end. A routine is changed or deleted by opening one of its upcoming dates. A template has a link to every time it was done.
+
 Calendar has three views. Day is a timeline, where an activity that passes midnight is on both days. Week is a list and Month has a dot for each activity that wasn't skipped; both show an activity on the day it starts.
 
 Library has "Import or export". A template and an activity have a share button. Text and files can also be sent to Dayflow from other apps.
@@ -65,6 +71,8 @@ Library has "Import or export". A template and an activity have a share button. 
 The MVP is M0–M3 plus simple one-time reminders. Repeating activities and reminders came in M5.
 
 Import and export, with ZIP and sharing, came in M6. Pictures aren't included yet.
+
+History and routines came in M7.
 
 "Save a copy" and "Use a saved copy" in Settings move or keep all data by hand. Automatic backup and sync are in M8.
 

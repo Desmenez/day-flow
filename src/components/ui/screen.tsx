@@ -10,17 +10,24 @@ type ScreenProps = {
   subtitle?: string;
   /** The tab's main action, shown as a floating button. */
   action?: { label: string; onPress: () => void };
+  /** A button beside the title. */
+  headerButton?: ReactNode;
   children: ReactNode;
 };
 
 /** Standard layout for a tab: large title, optional line below it, scrolling content. */
-export function Screen({ title, subtitle, action, children }: ScreenProps) {
+export function Screen({ title, subtitle, action, headerButton, children }: ScreenProps) {
   const insets = useSafeAreaInsets();
 
   return (
     <View className="flex-1 bg-canvas" style={{ paddingTop: insets.top }}>
       <ScrollView contentContainerClassName={`grow px-gutter ${action ? 'pb-24' : 'pb-8'}`}>
-        <ScreenTitle title={title} subtitle={subtitle} />
+        <View className="flex-row items-start justify-between">
+          <View className="flex-1">
+            <ScreenTitle title={title} subtitle={subtitle} />
+          </View>
+          {headerButton ? <View className="pt-3">{headerButton}</View> : null}
+        </View>
         {children}
       </ScrollView>
       {action ? <FloatingButton {...action} /> : null}

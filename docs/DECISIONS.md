@@ -215,3 +215,19 @@ Not in the plan, which named two new packages. The picker of `expo-file-system` 
 ## 51. A file of a repeat has its usual time (2026-12-29)
 
 If only one date of a repeat was moved, a file with the moved time and the pattern would move the whole repeat when imported. So the file has the time from the repeat.
+
+## 52. A routine is a repeat with its results (2026-12-29)
+
+Agreed with the owner. Repeats could be found only through one of their dates, and nothing showed whether they were kept up. The other choice, several templates done in order, needs new tables and screens, and one template with a checklist already does most of it.
+
+## 53. History opens from Today, not from a fifth tab (2026-12-29)
+
+Agreed with the owner. Five tabs get tight with large Thai text, and History isn't needed every day.
+
+## 54. "9 of the last 12", not streaks (2026-12-29)
+
+Agreed with the owner. One missed day would set a streak back to zero, and a count of dates also works for weekly and monthly routines.
+
+## 55. Ended routines stay in the list (2026-12-29)
+
+Deleting the upcoming dates of a repeat keeps its past, so the routine moves to "Ended" instead of disappearing. They are folded, and can't be removed from the list yet: that would also take missed dates out of Calendar.

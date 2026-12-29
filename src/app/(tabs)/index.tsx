@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { IconButton } from '@/components/ui/icon-button';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import type { ActivitySummary } from '@/db/repositories/activity-repository';
@@ -61,6 +62,13 @@ export default function TodayScreen() {
   const heading = {
     title: t('tabs.today'),
     subtitle: formatDayHeading(now, { language, timeZone }),
+    headerButton: (
+      <IconButton
+        icon="time-outline"
+        label={t('history.open')}
+        onPress={() => router.push('/history')}
+      />
+    ),
     action: {
       label: t('calendar.schedule'),
       onPress: () => router.push({ pathname: '/activity/new', params: { from: 'today' } }),

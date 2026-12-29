@@ -15,6 +15,7 @@ import {
   sql,
 } from 'drizzle-orm';
 
+import { contains } from '../contains';
 import {
   activities,
   activityTemplates,
@@ -50,6 +51,14 @@ export type ActivitySummary = Omit<typeof activities.$inferSelect, 'markdown'> &
   checkedItems: number;
 };
 
+/** Which finished activities to list. Without a status, both completed and skipped ones. */
+export type HistoryFilter = {
+  search?: string;
+  categoryId?: string;
+  status?: FinishedStatus;
+  templateId?: string;
+};
+
 /** When an activity should happen, by the clock in `timeZone`. */
 export type Plan = { start: WallTime; end: WallTime; timeZone: string };
 
@@ -63,6 +72,7 @@ export type ChecklistItemInput = { id?: string; checkedAt: Date | null };
 
 const UNFINISHED = ['planned', 'in_progress'] as const satisfies ActivityStatus[];
 const FINISHED = ['completed', 'skipped'] as const satisfies ActivityStatus[];
+export type FinishedStatus = (typeof FINISHED)[number];
 
 type Dependencies = {
   createId: () => string;
@@ -232,7 +242,7 @@ export function createActivityRepository(
   function finish(
     tx: Database | Transaction,
     id: string,
-    status: (typeof FINISHED)[number],
+    status: FinishedStatus,
     from: readonly ActivityStatus[],
   ) {
     const finishedAt = now();
@@ -389,6 +399,61 @@ export function createActivityRepository(
       return selectSummaries()
         .where(and(inArray(activities.status, FINISHED), gte(activities.finishedAt, since)))
         .orderBy(desc(activities.finishedAt))
+        .all();
+    },
+
+    /**
+     * Completed and skipped activities, most recently finished first. Includes those without a
+     * planned time and those whose template was deleted.
+     */
+    listFinished(
+      { search = '', categoryId, status, templateId }: HistoryFilter,
+      limit: number,
+    ): ActivitySummary[] {
+      const text = search.trim();
+      const newestFirst = [desc(activities.finishedAt), asc(activities.id)];
+      // Only the steps of the listed activities are counted, which matters after years of use.
+      const listed = db
+        .select({ id: activities.id })
+        .from(activities)
+        .where(
+          and(
+            inArray(activities.status, status ? [status] : FINISHED),
+            categoryId ? eq(activities.categoryId, categoryId) : undefined,
+            templateId ? eq(activities.templateId, templateId) : undefined,
+            text
+              ? or(
+                  contains(activities.title, text),
+                  contains(activities.description, text),
+                  contains(activities.markdown, text),
+                )
+              : undefined,
+          ),
+        )
+        .orderBy(...newestFirst)
+        .limit(limit);
+      return selectSummaries()
+        .where(inArray(activities.id, listed))
+        .orderBy(...newestFirst)
+        .all();
+    },
+
+    /** How many times something from this template was completed or skipped. */
+    countFinished(templateId: string): number {
+      const row = db
+        .select({ value: count() })
+        .from(activities)
+        .where(and(eq(activities.templateId, templateId), inArray(activities.status, FINISHED)))
+        .get();
+      return row?.value ?? 0;
+    },
+
+    /** Dates of a repeat that were completed or skipped. The latest date first. */
+    listFinishedDates(seriesId: string, limit: number): ActivitySummary[] {
+      return selectSummaries()
+        .where(and(eq(activities.seriesId, seriesId), inArray(activities.status, FINISHED)))
+        .orderBy(desc(activities.occurrenceDate))
+        .limit(limit)
         .all();
     },
 

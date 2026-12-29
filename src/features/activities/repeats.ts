@@ -15,7 +15,8 @@ type Repository = Pick<
   'listPlanned' | 'listPlannedBetween' | 'listParts' | 'listTakenDates'
 >;
 
-type SeriesDate = { part: SeriesPartSummary; date: string };
+/** One date of a repeat, as its pattern gives it. */
+export type SeriesDate = { part: SeriesPartSummary; date: string };
 
 const DAY_MS = 24 * 60 * 60_000;
 const LAST_DATE = '9999-12-31';
@@ -24,20 +25,20 @@ const startOf = ({ part, date }: SeriesDate) => planMoments(planOn(part, date)).
 const dateIn = (moment: Date, timeZone: string) => dateOf(toWallTime(moment, timeZone));
 
 /** A date without its own row. Lists don't show the steps of planned activities. */
-const toSummary = ({ part, date }: SeriesDate): ActivitySummary => ({
+export const toSummary = ({ part, date }: SeriesDate): ActivitySummary => ({
   ...toOccurrence(part, date),
   totalItems: 0,
   checkedItems: 0,
 });
 
-function bySeries(parts: SeriesPartSummary[]): ReadonlyMap<string, SeriesPartSummary[]> {
+export function bySeries(parts: SeriesPartSummary[]): ReadonlyMap<string, SeriesPartSummary[]> {
   const series = new Map<string, SeriesPartSummary[]>();
   for (const part of parts) series.set(part.seriesId, [...(series.get(part.seriesId) ?? []), part]);
   return series;
 }
 
 /** The latest date of a repeat that has begun, whatever the user did with it. */
-function latestBegun(parts: SeriesPartSummary[], now: Date): SeriesDate | undefined {
+export function latestBegun(parts: SeriesPartSummary[], now: Date): SeriesDate | undefined {
   for (const part of [...parts].reverse()) {
     let date = lastDate(ruleOf(part), dateIn(now, part.timeZone));
     if (date && startOf({ part, date }) > now) date = lastDate(ruleOf(part), shiftDate(date, -1));

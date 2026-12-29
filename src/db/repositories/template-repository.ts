@@ -12,8 +12,8 @@ import {
   sql,
   type SQL,
 } from 'drizzle-orm';
-import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 
+import { contains } from '../contains';
 import { activityTemplates, categories, tags, templateTags } from '../schema';
 import { runInTransaction } from '../transaction';
 import type { Database, Transaction } from '../types';
@@ -43,12 +43,6 @@ export type TemplateImport = {
 type Dependencies = { createId: () => string; now?: () => Date };
 
 const { markdown: _markdown, ...summaryColumns } = getTableColumns(activityTemplates);
-
-/** Matches the text anywhere. Suits Thai, which has no spaces between words. */
-function contains(column: SQLiteColumn, text: string): SQL {
-  const pattern = `%${text.replace(/[\\%_]/g, '\\$&')}%`;
-  return sql`${column} LIKE ${pattern} ESCAPE '\\'`;
-}
 
 export function createTemplateRepository(
   db: Database,

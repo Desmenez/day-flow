@@ -2,7 +2,7 @@
 
 Personal life planner: schedule an activity, get reminded, open it, and work through its Markdown checklist. Built for personal use first, with room to become a commercial product.
 
-**Status:** M0 (foundation), M1 (Activity Library), M2 (Activity Execution), M3 (Today and scheduling) and one-time reminders are done, which completes the MVP. M4 (Calendar), activities written without a template, M5 (Repeating reminders and recurrence) and M6 (Markdown import and export, without pictures) are done too. All of it is in the installed app. See `docs/ROADMAP.md`.
+**Status:** M0 (foundation), M1 (Activity Library), M2 (Activity Execution), M3 (Today and scheduling) and one-time reminders are done, which completes the MVP. M4 (Calendar), activities written without a template, M5 (Repeating reminders and recurrence), M6 (Markdown import and export, without pictures) and M7 (Routines and history) are done too. All except M7 is in the installed app. See `docs/ROADMAP.md`.
 
 ## Working agreement
 
@@ -45,6 +45,7 @@ pnpm db:check
 - **A change to a repeat never touches earlier dates.** It ends one part and begins another, in `src/db/repositories/series.ts`. Repeat rules are read and written only by `src/utils/recurrence.ts`.
 - **Import never saves by itself.** `src/features/files` reads files and opens a screen where the user checks them. Export never changes the text, only the details at the top. When the file format changes, old files must still be read (`docs/DATA_MODEL.md`).
 - **Shared text is never resolved** with `getResolvedSharedPayloadsAsync`: for a link, that opens it on the internet. Only files are.
+- **History and routines are calculated**, never saved, in `src/features/history`. Whether a date was missed is decided only by `isMissed` in `repeats.ts`.
 - **Overlaps** are calculated in `src/features/activities/overlaps.ts`, never saved. They warn and never block. Two blocks side by side in Day view don't always overlap, because short ones are drawn taller.
 - **What the calendar shows** (view and date) is in `calendar-position.ts`. An empty date means today.
 - **Reminders** are worked out from the activities. Only `src/features/reminders/reminder-store.ts` schedules or cancels them.

@@ -70,6 +70,15 @@ These have no React or database code. `useDescribePlan` connects them to the clo
 
 `listPlanned` and `listPlannedBetween` of the repository return only rows. Screens use the ones of `repeats`, in `activity-store.ts`.
 
+## History and routines
+
+`src/features/history`. Nothing here is saved: both are worked out from the activities and repeats.
+
+- `history.ts`: puts finished activities under their day. `listFinished` of the repository reads them, 100 more each time the end of the list is near.
+- `routines.ts`: what became of a repeat's dates, and what comes next. It uses `isMissed` and `listCurrent` from `repeats.ts`, so Today, Calendar and Routines always agree.
+- Missed dates have no row, so they are found by walking back through the pattern. The search stops at the oldest date that is needed. Otherwise a routine that was never missed would be searched from its beginning every minute.
+- `date-results.tsx`: the symbol, colour and word of each result.
+
 ## Calendar
 
 `src/features/calendar`. `calendar.ts` has no React or database code: it works out which dates a view shows, turns activities into items in the phone's time zone, and places a day's items on the timeline.

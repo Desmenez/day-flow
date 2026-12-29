@@ -11,9 +11,62 @@
 | After M4  | Activities written without a template                                         | Done   |
 | M5        | Repeating reminders and recurrence                                            | Done   |
 | M6        | Markdown import and export, ZIP, Share Sheet                                  | Done   |
-| M7        | Routines and history                                                          |        |
+| M7        | Routines and history                                                          | Done   |
 | M8        | Backup and optional sync                                                      |        |
 | M9        | AI features                                                                   |        |
+
+## M7 report (2026-12-29)
+
+Tested in Dayflow Test. Waiting for the owner to accept it. The installed app still has M6.
+
+### Implemented
+
+- History: everything completed or skipped, by day, with search and filters. It includes activities without a planned time and those whose template was deleted
+- Routines: every repeat with its pattern, its next date and how many of its last 12 dates were done. Ended ones are folded at the end
+- One routine: its upcoming dates, and each past one as done, skipped or missed
+- "All 12 times" on a template that was finished more than once
+- A clock button on Today that opens History and Routines
+
+There is no database change and no new package. New code is `src/features/history`, `src/app/history.tsx`, `src/app/routine`, `src/app/template/[id]/history.tsx`, `src/components/ui/search-field.tsx` and `src/db/contains.ts`. Decisions 52–55 are in [DECISIONS.md](DECISIONS.md).
+
+### How to test
+
+1. On Today, tap the clock at the top. Search, and try the filters.
+2. Tap Routines and open one. Compare its dates with Calendar.
+3. Open its next date and skip it. Go back and look at the count. Reopen it.
+4. Open a template you have finished more than once, and tap "All … times".
+5. Delete a template, then find its finished activities in History.
+
+### Results
+
+The phone tests used sample data: 14 months with 2,672 finished activities.
+
+| What                                                                         | Result                                                              |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Finished activities are on the right day, with a deleted template or no plan | Passed on the phone and in tests. Other time zones only in tests    |
+| Search and filters, in English and Thai                                      | Passed. Thai search text only in tests                              |
+| A long list scrolls smoothly                                                 | Passed on the phone: 4 slow frames of 632                           |
+| Reading 100 of 10,652 finished activities                                    | 3 ms on the computer. Not measured on the phone                     |
+| A routine shows the same dates as Calendar                                   | Passed on the phone for one week of a daily routine                 |
+| Counts after skip, reopen, move, delete one and delete all upcoming          | Passed on the phone and in tests                                    |
+| Thai and English, light and dark, text at 150%                               | Passed on the phone, in dark English at 100% and light Thai at 150% |
+
+### Problems found on the phone and fixed
+
+- After scrolling down, a search or filter left the list where it was, so the latest results were out of sight.
+- A screen reader would have read a stray symbol before each routine.
+- Deleting a finished activity whose template was gone said "The template stays in your Library". This was older than M7.
+
+### Known limitations
+
+- An ended routine can't be removed from the list (decision 55).
+- The last date of an ended routine isn't counted if it was never started. It is still overdue on Today.
+- With the keyboard open, it covers "Clear filters" when nothing matches, as in Library.
+- TalkBack wasn't tested.
+
+### Next
+
+M8 after approval.
 
 ## M6 report (2026-12-29)
 
@@ -354,7 +407,7 @@ New code is in `src/features/activities`, `src/app/activity`, `src/db/schema/act
 
 ### Known limitations
 
-- Finished activities can only be reached from their template, and only the latest one. If the template is deleted, they stay saved but can't be opened until M7 adds history.
+- Finished activities can only be reached from their template, and only the latest one. If the template is deleted, they stay saved but can't be opened. (M7 added History.)
 - Rewording a step loses its tick when updating from the template.
 - The content of a single activity can't be edited.
 - TalkBack wasn't tested. A link inside a step may not be reachable with it.

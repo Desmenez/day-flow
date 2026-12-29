@@ -79,13 +79,14 @@ export default function ActivityScreen() {
 
   const { title, status, templateId, seriesId } = activity;
   const isEditable = isOwn(activity) && (status === 'planned' || isInProgress);
-  const deleteBody = isOwn(activity)
-    ? 'activity.delete.own'
-    : status !== 'planned'
-      ? 'activity.delete.body'
-      : templateId
-        ? 'activity.delete.plannedBody'
-        : 'activity.delete.plannedLastCopy';
+  const deleteBody =
+    isOwn(activity) || (status !== 'planned' && !templateId)
+      ? 'activity.delete.own'
+      : status !== 'planned'
+        ? 'activity.delete.body'
+        : templateId
+          ? 'activity.delete.plannedBody'
+          : 'activity.delete.plannedLastCopy';
   const remove = (choice?: ScopeChoice) => {
     const isDone = attempt(t, () =>
       seriesId && choice && choice.scope !== 'one'

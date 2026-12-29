@@ -79,6 +79,8 @@ A repeat is a series with one or more parts. A part has the text, time and patte
 
 `recurrence_removed_dates` has the single dates that were deleted, so that the pattern doesn't give them again. When a repeat has no dates left, its series is deleted, and activities that were started or finished stay as ordinary ones.
 
+History and routines (M7) didn't change the database. Whether a date was missed is calculated, never saved.
+
 Rules are written and read only by `src/utils/recurrence.ts`. The 31st is saved as "the last of the days 28 to 31" (`BYMONTHDAY=28,29,30,31;BYSETPOS=-1`), which gives the last day of shorter months. A rule it didn't write is refused, not guessed at.
 
 ## Files
