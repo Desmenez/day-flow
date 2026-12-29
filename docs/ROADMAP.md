@@ -37,7 +37,7 @@ There is no database change, no new package and no new phone permission. New cod
 
 ### Results
 
-Tested in Dayflow Test. The installed app hasn't been updated.
+Tested in Dayflow Test. The owner then asked for the installed app to be updated, now version code 10. It opened without errors, and so did "Plan with AI".
 
 | What                                                                               | Result                                                                                                                                                 |
 | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
