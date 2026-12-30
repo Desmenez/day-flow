@@ -57,8 +57,8 @@ function toNewActivity({ content, choice }: ScheduleRow, now: Date): NewActivity
   const isEvent = isEventChoice(choice);
   const plan = { when: firstOf(choice, now), reminderMinutes, repeat, isEvent, isAlarm };
   if (content.kind === 'own') {
-    const { title, categoryId, markdown } = content;
-    return { ...plan, own: { title, categoryId, markdown } };
+    const { title, categoryId, moreCategories, markdown } = content;
+    return { ...plan, own: { title, categoryId, moreCategories, markdown } };
   }
   const template = templateRepository.get(content.id);
   if (!template) throw new Error('This template was deleted');

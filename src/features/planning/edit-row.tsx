@@ -39,7 +39,7 @@ export function EditRow() {
     <PlanEditor
       screenTitle={t('own.edit')}
       title={content.title}
-      categoryId={content.categoryId}
+      categories={content}
       markdown={content.markdown}
       plan={choice}
       isDraft

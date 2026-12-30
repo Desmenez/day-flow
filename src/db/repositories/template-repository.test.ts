@@ -42,8 +42,14 @@ function add(overrides: Partial<TemplateInput> = {}): string {
 const titles = (filter: Parameters<TemplateRepository['list']>[0]) =>
   templates.list(filter).map((template) => template.title);
 
-it('has the ten default categories', () => {
-  expect(templates.listCategories()).toHaveLength(10);
+it('has the default categories, each with its own icon and colour, and Other as the last', () => {
+  const all = templates.listCategories();
+  expect(all.map(({ id }) => id)).toEqual([
+    ...['cooking', 'meals', 'exercise', 'work', 'study', 'reading', 'health', 'personal'],
+    ...['family-friends', 'fun', 'household', 'other'],
+  ]);
+  expect(new Set(all.map(({ icon }) => icon)).size).toBe(all.length);
+  all.forEach(({ id, color }) => expect(color).toBe(`category-${id}`));
 });
 
 it('returns Markdown exactly as it was saved', () => {
@@ -155,4 +161,14 @@ it('duplicates everything except favourite status and revision', () => {
     revision: 1,
   });
   expect(templates.get(id)?.title).toBe('Grilled chicken');
+});
+
+it('saves more categories, finds them, copies them and counts them as a change', () => {
+  const [id = ''] = templates.create([input({ moreCategories: 'fun' })]);
+  expect(templates.list({ categoryId: 'fun' }).map((template) => template.id)).toEqual([id]);
+  expect(templates.get(templates.duplicate(id, 'Copy'))?.moreCategories).toBe('fun');
+  templates.update(id, input({ moreCategories: 'fun' }));
+  expect(templates.get(id)?.revision).toBe(1);
+  templates.update(id, input());
+  expect(templates.get(id)).toMatchObject({ revision: 2, moreCategories: '' });
 });

@@ -456,3 +456,52 @@ it('reads the texts of those with a picture, also of a repeat', () => {
   expect([...found.keys()].sort()).toEqual([once, first, later].sort());
   expect(found.get(later)).toBe(picture);
 });
+
+describe('more categories', () => {
+  const own = {
+    title: 'Badminton',
+    categoryId: 'exercise',
+    moreCategories: 'family-friends,fun',
+    markdown: '',
+  };
+  const day = (date: string) => ({
+    start: `${date}T18:00`,
+    end: `${date}T19:00`,
+    timeZone: 'Asia/Bangkok',
+  });
+
+  it('are found in the history under each of them, but not by a part of a name', () => {
+    const id = repository.scheduleOwn(own, [], day('2027-01-05'), null);
+    repository.completeNow(id);
+    const found = (categoryId: string) => repository.listFinished({ categoryId }, 9).length;
+    expect(['exercise', 'family-friends', 'fun'].map(found)).toEqual([1, 1, 1]);
+    expect(['family', 'friends', 'work'].map(found)).toEqual([0, 0, 0]);
+  });
+
+  it('stay in a copy, a repeat and every date of it', () => {
+    const id = repository.scheduleOwn(own, [], day('2027-01-05'), null);
+    const copy = repository.scheduleCopy(id, '', day('2027-01-06'), null);
+    const daily = { pattern: { unit: 'day', interval: 1 }, endDate: null } as const;
+    const first = repository.startRepeating(id, day('2027-01-05'), null, daily);
+    for (const each of [copy, first]) {
+      expect(repository.get(each)?.moreCategories).toBe('family-friends,fun');
+    }
+    // A date that was skipped and reopened follows the repeat again.
+    repository.skip(first);
+    repository.reopen(first);
+    expect(repository.get(first)).toMatchObject({
+      hasRow: false,
+      moreCategories: 'family-friends,fun',
+    });
+  });
+
+  it('come from the template, and can be taken away', () => {
+    const [templateId = ''] = templates.create([{ ...input, moreCategories: 'fun' }]);
+    const template = templates.get(templateId);
+    if (!template) throw new Error('Nothing was created');
+    const id = repository.start(template, []);
+    expect(repository.get(id)?.moreCategories).toBe('fun');
+    repository.changeOwn(id, { ...own, moreCategories: undefined }, []);
+    expect(repository.get(id)).toMatchObject({ categoryId: 'exercise', moreCategories: '' });
+  });
+});

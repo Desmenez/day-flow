@@ -38,6 +38,7 @@ import { splitCover } from '@/features/markdown/photo-text';
 import { CoverField } from '@/features/photos/cover';
 import { PhotoPicker } from '@/features/photos/photo-picker';
 import { askForReminders } from '@/features/reminders/reminder-store';
+import { isSameChoice, type CategoryChoice } from '@/features/templates/category-choice';
 import { CategoryPicker } from '@/features/templates/category-picker';
 import { useConfirmDiscard } from '@/hooks/use-confirm-discard';
 import { useKeyboardVisible } from '@/hooks/use-keyboard-visible';
@@ -79,7 +80,7 @@ export type EditedPlan = { content?: OwnContent; choice?: PlanChoice };
 type PlanEditorProps = {
   screenTitle: string;
   title: string;
-  categoryId: string;
+  categories: CategoryChoice;
   /** With its cover and with the ticks as they are now. */
   markdown: string;
   /** Empty if the time can't be changed, for example because the activity has begun. */
@@ -126,7 +127,7 @@ function draftOf(props: PlanEditorProps): Draft {
   const { cover, text } = splitCover(props.markdown);
   return takeCover({
     title: props.title,
-    categoryId: props.categoryId,
+    categories: props.categories,
     cover,
     doc: readDoc(text, props.title),
     choice: props.plan,
@@ -163,7 +164,7 @@ export function PlanEditor(props: PlanEditorProps) {
   useFocusEffect(useCallback(() => setIsLeft(false), []));
 
   const { now, undos } = history;
-  const { title, categoryId, cover, doc } = now;
+  const { title, categories, cover, doc } = now;
   const { now: moment } = useDescribePlan();
   const { blocks } = doc;
   const offersStart = start !== undefined && !isByHand && blocks.length === 0;
@@ -189,7 +190,9 @@ export function PlanEditor(props: PlanEditorProps) {
   const [initialMarkdown] = useState(() => markdownOf(initial, initial.title));
   const markdown = useMemo(() => markdownNow(now, now.title), [markdownNow, now]);
   const hasNewContent =
-    title !== initial.title || categoryId !== initial.categoryId || markdown !== initialMarkdown;
+    title !== initial.title ||
+    !isSameChoice(categories, initial.categories) ||
+    markdown !== initialMarkdown;
   const hasChanges = hasNewContent || hasNewTime;
   useConfirmDiscard(hasChanges, isSaved || isLeft);
   // An activity of an AI's answer can be right as it is.
@@ -452,7 +455,9 @@ export function PlanEditor(props: PlanEditorProps) {
     }
     const planned = choice && { ...choice, plan: firstOf(choice, new Date()) };
     isSaving.current = attempt(t, () => {
-      const content = { title: name, categoryId, markdown: markdownNow(settled, name) };
+      const { categoryId, moreCategories } = categories;
+      const text = markdownNow(settled, name);
+      const content = { title: name, categoryId, moreCategories, markdown: text };
       props.onSave({
         content: isNew || hasNewContent || name !== initial.title ? content : undefined,
         choice: isNew || hasNewTime ? planned : undefined,
@@ -560,7 +565,7 @@ export function PlanEditor(props: PlanEditorProps) {
                   </Text>
                 ) : null}
                 <PlanChips
-                  {...{ choice, categoryId, activityId, seriesId }}
+                  {...{ choice, categories, activityId, seriesId }}
                   isNew={start !== undefined}
                   isReminderPast={problems.isReminderPast && (isNew || hasNewTime)}
                   onChange={(changed) => changeChoice(changed)}
@@ -720,7 +725,7 @@ export function PlanEditor(props: PlanEditorProps) {
       case 'more':
         return (
           <MoreSheet
-            {...{ choice, target, categoryId }}
+            {...{ choice, target, categories }}
             onChange={(changed) => changeChoice(changed)}
             onOpen={(kind) => setOpened({ kind, isFromMore: true })}
             onOpenCover={() => {
@@ -738,8 +743,8 @@ export function PlanEditor(props: PlanEditorProps) {
         return (
           <Sheet title={t('editor.field.category')} onClose={back}>
             <CategoryPicker
-              value={categoryId}
-              onChange={(picked) => change((draft) => ({ ...draft, categoryId: picked }))}
+              value={categories}
+              onChange={(picked) => change((draft) => ({ ...draft, categories: picked }))}
             />
           </Sheet>
         );

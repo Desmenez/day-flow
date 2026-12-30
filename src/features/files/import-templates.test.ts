@@ -157,7 +157,7 @@ describe('compareTemplates', () => {
   it('knows the same content without an ID, and notes the same title', () => {
     const rows = compareTemplates(
       [imported(), imported({ markdown: 'other' }), imported({ title: 'x' })],
-      [{ id, ...PLAIN }],
+      [{ id, moreCategories: '', ...PLAIN }],
     );
     expect(rows.map(({ state, hasSameTitle }) => [state, hasSameTitle])).toEqual([
       ['same', true],

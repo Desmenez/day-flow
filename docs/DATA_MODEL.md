@@ -12,7 +12,7 @@
 
 ### `categories`
 
-Ten built-in rows, added by a migration. `name` is empty for those because the app translates them; custom categories will use it. `icon` is an Ionicons name and `color` is a palette token.
+Twelve built-in rows, added by migrations. `name` is empty for those because the app translates them; custom categories will use it. `icon` is an Ionicons name and `color` is a palette token.
 
 ### `activity_templates`
 
@@ -20,7 +20,8 @@ Ten built-in rows, added by a migration. `name` is empty for those because the a
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
 | `id`                                       | UUID                                                                                                  |
 | `title`, `description`, `duration_minutes` | Entered in the editor. These are what the app uses, not the front matter                              |
-| `category_id`                              | A category in use can't be deleted                                                                    |
+| `category_id`                              | The main category. One in use can't be deleted                                                        |
+| `more_categories`                          | As in `activities`                                                                                    |
 | `icon`, `color`                            | Optional overrides of the category's. No screen sets them yet                                         |
 | `markdown`                                 | Exactly as written, including front matter                                                            |
 | `is_favorite`                              | Changing it is not an edit                                                                            |
@@ -35,21 +36,22 @@ Ten built-in rows, added by a migration. `name` is empty for those because the a
 
 One time the user does something.
 
-| Column                                                                                 | Notes                                                                                                          |
-| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `id`                                                                                   | UUID. For a date of a repeat, the repeat's ID and the date, such as `…@2026-12-29`                             |
-| `series_id`, `occurrence_date`                                                         | The repeat it belongs to, and its date there. The date stays when the activity is moved to another day         |
-| `template_id`                                                                          | Null if there never was a template, or it was deleted                                                          |
-| `template_revision`                                                                    | The template's revision when its content was copied. 0 means the user wrote it without a template              |
-| `title`, `description`, `category_id`, `icon`, `color`, `duration_minutes`, `markdown` | Copied from the template, or written by the user. Own activities have no description, icon, colour or duration |
-| `status`                                                                               | `planned`, `in_progress`, `completed` or `skipped`. Checked by the app, not the database                       |
-| `planned_start`, `planned_end`                                                         | Local clock times such as `2026-12-29T18:00`. An end after midnight has a later date                           |
-| `planned_time_zone`                                                                    | The IANA zone those times are in. All three are set, or none                                                   |
-| `reminder_minutes`                                                                     | Minutes before the planned start: 0 is at the start, and null is no reminder                                   |
-| `is_alarm`                                                                             | Whether the reminder rings until it is answered. Means nothing without a reminder                              |
-| `started_at`                                                                           | Empty until it is started. Reopen uses this to choose between `planned` and `in_progress`                      |
-| `finished_at`                                                                          | When it was completed or skipped. Emptied by Reopen                                                            |
-| `created_at`, `updated_at`                                                             | UTC milliseconds. Ticking doesn't change `updated_at`                                                          |
+| Column                                                                                 | Notes                                                                                                                        |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `id`                                                                                   | UUID. For a date of a repeat, the repeat's ID and the date, such as `…@2026-12-29`                                           |
+| `series_id`, `occurrence_date`                                                         | The repeat it belongs to, and its date there. The date stays when the activity is moved to another day                       |
+| `template_id`                                                                          | Null if there never was a template, or it was deleted                                                                        |
+| `template_revision`                                                                    | The template's revision when its content was copied. 0 means the user wrote it without a template                            |
+| `title`, `description`, `category_id`, `icon`, `color`, `duration_minutes`, `markdown` | Copied from the template, or written by the user. Own activities have no description, icon, colour or duration               |
+| `more_categories`                                                                      | The IDs of its other categories with commas, such as `family-friends,fun`. Empty for most, and never has `other`. Copied too |
+| `status`                                                                               | `planned`, `in_progress`, `completed` or `skipped`. Checked by the app, not the database                                     |
+| `planned_start`, `planned_end`                                                         | Local clock times such as `2026-12-29T18:00`. An end after midnight has a later date                                         |
+| `planned_time_zone`                                                                    | The IANA zone those times are in. All three are set, or none                                                                 |
+| `reminder_minutes`                                                                     | Minutes before the planned start: 0 is at the start, and null is no reminder                                                 |
+| `is_alarm`                                                                             | Whether the reminder rings until it is answered. Means nothing without a reminder                                            |
+| `started_at`                                                                           | Empty until it is started. Reopen uses this to choose between `planned` and `in_progress`                                    |
+| `finished_at`                                                                          | When it was completed or skipped. Emptied by Reopen                                                                          |
+| `created_at`, `updated_at`                                                             | UTC milliseconds. Ticking doesn't change `updated_at`                                                                        |
 
 `markdown` can have a mini app: a code block that begins with ` ```html mini app: Title `. Its code is saved as the AI wrote it, up to 100 KB.
 
@@ -147,7 +149,7 @@ dayflow:
 ```
 
 - **The text is never changed.** Other fields and comments of the user stay. Details that can't be read are kept as comments.
-- `category` is the fixed English ID. Import also understands the names in both languages.
+- `category` is the fixed English ID. Import also understands the names in both languages. Several have commas between them and the main one first, such as `cooking, family-friends`, and a YAML list is read too. A Dayflow from before decision 111 doesn't know such a line: it uses Other and says so.
 - `header: added` means that Dayflow wrote the whole block, so import removes it again and the text is exactly as before.
 - `format` goes up only when an older Dayflow would read a file wrongly. A file with a higher number isn't imported.
 - **An activity** has `type: activity`, with `status`, `start`, `end`, `timezone`, `reminder` (minutes or `none`), `alarm` (`true` if the reminder is one), `repeat` (an RFC 5545 rule) and `repeat-until`. Its ticks are in the text. `status` is only for people to read: an imported activity is always planned, without a template.

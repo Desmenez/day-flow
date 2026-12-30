@@ -22,7 +22,22 @@ beforeEach(async () => {
 });
 
 /** What later migrations add to a short activity from before repeats. */
-const noRepeat = { series_id: null, occurrence_date: null, is_event: 0, is_alarm: 0 };
+const noRepeat = {
+  series_id: null,
+  occurrence_date: null,
+  is_event: 0,
+  is_alarm: 0,
+  more_categories: '',
+};
+
+/** Written as an older release did, because the repository now expects the new column. */
+function addOldTemplate(old: Database, id: string, title: string) {
+  old.run(sql`INSERT INTO activity_templates
+    (id, title, category_id, markdown, duration_minutes, created_at, updated_at)
+    VALUES (${id}, ${title}, 'cooking', ${'- [ ] x\r\n'}, 30, 10, 10)`);
+  old.run(sql`INSERT INTO tags (id, name, key) VALUES ('tag', 'a', 'a')`);
+  old.run(sql`INSERT INTO template_tags (template_id, tag_id, position) VALUES (${id}, 'tag', 0)`);
+}
 
 describe('migrateDatabase', () => {
   const appliedMigrations = () => db.all(sql`SELECT * FROM __drizzle_migrations`).length;
@@ -48,7 +63,7 @@ describe('migrateDatabase', () => {
     await migrateDatabase(old);
 
     expect(createSettingsRepository(old).getThemePreference()).toBe('dark');
-    expect(old.all(sql`SELECT * FROM categories`)).toHaveLength(10);
+    expect(old.all(sql`SELECT * FROM categories`)).toHaveLength(12);
   });
 
   it('upgrades an M1 database without changing templates or settings', async () => {
@@ -58,17 +73,16 @@ describe('migrateDatabase', () => {
     await migrate(old, { ...migrations, journal: libraryRelease });
     old.run(sql`PRAGMA foreign_keys = ON`);
     createSettingsRepository(old).setThemePreference('dark');
-    let id = 0;
-    const templates = createTemplateRepository(old, { createId: () => `id-${++id}` });
-    const input = { description: '', categoryId: 'cooking', durationMinutes: 30 };
-    templates.create([{ ...input, title: 'ไก่ย่าง', tags: ['a'], markdown: '- [ ] x\r\n' }]);
-    const before = templates.list();
+    addOldTemplate(old, 'one', 'ไก่ย่าง');
+    const rows = () => old.all<Record<string, unknown>>(sql`SELECT * FROM activity_templates`);
+    const before = rows();
 
     await migrateDatabase(old);
 
     expect(before).toHaveLength(1);
-    expect(templates.list()).toEqual(before);
-    expect(templates.get(before[0]?.id ?? '')?.markdown).toBe('- [ ] x\r\n');
+    expect(rows()).toEqual(before.map((row) => ({ ...row, more_categories: '' })));
+    const templates = createTemplateRepository(old, { createId: () => 'new' });
+    expect(templates.get('one')).toMatchObject({ tags: ['a'], markdown: '- [ ] x\r\n' });
     expect(createSettingsRepository(old).getThemePreference()).toBe('dark');
     expect(old.all(sql`SELECT * FROM activities`)).toEqual([]);
   });
@@ -174,11 +188,8 @@ describe('migrateDatabase', () => {
     await migrate(old, { ...migrations, journal: calendarRelease });
     old.run(sql`PRAGMA foreign_keys = ON`);
     let id = 0;
-    const templates = createTemplateRepository(old, { createId: () => `id-${++id}` });
-    const input = { title: 'แกง', description: '', categoryId: 'cooking', durationMinutes: 30 };
-    const [templateId = ''] = templates.create([
-      { ...input, tags: ['a'], markdown: '- [ ] x\r\n' },
-    ]);
+    const templateId = 'template';
+    addOldTemplate(old, templateId, 'แกง');
     for (const [key, status, template, revision, reminder] of [
       ['copy', 'planned', templateId, 1, 10],
       ['own', 'in_progress', null, 0, null],
@@ -194,7 +205,7 @@ describe('migrateDatabase', () => {
     }
     const read = () =>
       ['activity_templates', 'tags', 'template_tags', 'checklist_items'].map((table) =>
-        old.all(sql.raw(`SELECT * FROM ${table} ORDER BY 1`)),
+        old.all<Record<string, unknown>>(sql.raw(`SELECT * FROM ${table} ORDER BY 1`)),
       );
     const before = old.all<Record<string, unknown>>(sql`SELECT * FROM activities ORDER BY id`);
     const othersBefore = read();
@@ -205,7 +216,11 @@ describe('migrateDatabase', () => {
     expect(old.all(sql`SELECT * FROM activities ORDER BY id`)).toEqual(
       before.map((row) => ({ ...row, ...noRepeat })),
     );
-    expect(read()).toEqual(othersBefore);
+    const [oldTemplates = [], ...others] = othersBefore;
+    expect(read()).toEqual([
+      oldTemplates.map((row) => ({ ...row, more_categories: '' })),
+      ...others,
+    ]);
 
     const repository = createActivityRepository(old, {
       createId: () => `new-${++id}`,

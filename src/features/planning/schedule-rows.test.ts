@@ -254,3 +254,8 @@ describe('online parts', () => {
     expect(kinds(many)).toEqual(['onlineMany']);
   });
 });
+
+it('reads several categories, with the main one first', () => {
+  const row = rowFrom(`## a\n${at('2026-12-30')}\ncategory: exercise, cooking`);
+  expect(row.content).toMatchObject({ categoryId: 'exercise', moreCategories: 'cooking' });
+});

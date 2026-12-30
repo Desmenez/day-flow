@@ -17,6 +17,8 @@ export const activityTemplates = sqliteTable('activity_templates', {
   categoryId: text('category_id')
     .notNull()
     .references(() => categories.id, { onDelete: 'restrict' }),
+  /** The IDs of its other categories, with commas. Empty for most. See `category-choice.ts`. */
+  moreCategories: text('more_categories').notNull().default(''),
   /** Overrides for the category's icon and colour. */
   icon: text('icon'),
   color: text('color'),

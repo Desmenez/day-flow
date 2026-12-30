@@ -21,6 +21,9 @@
 | After M9  | Mini apps remember what the user did (decision 80)                            | Done   |
 | After M9  | Weather, maps, photos and currency in a plan (decision 81)                    | Done   |
 | After M9  | Editor of parts, without Markdown signs (decision 93)                         | Trying |
+| After M9  | Summary of time and calories, with graphs (decision 108)                      | Trying |
+| After M9  | Family & friends and Fun, and a summary that moves (decisions 109 and 110)    | Trying |
+| After M9  | Several categories for one plan (decision 111)                                | Trying |
 
 ## Editor of parts (2026-12-29)
 
@@ -104,6 +107,41 @@ A reminder can be an alarm that rings until the user answers it. Asked for by th
 After a restart, alarms are set again only once the phone has been unlocked.
 
 The owner then asked for the installed app to be updated, now version code 23. It has everything of the `feat/block-editor` branch: the editor of parts, the windows for time, repeat and reminder, the new Today and New activity pages, and alarms. It opened without errors. Alarms were not tried there yet.
+
+## Several categories for one plan (2026-12-30)
+
+Asked for by the owner, and approved from a drawing (decision 111). A migration adds one column to activities, repeats and templates, and no plan changes its category. No new package.
+
+- As many as wanted, with numbers: the first one is the main one
+- Small badges on the lists and on the next activity, and all the names on the page of a plan
+- The category filters find a plan under each of them, and Summary shares its time
+- Exported files, "Plan with AI" and templates can have several
+
+Checked on the phone, in Dayflow Test: the update with all that was there, choosing and taking away, the chip with "+1", Today, the page of a plan, History, Done and Scheduled, the filter in Scheduled by a second category, and 30 minutes shared by three. Most of it was in English and the dark theme. Today and the page were also seen in Thai and the light theme.
+
+Not tried on the phone: a real answer of an AI, a repeat, a template and a file with several categories, more than three badges, large text and a screen reader. The tests on the computer cover repeats, templates and files.
+
+The owner then asked for the installed app to be updated, now version code 29. It kept all its alarms, and the owner opened it and said that their plans look right.
+
+## Two more categories, and a summary that moves (2026-12-30)
+
+Asked for by the owner (decisions 109 and 110). The database gets two rows, Family & friends and Fun. No new package beyond `react-native-svg` of the summary.
+
+Tried on the phone in Dayflow Test, from recordings looked at frame by frame: the circle, its number, the rows, the bars of a plan in a week and a month, and the card of calories after scrolling to it. Both categories were given to an activity made for this, one of them by editing it, and were in the circle in the dark theme in English and the light theme in Thai. Those activities were deleted again. Dayflow Test kept its 2,608 finished activities through the change of the database.
+
+Found and fixed there: the movement was over before the page had slid in, the bars pushed what is below them, long times in Thai touched the circle, and after the circle had moved, `react-native-svg` no longer noticed taps on it. The tapped part is now worked out from the place of the finger.
+
+Not tried: a phone that removes animations, a real AI choosing the new categories, large text and a screen reader.
+
+The owner then asked for the installed app to be updated, now version code 28, with the summary below. It kept its data and its alarms and opened without errors. Its summary showed the owner's own plan, with its calories.
+
+## Summary of time and calories (2026-12-30)
+
+Asked for by the owner, who chose it from drawings (decision 108). No change to the database. One new package, `react-native-svg`, so the native app has to be built again. "Plan with AI" now asks for calories in all food.
+
+Tried on the phone in Dayflow Test, which has 2,608 finished activities: a week and a month, the circle in the dark and light theme and in English and Thai, opening a category by its part and by its line, the page of a plan in a week and in a month, 50 months back to an empty one, and the card of calories with one meal that was made for this and deleted again. It was completed right after Start and counted its planned 30 minutes. The arrows first moved with the length of the month's name, so quick taps missed them. Now they stay in place.
+
+Not tried: an answer of a real AI to the new prompt, calories on several days, large text, a screen reader, and a phone with a narrow screen.
 
 ## Edit a repeat without a question (2026-12-30)
 

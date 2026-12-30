@@ -181,7 +181,8 @@ function readName(cell: string) {
   return { name: name.replace(EMOJI, '').trim(), unit: unit.trim() };
 }
 
-function readNumber(text: string): number | undefined {
+/** The first number in a text, also with Thai digits. */
+export function readNumber(text: string): number | undefined {
   const latin = text.replace(/[๐-๙]/g, (digit) => String(digit.charCodeAt(0) - 0x0e50));
   const found = /\d+(?:\.\d+)?/.exec(latin.replace(/(\d),(?=\d{3})/g, '$1'));
   return found ? Number(found[0]) : undefined;

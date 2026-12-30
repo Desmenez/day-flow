@@ -5,31 +5,35 @@ import { MAX_DURATION_MINUTES, readFrontMatter } from '@/features/markdown/front
 import { parseMarkdown } from '@/features/markdown/parse-markdown';
 import { findFencedDocument, unwrapCodeFence } from '@/features/markdown/unwrap-code-fence';
 
+import { DEFAULT_CATEGORY_ID, readCategories } from './category-choice';
+
 /** The editor's fields, as the user typed them. */
 export type TemplateDraft = {
   title: string;
   description: string;
   categoryId: string;
+  moreCategories: string;
   duration: string;
   tags: string;
   markdown: string;
 };
 
-export const DEFAULT_CATEGORY_ID = 'other';
-
 export const EMPTY_DRAFT: TemplateDraft = {
   title: '',
   description: '',
   categoryId: DEFAULT_CATEGORY_ID,
+  moreCategories: '',
   duration: '',
   tags: '',
   markdown: '',
 };
 
 export function toDraft(template: TemplateInput | Template): TemplateDraft {
-  const { title, description, categoryId, durationMinutes, tags, markdown } = template;
+  const { title, description, categoryId, moreCategories = '' } = template;
+  const { durationMinutes, tags, markdown } = template;
   const duration = durationMinutes === null ? '' : String(durationMinutes);
-  return { title, description, categoryId, duration, tags: tags.join(', '), markdown };
+  const categories = { categoryId, moreCategories };
+  return { title, description, ...categories, duration, tags: tags.join(', '), markdown };
 }
 
 export function isSameDraft(a: TemplateDraft, b: TemplateDraft): boolean {
@@ -62,6 +66,7 @@ export function validateDraft(
       title,
       description: draft.description.trim(),
       categoryId: draft.categoryId,
+      moreCategories: draft.moreCategories,
       durationMinutes,
       tags: parseTags(draft.tags),
       markdown: draft.markdown,
@@ -93,14 +98,17 @@ export function applyPaste(
   const values = frontMatter.status === 'ok' ? frontMatter.values : {};
 
   const heading = root.children.find((node) => node.type === 'heading');
-  const categoryId = values.category && findCategoryId(values.category);
+  const { categoryId, moreCategories } =
+    draft.categoryId === DEFAULT_CATEGORY_ID && values.category
+      ? readCategories(values.category, findCategoryId).choice
+      : draft;
 
   return {
     draft: {
       title: draft.title || values.title || (heading ? toString(heading) : ''),
       description: draft.description || (values.description ?? ''),
-      categoryId:
-        draft.categoryId === DEFAULT_CATEGORY_ID && categoryId ? categoryId : draft.categoryId,
+      categoryId,
+      moreCategories,
       duration: draft.duration || (values.durationMinutes?.toString() ?? ''),
       tags: draft.tags || (values.tags?.join(', ') ?? ''),
       markdown,

@@ -384,7 +384,7 @@ function DayCardRow({
           icon={activity.icon ?? category?.icon}
           color={activity.color ?? category?.color}
           isHollow={detail.isHollow}
-          isSmall
+          size="small"
         />
       )}
       <Text tone={detail.isFaded ? 'muted' : 'ink'} numberOfLines={1} className="flex-1">

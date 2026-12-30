@@ -81,7 +81,7 @@ export default function EditActivityScreen() {
     <PlanEditor
       screenTitle={t('own.edit')}
       title={activity.title}
-      categoryId={activity.categoryId}
+      categories={activity}
       markdown={markdown}
       plan={choice}
       target={target}

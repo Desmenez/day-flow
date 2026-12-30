@@ -49,7 +49,7 @@ function EventRow({ event, category, when, until }: EventRowProps) {
       onPress={() => router.push({ pathname: '/activity/[id]', params: { id } })}
       className="min-h-[68px] flex-row items-center gap-3.5 rounded-card bg-surface px-4 py-3 active:opacity-60"
     >
-      <CategoryBadge icon={icon ?? category?.icon} color={color ?? category?.color} isSmall />
+      <CategoryBadge icon={icon ?? category?.icon} color={color ?? category?.color} size="small" />
       <View className="flex-1">
         <Text variant="strong" numberOfLines={2}>
           {title}

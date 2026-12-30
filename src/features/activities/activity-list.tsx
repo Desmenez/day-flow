@@ -8,6 +8,7 @@ import { Text } from '@/components/ui/text';
 import type { ActivitySummary } from '@/db/repositories/activity-repository';
 import type { Night } from '@/features/calendar/night';
 import { categoryColor, CategoryBadge } from '@/features/templates/category-badge';
+import { OtherCategories } from '@/features/templates/other-categories';
 import type { LabelledCategory } from '@/features/templates/use-categories';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useI18n } from '@/i18n/use-i18n';
@@ -162,6 +163,7 @@ function RowContent({
           </View>
         ) : null}
       </View>
+      {isSliding ? null : <OtherCategories choice={activity} />}
     </Pressable>
   );
 }

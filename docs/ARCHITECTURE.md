@@ -130,6 +130,15 @@ These have no React or database code. `useDescribePlan` connects them to the clo
 
 `listPlanned` and `listPlannedBetween` of the repository return only rows. Screens use the ones of `repeats`, in `activity-store.ts`.
 
+## Summary
+
+`src/features/summary`. Nothing here is saved.
+
+- `summary.ts`: adds up the time and calories of a week or a month, for each category and plan. It reads planned activities with `repeats`, and those that never had a plan with `listUnplannedBetween`. An activity with several categories is divided between them by `partOf`, in whole minutes.
+- `read-energy.ts`: finds the calories in a text. It only reads the lines of a table and remembers its answers, because reading every plan of a month completely would take seconds on a phone.
+- `ring.ts`: divides the circle. Small parts are drawn larger than they are, so that they can be tapped. The numbers beside them are exact.
+- `time-ring.tsx` is the only place that uses `react-native-svg`. After its paths have moved, that package doesn't find taps on them, so `partAt` works out the part from the place of the finger. The bars in `day-bars.tsx` are ordinary views.
+
 ## History and routines
 
 `src/features/history`. Nothing here is saved: both are worked out from the activities and repeats.

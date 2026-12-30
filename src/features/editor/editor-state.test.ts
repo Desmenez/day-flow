@@ -52,7 +52,7 @@ const blocksOf = (markdown: string) => readDoc(markdown).blocks;
 const write = (blocks: Block[]) => writeDoc({ start: '', blocks, end: '' });
 const draftOf = (markdown: string, title = 'Plan'): Draft => ({
   title,
-  categoryId: 'other',
+  categories: { categoryId: 'other' },
   doc: readDoc(markdown, title),
 });
 const first = <T extends Block>(blocks: Block[]) => blocks[0] as T;
@@ -64,10 +64,10 @@ describe('undo', () => {
       (history, title) => changeDraft(history, (draft) => ({ ...draft, title }), 'title'),
       start,
     );
-    const moved = changeDraft(typed, (draft) => ({ ...draft, categoryId: 'work' }));
+    const moved = changeDraft(typed, (draft) => ({ ...draft, categories: { categoryId: 'work' } }));
     expect(moved.past).toHaveLength(2);
     const once = undo(moved);
-    expect(once.now).toMatchObject({ title: 'Bob', categoryId: 'other' });
+    expect(once.now).toMatchObject({ title: 'Bob', categories: { categoryId: 'other' } });
     // The same object as at the start, so nothing counts as changed.
     expect(undo(once).now).toBe(start.now);
     expect(undo(undo(once)).now).toBe(start.now);

@@ -139,7 +139,7 @@ function ReadyCard({ template, category, state, onOpen, onAdd }: ReadyCardProps)
         onPress={onOpen}
         className="flex-1 flex-row items-center gap-4 py-4 pl-4 active:opacity-60"
       >
-        <CategoryBadge icon={category.icon} color={category.color} isSmall />
+        <CategoryBadge icon={category.icon} color={category.color} size="small" />
         <View className="flex-1 gap-0.5">
           <Text variant="strong">{title}</Text>
           <Text variant="detail">{description}</Text>

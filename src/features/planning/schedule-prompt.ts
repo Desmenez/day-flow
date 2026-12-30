@@ -35,10 +35,11 @@ type PromptOptions = {
 /**
  * Assistants tend to use everything they are told about. So these parts aren't in the format, and
  * come after this rule. The user asked for that (decision 82), and later for pictures in every
- * recipe (decision 83). This rule names that exception, or the two would say opposite things.
+ * recipe (decision 83) and nutrition for all food (decision 108). This rule names those exceptions,
+ * or they would say opposite things.
  */
 const optionalRule = (hasPictures: boolean) =>
-  `- Most activities need none of these parts.${hasPictures ? " The one exception: every food recipe has pictures, also if I didn't ask for them." : ''} Add any other part only if I asked for it, or if the activity is hard to do without it. If you aren't sure, leave it out. If I ask for one, now or later, always add it. Don't tell me what you left out.`;
+  `- Most activities need none of these parts. The one exception is food, also if I didn't ask for it: everything to eat or drink has nutrition${hasPictures ? ', and every food recipe has pictures' : ''}. Add any other part only if I asked for it, or if the activity is hard to do without it. If you aren't sure, leave it out. If I ask for one, now or later, always add it. Don't tell me what you left out.`;
 
 const PICTURE_RULES = [
   '- Pictures: Always include pictures for food recipes, including one finished dish and one picture for each ingredient. For other activities, include pictures only when requested or when they help explain an exercise. Write only words, and my app makes the picture. Put the one of the finished dish or result on a line of its own above the description, and the others in each ingredient or exercise, right after "- [ ] ". Write them exactly like these, always with the word picture in the round brackets and never a link: "![a glass of chocolate shake](picture)" and "- [ ] ![a glass of milk](picture) 🥛 Milk — 200 ml". At most 10 in one activity: if a recipe has more ingredients, write them all, but leave out the pictures of the least important ones.',
@@ -46,7 +47,7 @@ const PICTURE_RULES = [
 ];
 
 const NUTRITION_RULE =
-  '- Nutrition: only if I ask for it, or if a recipe is for a goal such as gaining weight or building muscle. Add a line below the description such as "Prep 5 min · 1 serving · Easy", then "### Nutrition" with one table for one serving: columns Energy, Protein, Carbs and Fat, and one row such as 550 kcal, 23 g, 84 g, 14 g. Put the kcal of each ingredient after its amount, such as "- [ ] 🥣 Oats — 50 g — 190 kcal". These are estimates.';
+  '- Nutrition: always for a recipe, a meal, a snack or a drink, because my app adds up what I eat. Nothing else has it. Add a line below the description such as "Prep 5 min · 1 serving · Easy", then "### Nutrition" with one table for one serving: columns Energy, Protein, Carbs and Fat, and one row such as 550 kcal, 23 g, 84 g, 14 g. If I only want to eat something and not make it, write only this table. Put the kcal of each ingredient after its amount, such as "- [ ] 🥣 Oats — 50 g — 190 kcal". These are estimates.';
 
 const TIPS_RULE =
   '- Tips: only for something important that isn\'t in the steps. End with "### 💡 Tips" and at most 3 bullet points.';
@@ -151,7 +152,7 @@ ${END_LINE}
       '- Start each activity with "## " and its title. Use "## " for nothing else, and "### " for the headings in it.',
       `- date: copy it from the list above, with the weekday, such as ${withDay(today)}. Years are Gregorian, as in that list, never Buddhist Era.`,
       '- start and end: 24-hour clock. An end after midnight belongs to the same activity. If I gave no time or length, choose a sensible one that has not passed.',
-      `- category: one of ${categoryIds.join(', ')}.`,
+      `- category: one of ${categoryIds.join(', ')}. Only if it clearly belongs to more than one, write them with commas and the main one first, such as cooking, family-friends.`,
       '- reminder: minutes before the start. Only 0, 10, 30, 60, 1440 or none. Use 10 if I said nothing about it.',
       '- If something repeats, write it once, on its first date, and add a line "repeat: " with daily, weekly mon,wed,fri, monthly, yearly, or for example every 2 weeks mon. Add a line "until: YYYY-MM-DD" only if I said when it ends.',
       templates.length > 0 &&

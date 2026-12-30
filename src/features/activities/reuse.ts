@@ -26,13 +26,15 @@ export function unticked(activity: Content): string {
 
 /** Whether two activities have the same text, whatever is ticked in it. */
 export function hasSameText(one: Activity, other: Activity): boolean {
-  const keys = ['title', 'description', 'categoryId', 'templateId', 'templateRevision'] as const;
-  return keys.every((key) => one[key] === other[key]) && unticked(one) === unticked(other);
+  const keys = ['title', 'description', 'categoryId', 'moreCategories'] as const;
+  const origin = ['templateId', 'templateRevision'] as const;
+  const isSame = [...keys, ...origin].every((key) => one[key] === other[key]);
+  return isSame && unticked(one) === unticked(other);
 }
 
 /** An activity as a template, with the time it takes if that says something. */
 export function toTemplate(activity: Activity): TemplateInput {
-  const { title, description, categoryId } = activity;
+  const { title, description, categoryId, moreCategories } = activity;
   const plan = planOf(activity);
   const minutes = activity.durationMinutes ?? (plan ? lengthOf(plan) : null);
   const isValid = minutes !== null && minutes >= 1 && minutes <= MAX_DURATION_MINUTES;
@@ -40,6 +42,7 @@ export function toTemplate(activity: Activity): TemplateInput {
     title,
     description,
     categoryId,
+    moreCategories,
     durationMinutes: isValid ? minutes : null,
     tags: [],
     markdown: unticked(activity),

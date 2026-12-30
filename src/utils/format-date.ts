@@ -70,6 +70,22 @@ export function formatDateRange(
   return `${start.replace(/ /g, '\u00A0')} – ${end.replace(/ /g, '\u00A0')}`;
 }
 
+/** The same, but shorter: "20–26 Dec" in one month, and no year if one of them is in this year. */
+export function formatShortRange(
+  first: string,
+  last: string,
+  today: string,
+  language: Language,
+): string {
+  const isThisYear = [first, last].some((date) => date.slice(0, 4) === today.slice(0, 4));
+  if (first.slice(0, 7) !== last.slice(0, 7)) {
+    return formatDateRange(first, last, isThisYear ? last : today, language);
+  }
+  const year = isThisYear ? undefined : 'numeric';
+  const end = formatDate(last, language, { day: 'numeric', month: 'short', year });
+  return `${Number(first.slice(-2))}–${end.replace(/ /g, '\u00A0')}`;
+}
+
 /** For example "December 2026" or "ธันวาคม 2569". */
 export const formatMonth = (date: string, language: Language): string =>
   formatDate(date, language, { month: 'long', year: 'numeric' });

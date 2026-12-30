@@ -13,6 +13,7 @@ import type { Night } from '@/features/calendar/night';
 import { splitCover } from '@/features/markdown/photo-text';
 import { usePhoto } from '@/features/photos/use-photo';
 import { CategoryBadge, filledIcon } from '@/features/templates/category-badge';
+import { categoriesOf } from '@/features/templates/category-choice';
 import type { LabelledCategory } from '@/features/templates/use-categories';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useI18n } from '@/i18n/use-i18n';
@@ -82,6 +83,8 @@ export function NextActivity({ next, others, categories, night }: NextActivityPr
 
   const tone = photo ? 'on-shade' : 'on-next';
   const icon = filledIcon(activity.icon ?? category?.icon);
+  // The words beside them need the room.
+  const otherIds = categoriesOf(activity).slice(1, 4);
   const open = (activityId: string) =>
     router.push({ pathname: '/activity/[id]', params: { id: activityId } });
   const begin = () => {
@@ -161,10 +164,24 @@ export function NextActivity({ next, others, categories, night }: NextActivityPr
                 </Text>
               </View>
             </SoftSwap>
-            <View
-              className={`h-11 w-11 items-center justify-center rounded-full ${photo ? 'bg-shade/75' : 'bg-on-next/15'}`}
-            >
-              <Ionicons name={icon} size={24} color={themeColors[tone]} />
+            <View className="flex-row items-center gap-1.5">
+              {otherIds.map((otherId) => (
+                <View
+                  key={otherId}
+                  className={`h-8 w-8 items-center justify-center rounded-full ${photo ? 'bg-shade/75' : 'bg-on-next/15'}`}
+                >
+                  <Ionicons
+                    name={filledIcon(categories.get(otherId)?.icon)}
+                    size={16}
+                    color={themeColors[tone]}
+                  />
+                </View>
+              ))}
+              <View
+                className={`h-11 w-11 items-center justify-center rounded-full ${photo ? 'bg-shade/75' : 'bg-on-next/15'}`}
+              >
+                <Ionicons name={icon} size={24} color={themeColors[tone]} />
+              </View>
             </View>
           </View>
           <View pointerEvents="box-none" className="gap-2">
@@ -295,7 +312,7 @@ function OtherRow({ other, isSameTime, category, tone, onPress }: OtherRowProps)
       <CategoryBadge
         icon={activity.icon ?? category?.icon}
         color={activity.color ?? category?.color}
-        isSmall
+        size="small"
       />
       <View className="flex-1">
         <Text variant="label" tone={tone}>

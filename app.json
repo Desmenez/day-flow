@@ -10,7 +10,7 @@
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "app.dayflow.planner",
-      "versionCode": 27,
+      "versionCode": 29,
       "allowBackup": false,
       "permissions": ["android.permission.USE_EXACT_ALARM"],
       "blockedPermissions": [

@@ -7,7 +7,7 @@ import { returnTo, type ScheduleParams } from '@/features/calendar/schedule-para
 import { PlanEditor } from '@/features/editor/plan-editor';
 import { setRequest } from '@/features/planning/planning-store';
 import { DEFAULT_REMINDER } from '@/features/reminders/reminders';
-import { DEFAULT_CATEGORY_ID } from '@/features/templates/template-draft';
+import { DEFAULT_CATEGORY_ID } from '@/features/templates/category-choice';
 import { useTimeZone } from '@/hooks/use-time-zone';
 import { useI18n } from '@/i18n/use-i18n';
 import { dateOf, timeOf } from '@/utils/wall-time';
@@ -32,7 +32,7 @@ export default function NewActivityScreen() {
     <PlanEditor
       screenTitle={t('own.new')}
       title=""
-      categoryId={DEFAULT_CATEGORY_ID}
+      categories={{ categoryId: DEFAULT_CATEGORY_ID }}
       markdown=""
       plan={initial}
       onSave={({ content, choice = initial }) => {

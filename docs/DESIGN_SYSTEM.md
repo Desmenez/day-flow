@@ -21,7 +21,7 @@ Defined once in `src/theme/palette.json` for light and dark. Tailwind turns each
 | `next*`, `on-next*`       | The card of the next activity and its button    |
 | `shade*`, `on-shade*`     | On photos: the same in light and dark           |
 | `on-category`             | Icons and words on a category's colour          |
-| `category-*`              | One for each of the ten default categories      |
+| `category-*`              | One for each of the twelve default categories   |
 
 A test checks that every text colour meets WCAG AA contrast (4.5:1) on both backgrounds in both themes.
 
@@ -59,7 +59,7 @@ Every movement tells something: what was chosen, what is going on, or what has j
 
 Plans have `TaskCard`, `NutritionCard` and `FactsRow`, in `src/features/markdown`. A step or ingredient has a tile with the user's photo, or else its emoji. While editing, the tile is a button with a small camera.
 
-Lists of activities have `ActivityRow`, with a `CategoryBadge`: a circle of 52, and only an outline for what was missed or skipped. `Timeline` draws the line behind them. `NextActivity` is the card on Today, with the cover photo if there is one, and those at the same time in a darker part below. `SameTimeBox` puts activities at the same time on one `surface`, with their badges joined. A row that passes midnight has a tail in its category's colour towards the other day, and a label with a moon or an arrow.
+Lists of activities have `ActivityRow`, with a `CategoryBadge`: a circle of 52, and only an outline for what was missed or skipped. Its other categories are `OtherCategories`, circles of 28 at the end of the row: three, or two and a number. `Timeline` draws the line behind them. `NextActivity` is the card on Today, with the cover photo if there is one, and those at the same time in a darker part below. `SameTimeBox` puts activities at the same time on one `surface`, with their badges joined. A row that passes midnight has a tail in its category's colour towards the other day, and a label with a moon or an arrow.
 
 Today has its own page, `DayPage` in `src/features/today`. Its title becomes one line when the content scrolls, and stays at the top with `WeekStrip`. The date is always visible.
 
@@ -68,6 +68,8 @@ Calendar has `PlanBlock` in Day, smaller blocks in Week, and `LongBar` for a tri
 The plan editor, in `src/features/editor`, shows each part as on its page. The selected one has an `accent` outline, and its buttons are at the bottom, one line while the keyboard is open. Two lines at the right edge (`Grip`) are for pulling a part, and a tap on them selects it. While something is moved, every part is a line of 60. A photo has a round handle at its corner. Whatever is done by pulling can also be done with buttons.
 
 `PlanPage`, in `src/features/templates`, is the page of an activity and of a template. Its cover goes up to the edge of the phone and disappears into the background. While editing, `CoverField` shows it as a card, cut to 4:3 if it is tall.
+
+The summary, in `src/features/summary`, has `TimeRing`: a ring of 272 with round parts in the colours of the categories, each with its icon. The others are pale while one is chosen. `DayBars` has a bar for each day, with every number in a week and only the highest in a month. `CaloriesCard` is the bright card of Today, with dark bars. The ring and its number (`useCountUp`) and the bars all take `GRAPH_DURATION`, so that a graph and its number arrive together. `PageTitle` is for a page with `Glow` that isn't a tab: a round back button beside the title.
 
 ## App icon
 

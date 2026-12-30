@@ -59,7 +59,9 @@ describe.each(LANGUAGES)('ready-made templates in %s', (language) => {
     const repository = await openLibrary();
     const categories = repository.listCategories().map(({ id }) => id);
     const used = new Set(templates.map(({ input }) => input.categoryId));
-    expect([...used].sort()).toEqual([...categories].sort());
+    const without = categories.filter((id) => !used.has(id));
+    expect(without).toEqual(['fun', 'other']);
+    expect([...used].every((id) => categories.includes(id))).toBe(true);
   });
 
   it.each(templates.map((template) => [template.input.title, template] as const))(

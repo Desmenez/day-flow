@@ -4,6 +4,7 @@ import { parse as parseYaml } from 'yaml';
 export type FrontMatter = {
   title?: string;
   description?: string;
+  /** One or more, with commas and the main one first. */
   category?: string;
   durationMinutes?: number;
   tags?: string[];
@@ -37,7 +38,9 @@ export function readDetails(yaml: string): FrontMatterResult {
     values: {
       title: toText(fields.title),
       description: toText(fields.description),
-      category: toText(fields.category),
+      category: toText(
+        Array.isArray(fields.category) ? fields.category.join(', ') : fields.category,
+      ),
       durationMinutes: toMinutes(fields.duration),
       tags: toTags(fields.tags),
     },

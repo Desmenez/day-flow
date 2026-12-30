@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { ScrollView } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
+import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { useI18n } from '@/i18n/use-i18n';
 
@@ -35,10 +36,10 @@ export function TemplateDetailsForm({
         onChangeText={(title) => onChange({ title })}
         error={errors.title && t('editor.error.title')}
       />
-      <CategoryPicker
-        value={draft.categoryId}
-        onChange={(categoryId) => onChange({ categoryId })}
-      />
+      <View className="gap-1">
+        <Text variant="label">{t('editor.field.category')}</Text>
+        <CategoryPicker value={draft} onChange={onChange} />
+      </View>
       <TextField
         label={t('editor.field.duration')}
         value={draft.duration}

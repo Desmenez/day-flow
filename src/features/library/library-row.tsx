@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 
 import { IconButton } from '@/components/ui/icon-button';
 import { Text } from '@/components/ui/text';
+import { OtherCategories } from '@/features/templates/other-categories';
 import type { LabelledCategory } from '@/features/templates/use-categories';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useI18n } from '@/i18n/use-i18n';
@@ -27,7 +28,8 @@ export const LibraryRow = memo(
   function LibraryRow({ item, detail, category, cover, onOpen, onMenu }: LibraryRowProps) {
     const { t } = useI18n();
     const colors = useThemeColors();
-    const { title } = item.kind === 'plan' ? item.activity : item.template;
+    const content = item.kind === 'plan' ? item.activity : item.template;
+    const { title } = content;
     const isFavorite = item.kind === 'template' && item.template.isFavorite;
     const { text, icon, isOverdue = false } = detail;
     return (
@@ -68,6 +70,7 @@ export const LibraryRow = memo(
               </View>
             ) : null}
           </View>
+          <OtherCategories choice={content} />
           {isFavorite ? (
             <Ionicons name="star" size={18} color={colors.accent} accessible={false} />
           ) : null}

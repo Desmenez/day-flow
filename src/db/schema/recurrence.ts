@@ -46,6 +46,7 @@ export const recurrenceParts = sqliteTable(
     categoryId: text('category_id')
       .notNull()
       .references(() => categories.id, { onDelete: 'restrict' }),
+    moreCategories: text('more_categories').notNull().default(''),
     icon: text('icon'),
     color: text('color'),
     markdown: text('markdown').notNull(),

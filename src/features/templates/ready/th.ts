@@ -759,7 +759,7 @@ ${writeMiniApp(
     key: 'party',
     title: 'ปาร์ตี้ที่บ้าน',
     description: 'คำนวณอาหารและเครื่องดื่มตามจำนวนแขก',
-    category: 'other',
+    category: 'family-friends',
     minutes: 240,
     tags: ['เพื่อน', 'วางแผน'],
     text: `งาน 4 ชั่วโมง · 8 คน · ปานกลาง

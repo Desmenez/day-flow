@@ -684,3 +684,50 @@ Asked for by the owner. "Change which dates?" came before every edit of a repeat
 - Deleting still asks, because it can't be undone.
 
 **Cost:** one date of a repeat can no longer get another time or text by itself. For that, the user copies it to a time of its own and skips the one of the repeat. A small note written in today's plan is in all later ones too.
+
+## 108. A summary of time and calories, worked out from what was done (2026-12-30)
+
+Asked for by the owner: a page that adds up each plan, such as the calories of their food or the time spent reading. Chosen from drawings, with a circle as the first thing on it. They then asked for the look of the other pages, so it has the light of the tabs, their badges and the bright card of Today.
+
+- It is the first page behind the clock button of Today, beside History and Routines. A week or a month at a time.
+- The circle has a part for each category, because 15 plans would be too thin to read or tap. A tap opens the plans of a category, and a tap on a plan opens its graphs. Calories have a graph of their own: they can't be in one circle with hours.
+- **Nothing is saved.** All of it comes from the activities, so what was done before is counted too, and there is nothing to fill in.
+- **Time** is from Start to Complete. The planned time counts instead if there was no Start, if Complete came within a minute of it, or if it took more than twice as long as planned, because then Complete was probably forgotten.
+- **Calories** are those of one serving, from the first nutrition table of a plan that was completed. The number for a day is the average of the days that have any.
+- **A plan belongs to its planned day,** as on Today (105), also if it was completed later. "31 of 35 done" has the skipped ones and those of earlier days that weren't done. What can still be done isn't counted yet.
+- The same title in the same category is one plan, whether it repeats or was copied. A trip isn't counted, because it has plans of its own.
+- "Plan with AI" now asks for nutrition in everything to eat or drink. This changes 82 for food, as 83 did for pictures. The first rule of the optional parts names both.
+
+React Native can't draw a part of a circle, so `react-native-svg` is new. It only draws, and is the version that Expo gives for this SDK.
+
+**Cost:** calories are an estimate of the AI, and someone who eats two servings or half of one isn't counted right. A plan with several meals counts only its first table. Food plans from before have no calories unless they have the table, and the page says how many. A plan that gets a new title becomes a second one in the graphs.
+
+## 109. Family & friends and Fun as categories (2026-12-30)
+
+The owner asked whether categories should be added or removed, and chose these two from a drawing. Time with people and free time were hidden in Personal and Other, so the circle of the summary (108) couldn't show them. None was removed: plans use all of them, and those that look alike, such as Cooking and Meals or Study and Reading, answer different questions there.
+
+- A migration adds two rows and moves Household and Other to the end. No plan changes its category.
+- The ID `family-friends` has both words, because an AI sees only the ID.
+- The colours were searched for by calculation: easy to tell from the other ten, and with enough contrast in both themes. Someone who sees red and green alike can still mix up some, so a category always has its icon and name too.
+- The ready-made "Party at home" is now in Family & friends instead of Other. One that was already added stays where it is. Fun and Other have no ready-made template.
+
+**Cost:** 12 to choose from instead of 10. What was finished before can't be moved to the new ones, because finished activities never change.
+
+## 110. The summary moves (2026-12-30)
+
+Asked for by the owner. The circle opens like a fan from the top while its number counts up, the rows rise into place, and the bars grow from the ground. In another week or month the parts of the circle move to their new places, because that shows what became more or less. They wait until the page has slid in, and the card of calories until it can be seen, or the movement would be over before anyone looks. All of it takes about a second and stays still if the phone removes animations.
+
+**Cost:** the number in the middle isn't right for the first moment. Screen readers get the right one at once.
+
+## 111. Several categories for one activity (2026-12-30)
+
+Asked for by the owner, and approved from a drawing. "Cook with mom" is both Cooking and Family & friends.
+
+- **The first one is the main one.** It gives the activity its icon and colour everywhere, so the calendar and the lists stay calm. The others are small badges and have their names on the page. Taking the first one away makes the next one the main one.
+- **The circle shares the time.** 30 minutes in two categories count as 15 and 15, in whole minutes that are always 30 together. Counting all of it in each would make more hours than there were, and counting it only in the main one would hide the time with family again (109). An opened category shows the share, how long it was in all, and the other categories. The page of a plan has all of its time.
+- Calories are shared in the same way. How many times something was done isn't: it counts in each category.
+- "Other" never stands beside another category, because it only means that none fits. Choosing one replaces it.
+- An AI may give several, but only if something clearly belongs to more than one.
+- The others are one text in the same row, and not a table. An unchanged date of a repeat and an unchanged template are found by comparing the columns, and a table would need its own rows for repeats, copies and templates.
+
+**Cost:** a share is only a guess, because nobody knows how much of an evening was cooking and how much was family. An older Dayflow that reads a file with several categories puts it in Other and says so.

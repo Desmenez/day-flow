@@ -22,6 +22,12 @@ export const categoryColor = (
 ): string =>
   (color && (themeColors as Record<string, string>)[color]) || themeColors['category-other'];
 
+const SIZES = {
+  large: { box: 'h-[52px] w-[52px]', icon: 22 },
+  small: { box: 'h-10 w-10', icon: 18 },
+  tiny: { box: 'h-7 w-7', icon: 14 },
+};
+
 type CategoryBadgeProps = {
   icon?: string | null;
   color?: string | null;
@@ -29,7 +35,7 @@ type CategoryBadgeProps = {
   isHollow?: boolean;
   /** Going on right now: a ring keeps growing behind it. */
   isRunning?: boolean;
-  isSmall?: boolean;
+  size?: keyof typeof SIZES;
   /** While its row has this bright colour instead of the usual background. */
   on?: 'accent' | 'notice';
 };
@@ -40,7 +46,7 @@ export function CategoryBadge({
   color,
   isHollow = false,
   isRunning = false,
-  isSmall = false,
+  size = 'large',
   on,
 }: CategoryBadgeProps) {
   const themeColors = useThemeColors();
@@ -51,12 +57,12 @@ export function CategoryBadge({
       {isRunning ? <Pulse color={fill} /> : null}
       <View
         importantForAccessibility="no-hide-descendants"
-        className={`${isSmall ? 'h-10 w-10' : 'h-[52px] w-[52px]'} items-center justify-center rounded-full ${isOutline ? 'border-2 bg-surface' : ''}`}
+        className={`${SIZES[size].box} items-center justify-center rounded-full ${isOutline ? 'border-2 bg-surface' : ''}`}
         style={isOutline ? { borderColor: fill } : { backgroundColor: fill }}
       >
         <Ionicons
           name={filledIcon(icon)}
-          size={isSmall ? 18 : 22}
+          size={SIZES[size].icon}
           color={isOutline ? fill : themeColors[on ?? 'on-category']}
         />
       </View>

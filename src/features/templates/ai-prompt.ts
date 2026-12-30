@@ -130,7 +130,7 @@ tags:
 ${layoutFor(sections, hasPictures)}
 
 Rules:
-- category must be one of: ${categoryIds.join(', ')}.
+- category must be one of: ${categoryIds.join(', ')}. Only if it clearly belongs to more than one, write them with commas and the main one first.
 - duration is the total time in minutes, as a number only.
 - Use "- [ ]" for everything that can be ticked off.
 ${writingRules(hasPictures).join('\n')}

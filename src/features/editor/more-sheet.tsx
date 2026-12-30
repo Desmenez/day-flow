@@ -8,7 +8,8 @@ import { isEventChoice, type PlanChoice, type PlanTarget } from '@/features/acti
 import { useDescribePlan } from '@/features/activities/use-describe-plan';
 import { EventStar } from '@/features/events/event-chip';
 import { describeReminderChoice, reminderIcon } from '@/features/reminders/reminders';
-import { useCategories } from '@/features/templates/use-categories';
+import type { CategoryChoice } from '@/features/templates/category-choice';
+import { useDescribeCategories } from '@/features/templates/use-categories';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useI18n } from '@/i18n/use-i18n';
 
@@ -16,7 +17,7 @@ type MoreSheetProps = {
   /** Empty if the time can't be changed. */
   choice: PlanChoice | undefined;
   target: PlanTarget;
-  categoryId: string;
+  categories: CategoryChoice;
   onChange: (choice: PlanChoice) => void;
   /** Opens a window of its own, in the place of this one. */
   onOpen: (kind: 'reminder' | 'repeat' | 'category') => void;
@@ -29,7 +30,7 @@ type MoreSheetProps = {
 export function MoreSheet({
   choice,
   target,
-  categoryId,
+  categories,
   onChange,
   onOpen,
   onOpenCover,
@@ -37,7 +38,7 @@ export function MoreSheet({
   onClose,
 }: MoreSheetProps) {
   const { t } = useI18n();
-  const category = useCategories().byId.get(categoryId);
+  const { text } = useDescribeCategories()(categories);
   return (
     <Sheet title={t('own.more')} onClose={onClose}>
       <View className="-mt-2">
@@ -45,7 +46,7 @@ export function MoreSheet({
         <Row
           icon="shapes-outline"
           label={t('editor.field.category')}
-          value={category?.label}
+          value={text}
           onPress={() => onOpen('category')}
         />
         <Row icon="camera-outline" label={t('photo.cover')} onPress={onOpenCover} />

@@ -5,6 +5,7 @@ import {
   formatMoment,
   formatMonth,
   formatMonthName,
+  formatShortRange,
   formatWeekday,
   formatYear,
 } from './format-date';
@@ -62,4 +63,13 @@ it('names a month and its year apart', () => {
     'ธันวาคม',
     '2569',
   ]);
+});
+
+it('writes a short week', () => {
+  const week = (first: string, last: string, language: 'en' | 'th' = 'en') =>
+    formatShortRange(first, last, '2026-12-30', language).replace(/\u00A0/g, ' ');
+  expect(week('2026-12-20', '2026-12-26')).toBe('20–26 Dec');
+  expect(week('2026-12-20', '2026-12-26', 'th')).toBe('20–26 ธ.ค.');
+  expect(week('2026-12-27', '2027-01-02')).toBe('27 Dec – 2 Jan');
+  expect(week('2025-12-21', '2025-12-27')).toBe('21–27 Dec 2025');
 });

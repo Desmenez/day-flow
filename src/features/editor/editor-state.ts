@@ -15,12 +15,13 @@ import { readDoc, type Doc } from '@/features/markdown/blocks/read-blocks';
 import { FULL_WIDTH, MAX_WIDTH_BESIDE } from '@/features/markdown/photo-look';
 import { addCover, photoIdOf } from '@/features/markdown/photo-text';
 import { isNutrient } from '@/features/markdown/plan-parts';
+import type { CategoryChoice } from '@/features/templates/category-choice';
 
 /** What the user does in the editor. Plain functions: nothing here changes what it is given. */
 
 export type Draft = {
   title: string;
-  categoryId: string;
+  categories: CategoryChoice;
   /** The ID of the photo above the plan. */
   cover?: string;
   doc: Doc;

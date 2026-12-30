@@ -9,7 +9,7 @@ import { parseMarkdown } from '@/features/markdown/parse-markdown';
 import { unwrapCodeFence } from '@/features/markdown/unwrap-code-fence';
 import { writeTicks } from '@/features/markdown/write-ticks';
 import { REMINDER_CHOICES } from '@/features/reminders/reminders';
-import { DEFAULT_CATEGORY_ID } from '@/features/templates/template-draft';
+import { readCategories, writeCategories } from '@/features/templates/category-choice';
 import { fromRRule, toRRule } from '@/utils/recurrence';
 import { addMinutes, dateOf, isTimeZone, minutesBetween } from '@/utils/wall-time';
 
@@ -61,8 +61,9 @@ export type FindCategoryId = (name: string) => string | undefined;
 export function writeTemplate(
   template: Omit<TemplateInput, 'tags'> & Pick<Template, 'id' | 'tags'>,
 ) {
-  const { id, title, description, categoryId, durationMinutes, tags, markdown } = template;
-  const details = { title, description, category: categoryId, durationMinutes, tags };
+  const { id, title, description, durationMinutes, tags, markdown } = template;
+  const category = writeCategories(template);
+  const details = { title, description, category, durationMinutes, tags };
   return writeDetails(markdown, details, { format: FORMAT, type: 'template', id });
 }
 
@@ -92,7 +93,7 @@ export function writeActivity(
   checked: readonly boolean[],
   repeat: Repeat | null,
 ): string {
-  const { title, description, categoryId, durationMinutes, status } = activity;
+  const { title, description, durationMinutes, status } = activity;
   const { plannedStart, plannedEnd, plannedTimeZone, reminderMinutes, isAlarm, isEvent } = activity;
   const dayflow: DayflowFields = { format: FORMAT, type: 'activity', status: STATUS_WORDS[status] };
   if (plannedStart && plannedEnd && plannedTimeZone) {
@@ -109,7 +110,8 @@ export function writeActivity(
       if (repeat.endDate) dayflow['repeat-until'] = repeat.endDate;
     }
   }
-  const details = { title, description, category: categoryId, durationMinutes };
+  const category = writeCategories(activity);
+  const details = { title, description, category, durationMinutes };
   return writeDetails(writeTicks(activity.markdown, checked), details, dayflow);
 }
 
@@ -127,11 +129,8 @@ export function readDocument(
   const values: FrontMatter = read?.status === 'ok' ? read.values : {};
   const notes: Note[] = [];
   if (read?.status === 'invalid') notes.push({ kind: 'details' });
-  const known = values.category === undefined ? undefined : findCategoryId(values.category);
-  if (values.category !== undefined && !known) {
-    notes.push({ kind: 'category', name: values.category });
-  }
-  const categoryId = known ?? DEFAULT_CATEGORY_ID;
+  const { choice: categories, unknown } = readCategories(values.category ?? '', findCategoryId);
+  notes.push(...unknown.map((name): Note => ({ kind: 'category', name })));
   const title = values.title ?? (findHeading(text) || nameWithoutType(fileName));
   const description = values.description ?? '';
 
@@ -142,7 +141,7 @@ export function readDocument(
     const planned = readPlan(dayflow);
     return {
       kind: 'activity',
-      content: { title, categoryId, markdown },
+      content: { title, ...categories, markdown },
       ...planned,
       notes: [...notes, ...planned.notes],
     };
@@ -158,7 +157,7 @@ export function readDocument(
     input: {
       title,
       description,
-      categoryId,
+      ...categories,
       durationMinutes: values.durationMinutes ?? null,
       tags: cleanTags(values.tags ?? []),
       markdown: removeDayflowFields(text),
@@ -253,7 +252,7 @@ export function contentKey(input: TemplateInput): string {
   return JSON.stringify([
     input.title,
     input.description,
-    input.categoryId,
+    writeCategories(input),
     input.durationMinutes,
     input.tags.map((tag) => tag.toLowerCase()).sort(),
     readOwnFields(yaml),

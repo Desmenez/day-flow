@@ -1,6 +1,6 @@
 import { useIsFocused } from 'expo-router';
-import { useMemo, useState, type ReactNode } from 'react';
-import { View, type ViewStyle } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { View, type ViewProps, type ViewStyle } from 'react-native';
 import Animated, {
   cubicBezier,
   FadeIn,
@@ -42,9 +42,17 @@ export function Appear({ index = 0, children }: { index?: number; children: Reac
 }
 
 /** Moves and grows softly when what is above or inside it changes. */
-export function Glide({ style, children }: { style?: ViewStyle; children: ReactNode }) {
+export function Glide({
+  style,
+  onLayout,
+  children,
+}: {
+  style?: ViewStyle;
+  onLayout?: ViewProps['onLayout'];
+  children: ReactNode;
+}) {
   return (
-    <Animated.View layout={LinearTransition.duration(260)} style={style}>
+    <Animated.View layout={LinearTransition.duration(260)} style={style} onLayout={onLayout}>
       {children}
     </Animated.View>
   );
@@ -53,6 +61,59 @@ export function Glide({ style, children }: { style?: ViewStyle; children: ReactN
 /** Appears softly. A new `key` makes it appear again, for content that replaces other content. */
 export function SoftSwap({ children }: { children: ReactNode }) {
   return <Animated.View entering={FadeIn.duration(220)}>{children}</Animated.View>;
+}
+
+/** How long a graph and its number take. They have to arrive together. */
+export const GRAPH_DURATION = 850;
+
+/** How long a new page slides in. */
+const PAGE_OPENING = 350;
+
+/** Whether the page has slid in. A graph that moves before that is over before it can be seen. */
+export function useHasArrived(): boolean {
+  const isStill = useReducedMotion();
+  const [hasArrived, setHasArrived] = useState(isStill);
+  useEffect(() => {
+    const timer = setTimeout(() => setHasArrived(true), PAGE_OPENING);
+    return () => clearTimeout(timer);
+  }, []);
+  return hasArrived;
+}
+
+/** A number on its way to `value`, from zero at first and then from what it was before. */
+export function useCountUp(value: number): number {
+  const isStill = useReducedMotion();
+  const [shown, setShown] = useState(isStill ? value : 0);
+  const last = useRef(shown);
+  useEffect(() => {
+    const from = last.current;
+    if (isStill || from === value) return;
+    const start = performance.now();
+    let frame = requestAnimationFrame(function next() {
+      const time = Math.min(1, (performance.now() - start) / GRAPH_DURATION);
+      last.current = from + (value - from) * (1 - (1 - time) ** 4);
+      setShown(last.current);
+      if (time < 1) frame = requestAnimationFrame(next);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [value, isStill]);
+  return isStill ? value : shown;
+}
+
+/** Becomes paler or clear again, softly. */
+export function Fade({ isFaded, children }: { isFaded: boolean; children: ReactNode }) {
+  const isStill = useReducedMotion();
+  return (
+    <Animated.View
+      style={{
+        opacity: isFaded ? 0.5 : 1,
+        transitionProperty: 'opacity',
+        transitionDuration: isStill ? 0 : 220,
+      }}
+    >
+      {children}
+    </Animated.View>
+  );
 }
 
 const POP: CSSAnimationKeyframes = {

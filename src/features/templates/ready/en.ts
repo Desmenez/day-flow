@@ -759,7 +759,7 @@ ${writeMiniApp(
     key: 'party',
     title: 'Party at home',
     description: 'Food and drinks for any number of guests.',
-    category: 'other',
+    category: 'family-friends',
     minutes: 240,
     tags: ['friends', 'planning'],
     text: `Party 4 hours · 8 people · Medium

@@ -15,7 +15,7 @@ import {
 const ID = '6f0c1d2e-0000-4000-8000-00000000abcd';
 const IDS = [
   ...['cooking', 'meals', 'exercise', 'work', 'study', 'reading', 'health', 'personal'],
-  ...['household', 'other'],
+  ...['family-friends', 'fun', 'household', 'other'],
 ];
 const findCategoryId = (name: string) =>
   name === 'ทำอาหาร' ? 'cooking' : IDS.find((id) => id === name.toLowerCase());
@@ -25,6 +25,7 @@ const template = {
   title: 'ผัดกะเพราไก่',
   description: 'Quick dinner: "hot"',
   categoryId: 'cooking',
+  moreCategories: '',
   durationMinutes: 30,
   tags: ['dinner', 'ไทย'],
   markdown: '## Ingredients\n- [ ] ข้าว\n- [x] Water  \n\n\n* * *\n<b>raw</b>\n',
@@ -117,6 +118,7 @@ describe('a file from somewhere else', () => {
         title: 'Tea',
         description: '',
         categoryId: 'cooking',
+        moreCategories: '',
         durationMinutes: null,
         tags: ['hot', 'a'],
         markdown: text,
@@ -183,6 +185,7 @@ const activity = {
   title: 'ผัดกะเพรา',
   description: '',
   categoryId: 'cooking',
+  moreCategories: '',
   durationMinutes: 30,
   markdown: '# Go\n\n1. [ ] one\n   - [X] two\n- [ ] [link](https://a.b)\n',
   status: 'in_progress' as const,
@@ -231,6 +234,7 @@ dayflow:
       content: {
         title: 'ผัดกะเพรา',
         categoryId: 'cooking',
+        moreCategories: '',
         markdown: '# Go\n\n1. [x] one\n   - [ ] two\n- [x] [link](https://a.b)\n',
       },
       plan: { start: '2026-12-30T23:30', end: '2026-12-31T00:30', timeZone: 'Asia/Bangkok' },
@@ -342,6 +346,7 @@ describe('fields the user wrote', () => {
     title: 'New',
     description: '',
     categoryId: 'cooking',
+    moreCategories: '',
     durationMinutes: null,
     tags: [],
   };
@@ -360,5 +365,22 @@ describe('fields the user wrote', () => {
 
   it('are not lost when they have the name of ours', () => {
     expect(write('dayflow: great')).toContain('{"dayflow":"great"}');
+  });
+});
+
+describe('several categories', () => {
+  const several = { ...template, moreCategories: 'family-friends,fun' };
+  it('are on one line and come back', () => {
+    const file = writeTemplate(several);
+    expect(file).toContain('\ncategory: cooking, family-friends, fun\n');
+    expect(readTemplate(file)).toMatchObject({
+      input: { categoryId: 'cooking', moreCategories: 'family-friends,fun' },
+      notes: [],
+    });
+  });
+  it('can be a list, and one that is unknown is only noted', () => {
+    const { input, notes } = readTemplate('---\ntitle: a\ncategory: [Fun, Sport]\n---\n');
+    expect(input).toMatchObject({ categoryId: 'fun', moreCategories: '' });
+    expect(notes).toEqual([{ kind: 'category', name: 'Sport' }]);
   });
 });

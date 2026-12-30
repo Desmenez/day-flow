@@ -10,9 +10,9 @@ import type { PlanSheetKind } from '@/features/activities/plan-sheet';
 import { useDescribePlan } from '@/features/activities/use-describe-plan';
 import { EventChip } from '@/features/events/event-chip';
 import { describeReminderChoice, reminderIcon } from '@/features/reminders/reminders';
+import { DEFAULT_CATEGORY_ID, type CategoryChoice } from '@/features/templates/category-choice';
 import { CategoryIcon } from '@/features/templates/category-icon';
-import { DEFAULT_CATEGORY_ID } from '@/features/templates/template-draft';
-import { useCategories } from '@/features/templates/use-categories';
+import { useDescribeCategories } from '@/features/templates/use-categories';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useI18n } from '@/i18n/use-i18n';
 import { dateOf } from '@/utils/wall-time';
@@ -20,7 +20,7 @@ import { dateOf } from '@/utils/wall-time';
 type PlanChipsProps = {
   /** Empty if the time can't be changed. */
   choice: PlanChoice | undefined;
-  categoryId: string;
+  categories: CategoryChoice;
   isReminderPast: boolean;
   /** A new activity is an event by default. That isn't shown until the user says so. */
   isNew: boolean;
@@ -34,7 +34,7 @@ type PlanChipsProps = {
 /** The time, what else is set, and "More" with everything that can be. */
 export function PlanChips({
   choice,
-  categoryId,
+  categories,
   isReminderPast,
   isNew,
   activityId,
@@ -43,17 +43,17 @@ export function PlanChips({
   onOpen,
 }: PlanChipsProps) {
   const { t } = useI18n();
-  const category = useCategories().byId.get(categoryId);
+  const { main, text } = useDescribeCategories()(categories);
   return (
     <View className="gap-3">
       <View className="flex-row flex-wrap gap-2">
         {choice ? <TimeChips {...{ choice, isNew, onChange, onOpen }} /> : null}
-        {categoryId !== DEFAULT_CATEGORY_ID ? (
+        {categories.categoryId !== DEFAULT_CATEGORY_ID ? (
           <Chip
-            label={category?.label ?? ''}
+            label={text}
             selected={false}
             onPress={() => onOpen('category')}
-            icon={<CategoryIcon icon={category?.icon} color={category?.color} size={16} />}
+            icon={<CategoryIcon icon={main?.icon} color={main?.color} size={16} />}
           />
         ) : null}
         <Chip

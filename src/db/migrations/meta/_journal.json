@@ -78,6 +78,20 @@
       "when": 1798560694904,
       "tag": "0010_add_alarms",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1798614706729,
+      "tag": "0011_add_family_and_fun",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1798617311803,
+      "tag": "0012_add_more_categories",
+      "breakpoints": true
     }
   ]
 }

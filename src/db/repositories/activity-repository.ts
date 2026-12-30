@@ -19,6 +19,7 @@ import {
 } from 'drizzle-orm';
 
 import { contains, containsInPlan } from '../contains';
+import { inCategory } from '../in-category';
 import {
   activities,
   activityTemplates,
@@ -88,7 +89,8 @@ type Dependencies = {
 const { markdown: _markdown, ...summaryColumns } = getTableColumns(activities);
 
 /** What the user writes for an activity without a template. */
-export type OwnContent = Pick<Activity, 'title' | 'categoryId' | 'markdown'>;
+export type OwnContent = Pick<Activity, 'title' | 'categoryId' | 'markdown'> &
+  Partial<Pick<Activity, 'moreCategories'>>;
 
 /** Whether the user wrote it without a template. */
 export const isOwn = ({ templateRevision }: Pick<Activity, 'templateRevision'>) =>
@@ -96,13 +98,15 @@ export const isOwn = ({ templateRevision }: Pick<Activity, 'templateRevision'>) 
 
 /** The part of a template that an activity keeps its own copy of. */
 function copyContent(template: Template): Content {
-  const { title, description, categoryId, icon, color, markdown, durationMinutes } = template;
+  const { title, description, categoryId, moreCategories } = template;
+  const { icon, color, markdown, durationMinutes } = template;
   return {
     templateId: template.id,
     templateRevision: template.revision,
     title,
     description,
     categoryId,
+    moreCategories,
     icon,
     color,
     markdown,
@@ -110,13 +114,14 @@ function copyContent(template: Template): Content {
   };
 }
 
-function ownContent({ title, categoryId, markdown }: OwnContent): Content {
+function ownContent({ title, categoryId, moreCategories = '', markdown }: OwnContent): Content {
   return {
     templateId: null,
     templateRevision: OWN_REVISION,
     title,
     description: '',
     categoryId,
+    moreCategories,
     icon: null,
     color: null,
     markdown,
@@ -148,6 +153,7 @@ export type Content = Pick<
   | 'title'
   | 'description'
   | 'categoryId'
+  | 'moreCategories'
   | 'icon'
   | 'color'
   | 'markdown'
@@ -441,6 +447,33 @@ export function createActivityRepository(
         .all();
     },
 
+    /** Finished without ever having a planned time, and started between these moments. */
+    listUnplannedBetween(from: Date, to: Date): ActivitySummary[] {
+      return selectSummaries()
+        .where(
+          and(
+            isNull(activities.plannedStart),
+            inArray(activities.status, FINISHED),
+            gte(activities.startedAt, from),
+            lt(activities.startedAt, to),
+          ),
+        )
+        .orderBy(asc(activities.startedAt))
+        .all();
+    },
+
+    /** The texts of these activities with a row, but only those with one of the words. */
+    listTextsWith(words: readonly string[], ids: readonly string[]): ReadonlyMap<string, string> {
+      if (ids.length === 0) return new Map();
+      const { id, markdown } = activities;
+      const rows = db
+        .select({ id, markdown })
+        .from(activities)
+        .where(and(inArray(id, [...ids]), or(...words.map((word) => like(markdown, `%${word}%`)))))
+        .all();
+      return new Map(rows.map((row) => [row.id, row.markdown]));
+    },
+
     /**
      * The texts of these activities, but only those with a picture. Lists don't read texts, and
      * the cover of an activity is in its text.
@@ -546,7 +579,7 @@ export function createActivityRepository(
         .where(
           and(
             inArray(activities.status, status ? [status] : FINISHED),
-            categoryId ? eq(activities.categoryId, categoryId) : undefined,
+            categoryId ? inCategory(activities, categoryId) : undefined,
             templateId ? eq(activities.templateId, templateId) : undefined,
             text
               ? or(
@@ -698,9 +731,9 @@ export function createActivityRepository(
       const source = getRow(id) ?? getPart(id);
       if (!source) throw new Error('This activity no longer exists');
       const { templateId, templateRevision, title, description, categoryId } = source;
-      const { icon, color, durationMinutes } = source;
+      const { moreCategories, icon, color, durationMinutes } = source;
       const copied = { templateId, templateRevision, title, description, categoryId };
-      const content = { ...copied, icon, color, durationMinutes, markdown };
+      const content = { ...copied, moreCategories, icon, color, durationMinutes, markdown };
       const checked = readChecks(markdown);
       return runInTransaction(db, (tx) =>
         plan(tx, content, checked, when, reminderMinutes, repeat, isEvent, isAlarm),
@@ -758,9 +791,9 @@ export function createActivityRepository(
         const [activity] = removed;
         if (!activity) throw new Error('This activity was started, finished or deleted');
         const { templateId, templateRevision, title, description, categoryId } = activity;
-        const { icon, color, markdown, durationMinutes } = activity;
+        const { moreCategories, icon, color, markdown, durationMinutes } = activity;
         const copied = { templateId, templateRevision, title, description, categoryId };
-        const content = { ...copied, icon, color, markdown, durationMinutes };
+        const content = { ...copied, moreCategories, icon, color, markdown, durationMinutes };
         const dependencies = { createId, now };
         const firstId = addSeries(
           tx,

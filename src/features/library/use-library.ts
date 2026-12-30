@@ -4,6 +4,7 @@ import type { ActivitySummary } from '@/db/repositories/activity-repository';
 import type { TemplateFilter, TemplateSummary } from '@/db/repositories/template-repository';
 import { useDatabaseQuery } from '@/db/use-database-query';
 import { activityRepository, repeats } from '@/features/activities/activity-store';
+import { categoriesOf } from '@/features/templates/category-choice';
 import { templateRepository } from '@/features/templates/template-store';
 import { useNow } from '@/hooks/use-now';
 
@@ -32,7 +33,7 @@ export function usePlans({ search = '', categoryId }: TemplateFilter = {}): Acti
   return useMemo(
     () =>
       plans.filter(
-        (plan) => matching.has(plan.id) && (!categoryId || plan.categoryId === categoryId),
+        (plan) => matching.has(plan.id) && (!categoryId || categoriesOf(plan).includes(categoryId)),
       ),
     [plans, matching, categoryId],
   );

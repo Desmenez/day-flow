@@ -114,7 +114,7 @@ export function FoldedRows({
                     <CategoryBadge
                       icon={activity.icon ?? category?.icon}
                       color={activity.color ?? category?.color}
-                      isSmall
+                      size="small"
                     />
                   </View>
                 );

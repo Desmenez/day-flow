@@ -26,7 +26,7 @@ import { parseMarkdown } from '@/features/markdown/parse-markdown';
 import { photoIdOf } from '@/features/markdown/photo-text';
 import { takeAskedPictures, type AskedPicture } from '@/features/photos/asked-pictures';
 import { DEFAULT_REMINDER, REMINDER_CHOICES } from '@/features/reminders/reminders';
-import { DEFAULT_CATEGORY_ID } from '@/features/templates/template-draft';
+import { readCategories } from '@/features/templates/category-choice';
 import { dateOf, shiftDate, toWallTime, type WallTime } from '@/utils/wall-time';
 
 import type { AnswerActivity } from './read-answer';
@@ -107,8 +107,8 @@ export function toRow(activity: AnswerActivity, key: string, context: RowContext
     const { id, title, categoryId } = template;
     content = { kind: 'template', id, title, categoryId };
   } else {
-    const categoryId = fields.category ? context.findCategoryId(fields.category) : undefined;
-    if (fields.category && !categoryId) notes.push({ kind: 'category', name: fields.category });
+    const categories = readCategories(fields.category ?? '', context.findCategoryId);
+    notes.push(...categories.unknown.map((name): RowNote => ({ kind: 'category', name })));
     const online = takeOnlineParts(activity.text, context.wantsOnline);
     if (online.note) notes.push({ kind: online.note });
     const cleaned = cleanMarkdown(online.text, context.wantsPictures);
@@ -121,7 +121,7 @@ export function toRow(activity: AnswerActivity, key: string, context: RowContext
     if (placed.note) notes.push({ kind: placed.note });
     if (isShortened) notes.push({ kind: 'shortened' });
     const title = shortenTitle(activity.title) || untitled;
-    content = { kind: 'own', title, categoryId: categoryId ?? DEFAULT_CATEGORY_ID, markdown };
+    content = { kind: 'own', title, ...categories.choice, markdown };
   }
 
   const today = dateOf(toWallTime(now, answerZone));

@@ -146,6 +146,15 @@ it('asks for online parts only if they are wanted, in lines that can be read', (
   expect(buildSchedulePrompt({ ...options, hasOnline: false })).not.toContain('🌐');
 });
 
+it('always asks for the calories of food, with pictures or without', () => {
+  for (const hasPictures of [true, false]) {
+    const prompt = buildSchedulePrompt({ ...options, hasPictures });
+    expect(prompt).toContain('everything to eat or drink has nutrition');
+    expect(prompt).toContain('- Nutrition: always for a recipe, a meal, a snack or a drink');
+    expect(prompt.includes('every food recipe has pictures')).toBe(hasPictures);
+  }
+});
+
 it('has the optional parts after the rule about them, and not in the format', () => {
   const prompt = buildSchedulePrompt(options);
   const [before = '', after = ''] = prompt.split('\nOptional parts:\n');

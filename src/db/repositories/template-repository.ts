@@ -14,6 +14,7 @@ import {
 } from 'drizzle-orm';
 
 import { contains, containsInPlan } from '../contains';
+import { inCategory } from '../in-category';
 import { activityTemplates, categories, tags, templateTags } from '../schema';
 import { runInTransaction } from '../transaction';
 import type { Database, Transaction } from '../types';
@@ -24,6 +25,8 @@ export type TemplateInput = {
   title: string;
   description: string;
   categoryId: string;
+  /** As in the database. Empty or left out for only one category. */
+  moreCategories?: string;
   durationMinutes: number | null;
   tags: string[];
   markdown: string;
@@ -84,10 +87,11 @@ export function createTemplateRepository(
 
   function insert(
     tx: Transaction,
-    { tags: tagNames, ...values }: TemplateInput,
+    { tags: tagNames, moreCategories = '', ...others }: TemplateInput,
     id = createId(),
   ): string {
     const createdAt = now();
+    const values = { ...others, moreCategories };
     tx.insert(activityTemplates)
       .values({ id, ...values, createdAt, updatedAt: createdAt })
       .run();
@@ -95,7 +99,12 @@ export function createTemplateRepository(
     return id;
   }
 
-  function change(tx: Transaction, id: string, { tags: tagNames, ...values }: TemplateInput) {
+  function change(
+    tx: Transaction,
+    id: string,
+    { tags: tagNames, moreCategories = '', ...others }: TemplateInput,
+  ) {
+    const values = { ...others, moreCategories };
     const current = tx.select().from(activityTemplates).where(eq(activityTemplates.id, id)).get();
     if (!current) throw new Error('This template no longer exists');
 
@@ -121,7 +130,7 @@ export function createTemplateRepository(
       .innerJoin(tags, eq(tags.id, templateTags.tagId))
       .where(and(eq(templateTags.templateId, activityTemplates.id), contains(tags.name, text)));
     return and(
-      categoryId ? eq(activityTemplates.categoryId, categoryId) : undefined,
+      categoryId ? inCategory(activityTemplates, categoryId) : undefined,
       favoritesOnly ? eq(activityTemplates.isFavorite, true) : undefined,
       text
         ? or(
@@ -215,10 +224,17 @@ export function createTemplateRepository(
     duplicate(id: string, title: string): string {
       const source = get(id);
       if (!source) throw new Error('This template no longer exists');
-      const { description, categoryId, durationMinutes, markdown, tags: tagNames } = source;
+      const { description, categoryId, moreCategories, durationMinutes, markdown } = source;
       return runInTransaction(db, (tx) => {
-        const input = { title, description, categoryId, durationMinutes, markdown, tags: tagNames };
-        const copyId = insert(tx, input);
+        const content = {
+          title,
+          description,
+          categoryId,
+          moreCategories,
+          durationMinutes,
+          markdown,
+        };
+        const copyId = insert(tx, { ...content, tags: source.tags });
         const { icon, color } = source;
         tx.update(activityTemplates)
           .set({ icon, color })
