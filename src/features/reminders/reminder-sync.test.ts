@@ -45,6 +45,7 @@ async function setUp() {
     scheduled.set(reminder.activityId, reminder);
     return Promise.resolve();
   });
+  const listShown = jest.fn(() => Promise.resolve([...shown]));
   const failed: string[][] = [];
   const load = jest.fn(() =>
     listReminders(activities.listPlanned(), {
@@ -56,7 +57,7 @@ async function setUp() {
   const sync = createReminderSync({
     phone: {
       listScheduled: () => Promise.resolve([...scheduled.keys()]),
-      listShown: () => Promise.resolve([...shown]),
+      listShown: () => listShown(),
       schedule,
       cancel: (key) => Promise.resolve(void scheduled.delete(key)),
       dismiss: (key) => Promise.resolve(void shown.delete(key)),
@@ -72,6 +73,7 @@ async function setUp() {
     templateId,
     getTemplate,
     schedule,
+    listShown,
     scheduled,
     shown,
     failed,
@@ -222,6 +224,31 @@ describe('sync', () => {
     await first;
     expect(s.scheduled.size).toBe(0);
     expect(s.load).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([false, true])(
+    'leaves one alone that arrives during a round (setAll: %s)',
+    async (setAll) => {
+      const id = s.add();
+      await s.sync();
+      s.listShown.mockImplementationOnce(() => {
+        s.advanceTo('17:50');
+        return Promise.resolve([...s.shown]);
+      });
+      await s.sync({ setAll });
+      expect([...s.shown]).toEqual([id]);
+      expect(s.scheduled.size).toBe(0);
+    },
+  );
+
+  it('still sets a new one whose time comes during the round', async () => {
+    const id = s.add();
+    s.listShown.mockImplementationOnce(() => {
+      s.advanceTo('17:50');
+      return Promise.resolve([]);
+    });
+    await s.sync();
+    expect(s.scheduled.has(id)).toBe(true);
   });
 
   it('reports a reminder that could not be set, sets the others, and tries again', async () => {

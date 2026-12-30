@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   Extrapolation,
   interpolate,
@@ -17,6 +18,7 @@ import { Text } from '@/components/ui/text';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 
 import type { DayTitle } from '@/features/calendar/day-title';
+import { sideSwipe } from '@/features/calendar/side-swipe';
 
 /** The height of the title once it is on one line. */
 const SHORT_HEIGHT = 56;
@@ -35,6 +37,8 @@ type DayPageProps = {
   visit: string;
   /** Room at the end for a button above the tab bar. */
   extraSpace: number;
+  /** A swipe to the side: 1 for the next day, -1 for the one before. */
+  onSwipe: (direction: 1 | -1) => void;
   children: ReactNode;
 };
 
@@ -49,6 +53,7 @@ export function DayPage({
   strip,
   visit,
   extraSpace,
+  onSwipe,
   children,
 }: DayPageProps) {
   const insets = useSafeAreaInsets();
@@ -101,18 +106,22 @@ export function DayPage({
       onLayout={({ nativeEvent }) => setPageHeight(nativeEvent.layout.height)}
     >
       <Glow />
-      <Animated.ScrollView
-        ref={scroll}
-        onScroll={onScroll}
-        // Doesn't stop with the title halfway.
-        snapToOffsets={[0, distance]}
-        snapToEnd={false}
-        contentContainerStyle={{ paddingTop: headerHeight, paddingBottom: space + missing }}
-      >
-        <View onLayout={({ nativeEvent }) => setContentHeight(nativeEvent.layout.height)}>
-          {children}
+      <GestureDetector gesture={sideSwipe(onSwipe)}>
+        <View className="flex-1" collapsable={false}>
+          <Animated.ScrollView
+            ref={scroll}
+            onScroll={onScroll}
+            // Doesn't stop with the title halfway.
+            snapToOffsets={[0, distance]}
+            snapToEnd={false}
+            contentContainerStyle={{ paddingTop: headerHeight, paddingBottom: space + missing }}
+          >
+            <View onLayout={({ nativeEvent }) => setContentHeight(nativeEvent.layout.height)}>
+              {children}
+            </View>
+          </Animated.ScrollView>
         </View>
-      </Animated.ScrollView>
+      </GestureDetector>
       <Animated.View
         pointerEvents="box-none"
         style={[{ position: 'absolute', top: 0, left: 0, right: 0 }, headerStyle]}

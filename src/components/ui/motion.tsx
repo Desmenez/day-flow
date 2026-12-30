@@ -51,12 +51,8 @@ export function Glide({ style, children }: { style?: ViewStyle; children: ReactN
 }
 
 /** Appears softly. A new `key` makes it appear again, for content that replaces other content. */
-export function SoftSwap({ fills = false, children }: { fills?: boolean; children: ReactNode }) {
-  return (
-    <Animated.View entering={FadeIn.duration(220)} style={fills ? { flex: 1 } : undefined}>
-      {children}
-    </Animated.View>
-  );
+export function SoftSwap({ children }: { children: ReactNode }) {
+  return <Animated.View entering={FadeIn.duration(220)}>{children}</Animated.View>;
 }
 
 const POP: CSSAnimationKeyframes = {

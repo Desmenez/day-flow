@@ -504,3 +504,183 @@ Their mini apps are copied into the text of each template, and not built into th
 If the user still has one of the four plain examples with nothing changed, the button updates it instead of adding a second one with the same title. Plans keep their own copy (15).
 
 **Cost:** a mistake in a mini app that is corrected later stays in templates that were already added. Each template is 5 to 9 KB instead of less than 1. The sound of a timer is only heard while its page is open.
+
+## 93. One editor of parts, without Markdown signs (2026-12-29)
+
+Asked for by the owner, who found a plan full of Markdown signs hard to change on a phone. A plan is now changed as the parts it is shown in: text, steps, ingredients, tables, photos, maps and mini apps. A part is tapped to change what is inside, and pulled to move it. This replaces 71, and for own activities also the one long text field of 39. The visual editor stays for the words inside a part. Templates keep their Markdown editor.
+
+What is saved is still only Markdown (13), and so are the files. The parts are read from the text and written back to it. A part that wasn't touched keeps its exact characters, so opening and saving a plan changes nothing. What the app doesn't know, such as raw HTML, is kept and can be moved or deleted. "Edit as .md" shows the whole text for those who want it.
+
+Time, repeat, reminder and category are on the same page. The text and the time are saved together, so a change to "this and later" is one new part of a repeat (41) and not two.
+
+**Cost:** moving a part writes the empty lines around it again. While something is moved, every part is one line, so a long plan fits the screen but doesn't look like itself. Lists inside lists are kept, but only changed through ".md".
+
+## 94. The size and side of a photo are in its title (2026-12-29)
+
+A photo can stand between the words, at any size, with words beside it. This extends 73: the size is the title of the image, such as `![](photo:ID "50% left")`. Other apps ignore it and show the photo as usual, and there is no new place to save it. A photo without a size at the top is still the cover. Since decision 101, so is one with its full width.
+
+**Cost:** an earlier version of Dayflow shows such a photo at its full width, with the words below it.
+
+## 95. One small window for each thing about a plan (2026-12-29)
+
+Asked for by the owner, who found one window with every choice about time too complicated. Time, Repeat and Reminder now each have a button and a small window of their own, and Event is turned on and off with one tap. This is so on every screen where a time is set.
+
+The time asks three things: the day, when it starts and how long it takes. The start moves by 15 minutes, and a tap on it opens the clock. The end is worked out. A tap on the length shows it, for an exact end or a plan of several days. "Ends on" and "Move to" are gone. What is rarely needed in a repeat, such as every two weeks, every year and its end, is below "More".
+
+An activity that repeats isn't an event unless the user says so, as before. The button for the repeat is always there, because a birthday is both.
+
+A box below the buttons that explained what an event is was tried, and removed at the owner's wish. Only the effect on the star stays.
+
+The way to set the day, start and length was replaced by decision 96.
+
+**Cost:** moving a plan by half an hour takes two taps instead of one. Changing both the time and the repeat takes two windows.
+
+## 96. A start and an end, each with a date and a time (2026-12-29)
+
+Asked for by the owner, who couldn't set the exact time they wanted. The steps of 15 minutes were too coarse, and nothing showed that a tap on the time opened the clock.
+
+The Time window now has two lines, Starts and Ends, each with a date and a time, and the length between them. A tap on a time opens two wheels below it, for the hour and the minute, or a field to type it. A tap on a date opens a month, with every day of the plan marked. Moving the start keeps the length. Changing the end changes only the length.
+
+An end earlier than the start is on the next day, as before. A repeat is always shorter than a day, so its end has no date.
+
+The wheels and the month are Dayflow's own, without a new package. Android's dialogs would cover the window, and show only one of the four at a time.
+
+A window first draws itself out of sight and then slides up. Before, both happened at once, which dropped the first pictures of the movement. What is changed in it reaches the page when it closes, so the page isn't drawn again for each minute that rolls by.
+
+**Cost:** there is no button for "tomorrow" or "longer" any more. Tomorrow takes two taps, on the date and on the day.
+
+## 97. What comes next is first on Today (2026-12-29)
+
+Asked for by the owner, who opens the app to see what comes next. Everything started and overdue was above it, without a limit: one evening, seven old activities stood before the next one. Chosen from a picture.
+
+Now the next activity is on top, on its large card, with the next 3 below it and the others folded. When little is left, the first 3 of tomorrow follow. What is overdue or was started and left is one line with a number, and so are a trip, the next event and what is done. This changes the order from 88, and a trip is a bar only on other days. The line that marked the time now is gone, because nothing before now is in the list any more.
+
+Something started stays on the card while the user is probably still doing it: until its planned end or, if it was started late, for as long as it takes and at least an hour.
+
+"Skip all" is in the list of what isn't finished. It asks first, does all or nothing, and each one can be reopened from History.
+
+**Cost:** what is overdue is easier to forget, because only a number is visible. A daily activity that was missed today can also be mistaken for the one of tomorrow, which is shown under "Tomorrow". The owner was offered rows for what was missed today, three at most, and kept the page as it is (2026-12-30). The photo of a trip isn't on today any more, only on its other days and in Calendar.
+
+## 98. One question for a new activity, and an AI first (2026-12-29)
+
+Asked for by the owner, who found New activity too complicated for someone new: six buttons, a red warning and an empty plan before anything was written. They suggested planning with AI as the first choice. Chosen from pictures.
+
+New activity now asks one question, "What do you want to do?", which is also the title. The keyboard waits for a tap, so that the whole page is seen first. Below the time are three ways to begin: "Let AI plan it" on a large card, the Library, and a blank page. Once there is a title, the card becomes one line that gives that title, and a time the user chose, to the AI. Reminder, repeat, event, category, cover and "Edit as .md" are in "More". What the user sets there gets a button on the page. Edit activity keeps all its buttons, because there they say what the plan is.
+
+The reminder follows the time until the user chooses one: 10 minutes before or, if that has passed, at the start. So there is no warning about a reminder that nobody chose.
+
+"Start with a blank page" was "Write my own steps" until 2026-12-30, and added a list with its first step at once. The owner didn't want a part that they hadn't asked for. Now it only takes the ways to begin away and puts the cursor in the title, with "Add" and "Save" below.
+
+"Plan with AI" is three steps: ask, get the answer, check. "Ask my AI" gives the question to an AI app through Android's list of apps. Decision 65 stays: Dayflow calls no AI, and the user sends the text and copies the answer. Copying the question is still there, for apps that take no text. "When?" adds one line to the prompt. Busy times stay off at first (decision 68), and "See what is sent" shows all of the text, exactly as it is given.
+
+**Cost:** the reminder and repeat of a new activity take one tap more. Dayflow can't know whether the question was really sent, so the second step only assumes it, and has "Ask again".
+
+## 99. Save is the large button while writing (2026-12-29)
+
+Asked for by the owner: on Edit activity, "Add" and "Edit as .md" stood out more than Save, which was small text in a corner. Chosen from a picture.
+
+Save is now at the bottom, large and green, with a quieter "Add" beside it. It is dim until there is something to save. Only undo is left in the header. When the small window of an item or a part closes, the part is left as well, so Save is back at once. While typing, or with a part selected by its handle, the tools of the part are there instead, until "Done".
+
+New activity and Edit activity are the same page now. Below the title are the time, the reminder and what else is set, and "More" has the rest, also "Edit as .md". This changes the end of 98, where Edit activity kept all its buttons.
+
+An activity of an AI's answer can be saved without a change, because it may be right as it is.
+
+**Cost:** on Edit activity, a repeat, an event and a cover take one tap more to add. After changing an item, moving its list takes a tap on its handle first.
+
+## 100. An alarm is a way to be reminded, with our own Android code (2026-12-29)
+
+Asked for by the owner, who wanted a "hard reminder" like an alarm clock. Chosen from a picture, after a test alarm rang on the owner's phone.
+
+An activity still has one reminder or none (decision 28). It can now be a notification or an alarm, chosen for each activity. An alarm plays the phone's own alarm sound at the alarm volume, so silent mode doesn't stop it, until the user taps Start, Snooze or Stop. Nobody answering ends it after three times of five minutes, so that a phone left at home doesn't ring all day. During a phone call it only vibrates.
+
+No package was right: those we found are old, stop after a minute, or forget their alarms when the phone restarts. So `modules/dayflow-alarm` is Dayflow's first own Android code. It knows nothing about activities: the app gives it a title, a time and the words to show, and the reminder sync decides which alarms exist, as for notifications.
+
+"Start" on an alarm asks for the phone's lock first, and starts the activity only after that. Stop doesn't change the activity.
+
+**Cost:** three more permissions: to fill the screen, to keep ringing, and to do so as an alarm. Google Play gives the first by itself only to apps whose main purpose is alarms or calls, so check this before publishing. The words of an alarm show on the lock screen. The Android code has no automatic tests, so changes to it have to be tried on a phone.
+
+## 101. A wide photo at the top is the cover (2026-12-30)
+
+Chosen by the owner, who had added a photo above everything else, expected it on Today and didn't find it there. A cover and a photo between the words looked almost the same in the editor, but only a cover is shown on Today and in Calendar.
+
+Now the first photo of a plan is its cover if nothing is above it, it has the full width and no words are beside it. This changes 94, where such a photo got "100%" as its size so that it wasn't the cover. Those that were saved like that are covers now too. In the editor it stays a part until the plan is saved or opened again, so it can still be moved right after it was added. A second wide photo below a cover stays a photo.
+
+**Cost:** a wide photo at the top can't be anything but the cover. To keep it between the words, make it a little smaller or put something above it.
+
+## 102. Sliding a row on Today completes or skips it (2026-12-30)
+
+Asked for by the owner, and chosen from drawings that could be tried. Before, something as small as watering the plants had to be opened, started and completed. Of the actions in the drawings, the owner wanted only Done and Skip, and nothing to see until the row moves.
+
+A row follows a slow finger. A fast swipe to the side changes the day, as in Calendar, also when it begins on a row or on the large card. In the first version every swipe moved the row, and the owner found that a fast one could finish or skip something by mistake. Changing the day is easy to take back, so that is the fast one. A row that had to be held first was built and tried too, but the owner preferred the speed.
+
+Fast is 400 dp a second when the finger begins to move, or 900 later. Android tells too low a speed right after a slow start, so a row that covers most of its way in less than 0.2 seconds was swiped too. Once the row is bright, it keeps its promise at any speed.
+
+The word appears in the space it leaves, and the row takes on a little of its green or yellow. From 110 dp on, it turns to the full colour in 0.2 seconds, the phone vibrates a little, and letting go counts. The words and the icon fade with it, because they need other colours there: the row is drawn twice while it moves. There is no second tap, so "Undo" stays for 6 seconds. It uses Reopen, which also lets a date of a repeat follow its repeat again.
+
+- Done works without Start (`completeNow`). The activity then has no start time, and Reopen makes it planned again. On the activity's own screen, Complete still comes after Start.
+- What is planned for tomorrow can only be skipped, so that nothing is done by mistake before its day.
+- Not on the large card, which has its button, and not in Calendar, History or on other days of the Today tab.
+- Scrolling comes first: a finger that moves up or down never slides a row.
+- A row gets every movement to the side, so it passes the fast ones on to the page (`onFastSwipe`). The list of what isn't finished has no other day, so a fast swipe does nothing there. It has to be taken all the same, or it counts as a tap and opens the activity.
+- Screen readers get Done and Skip as actions of the row.
+
+**Cost:** nothing on the page shows that rows can be slid, and a swipe of a middle speed can do the other thing than was meant. So a short line says it until the first time, and the list of what isn't finished always does.
+
+## 103. The calendar turns like pages (2026-12-30)
+
+Asked for by the owner: a swipe in Day, Week and Month only faded to the next one. Now the page follows the finger with the next one right beside it, and goes on at the speed of the finger. The arrows, "Back to today" and a chosen date slide too, to the right for a later date. A date that is far away also comes in right beside the last one, without the days between them. Day, Week and Month lie in the order of their buttons.
+
+The pages on both sides are drawn before they are needed, once nothing moves any more (`pages.ts` and `calendar-pager.tsx`). Each page reads its own activities, so turning doesn't draw the others again. A day that was just left keeps its place in the timeline.
+
+Today still changes its day at the end of a swipe, because its rows can be slid as well (decision 102).
+
+**Cost:** three pages are kept instead of one, and all of them are read again when an activity changes.
+
+## 104. Library has everything, and every plan can be edited (2026-12-30)
+
+Asked for by the owner: Library had only templates, and they wanted all of their plans there, with a way to see only what is scheduled or only events, and to copy, edit and delete from that page. They chose this look, with large buttons, from three drawings.
+
+- Scheduled, Events and Repeats can have the same plan, because a birthday is all three. Splitting them would hide something from where the user looks for it.
+- A repeat is one line: the date under way, the next one, or the last one if it wasn't done and no other is left. An event or a repeat that is over and wasn't ticked off is only under Scheduled, as "Not finished".
+- Today, Calendar, Coming events and History stay. They are for a day or for looking back, and Library is for finding one thing.
+- Copy keeps the text, the reminder and whether it is an event, but not the ticks, the repeat or what mini apps remember. A copy of an activity that follows a template follows it too.
+- The + button of Library now writes a new activity, as on Today and Calendar. A new template is one tap further, on the page of the templates.
+
+Before, a copy of a template could only be changed by "Update from template". An Edit button that works on some lines and not on others would be hard to understand, so now every activity that isn't finished can be edited. Once its text was changed, it is the user's own. Its description becomes the first words of the text, because the editor has no field for it.
+
+**Cost:** an edited copy no longer gets updates of its template or counts for it, and there is no way back to following it. Editing "this and later" of a repeat does that for all of those dates. Library reads more when it opens.
+
+## 105. Today names what is left of today, and counts only today (2026-12-30)
+
+This changes 97, where the owner had chosen one line with a number. On the first day of real use, a plan that repeats every day was open for today and shown by name only for tomorrow. The owner completed the one of tomorrow, and then saw "That's all for today", "1 not finished" and "1 of 2 done". Chosen from a picture.
+
+- What isn't finished of today is a row with its name, above Tomorrow. At most 3, so what comes next stays first and the page short. Earlier days stay one line.
+- "1 of 2 done" counts plans by the day they belong to, not by the day they were completed. A plan belongs to the day it starts, a trip to the day it ends, and something without a plan to the day it was done.
+- What was completed early stays under Tomorrow, after what is left. Otherwise it would seem lost.
+
+**Cost:** the page is longer on days when something was missed. Finishing something old is no longer counted, although the list of what was done today still has it.
+
+## 106. A plan can't be started before its day (2026-12-30)
+
+Asked for by the owner, on the first day of real use. A plan of tomorrow that was started was on the large card of Today, and nothing there said that it was for tomorrow. Completing it looked as if finishing today's had finished tomorrow's too. Tests of every way to complete a date of a repeat show that it never changes another date.
+
+The first idea was to name the day on the card, and to ask "Start which day?". The owner found it simpler that nothing of another day can be started, and chose that from a picture.
+
+- The large card is only for what is of today, or goes on from the evening before. One of tomorrow that was started stays under Tomorrow, as "In progress".
+- On its own page, an activity of a later day has "You can start it tomorrow" instead of Start. Skip stays.
+- What is left of earlier days can still be started and completed.
+- "Undo start" is new. Reopen only takes back Complete and Skip, so nothing could take back Start, and a started activity has no reminder. A date of a repeat follows its repeat again afterwards.
+
+**Cost:** to do something early, its time has to be moved first. A few minutes before midnight, a plan of just after it can only be started from its alarm.
+
+## 107. An edit of a repeat is for all dates to come (2026-12-30)
+
+Asked for by the owner. "Change which dates?" came before every edit of a repeat, and almost always had the same answer. The first idea was to open the editor at once with a switch, "Only this day". The owner wanted nothing to choose, so there is no switch either.
+
+- Edit and Time open at once. What is saved is for every date to come, whichever of them was opened.
+- It is also for the opened one if that was the latest to begin, so changing what is on Today changes what is on Today. If its new time is already over, it keeps its old time and only the later ones move, because it would be gone otherwise.
+- The new text of one that was started is for the dates to come as well, with nothing ticked. Unless its text was already different.
+- Earlier dates still never change (41). One that was missed is edited by itself, and so is one that was changed separately before.
+- Deleting still asks, because it can't be undone.
+
+**Cost:** one date of a repeat can no longer get another time or text by itself. For that, the user copies it to a time of its own and skips the one of the repeat. A small note written in today's plan is in all later ones too.

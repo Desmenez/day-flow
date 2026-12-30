@@ -1,10 +1,8 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 
-import { readTasks } from '@/features/activities/activity-store';
-import { OwnActivityEditor } from '@/features/activities/own-activity-editor';
 import { PlanForm } from '@/features/activities/plan-form';
-import { toEditorText } from '@/features/markdown/editor-text';
+import { PlanEditor } from '@/features/editor/plan-editor';
 import { useI18n } from '@/i18n/use-i18n';
 
 import { CheckAnswer } from './check-answer';
@@ -37,18 +35,17 @@ export function EditRow() {
       </>
     );
   }
-  const checked = readTasks(content.markdown).map((task) => task.checked);
   return (
-    <OwnActivityEditor
+    <PlanEditor
       screenTitle={t('own.edit')}
       title={content.title}
       categoryId={content.categoryId}
-      text={toEditorText(content.markdown, checked)}
+      markdown={content.markdown}
       plan={choice}
       isDraft
       startsOnPlan={findRowProblem(row, new Date()) !== undefined}
-      onSave={(changed, plan = choice) =>
-        confirmRow(key, { content: { kind: 'own', ...changed }, choice: plan })
+      onSave={({ content: changed, choice: plan = choice }) =>
+        confirmRow(key, { content: { ...content, ...changed }, choice: plan })
       }
       onSaved={close}
     />

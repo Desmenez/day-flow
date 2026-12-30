@@ -22,7 +22,7 @@ beforeEach(async () => {
 });
 
 /** What later migrations add to a short activity from before repeats. */
-const noRepeat = { series_id: null, occurrence_date: null, is_event: 0 };
+const noRepeat = { series_id: null, occurrence_date: null, is_event: 0, is_alarm: 0 };
 
 describe('migrateDatabase', () => {
   const appliedMigrations = () => db.all(sql`SELECT * FROM __drizzle_migrations`).length;

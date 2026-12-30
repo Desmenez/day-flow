@@ -3,11 +3,13 @@ import * as Notifications from 'expo-notifications';
 import { useSyncExternalStore } from 'react';
 import { Linking } from 'react-native';
 
-import { repeats } from '@/features/activities/activity-store';
+import { activityRepository, readTasks, repeats } from '@/features/activities/activity-store';
 import { readTimeZone } from '@/hooks/use-time-zone';
 import { resolveLanguage, translate } from '@/i18n/translate';
 import type { Translate } from '@/i18n/use-i18n';
 
+import { alarmPhone, updateAlarmLook } from './alarm';
+import { combinePhones } from './combine-phones';
 import { createReminderSync, type ReminderPhone } from './reminder-sync';
 import {
   listReminders,
@@ -49,7 +51,7 @@ async function scheduleNotification(
   });
 }
 
-const phone: ReminderPhone = {
+const notificationPhone: ReminderPhone = {
   listScheduled: async () => {
     const requests = await Notifications.getAllScheduledNotificationsAsync();
     return toActivityIds(requests.map((request) => request.identifier));
@@ -77,18 +79,33 @@ function setState(change: Partial<ReminderState>) {
   subscribers.forEach((notify) => notify());
 }
 
+/** Adds the first step that isn't ticked to each alarm. The dates of a repeat share a text. */
+function withFirstSteps(reminders: Reminder[], t: Translate): Reminder[] {
+  const steps = new Map<string, string>();
+  const readStep = (markdown: string) => {
+    const words = readTasks(markdown).find(({ checked }) => !checked)?.text;
+    return words ? t('alarm.first', { step: words }) : '';
+  };
+  return reminders.map((reminder) => {
+    const markdown = reminder.isAlarm && activityRepository.get(reminder.activityId)?.markdown;
+    if (!markdown) return reminder;
+    const step = steps.get(markdown) ?? readStep(markdown);
+    steps.set(markdown, step);
+    return { ...reminder, step };
+  });
+}
+
 function loadReminders(): Reminder[] {
   const now = new Date();
   const device = readDevice();
   const { planned, later } = repeats.listForReminders(now, REMINDER_DAYS);
-  return selectReminders(listReminders(planned, device), listReminders(later, device), now, {
-    title: device.t('reminder.topUp.title'),
-    body: device.t('reminder.topUp.body'),
-  });
+  const topUp = { title: device.t('reminder.topUp.title'), body: device.t('reminder.topUp.body') };
+  const [soon, rest] = [listReminders(planned, device), listReminders(later, device)];
+  return withFirstSteps(selectReminders(soon, rest, now, topUp), device.t);
 }
 
 const syncPhone = createReminderSync({
-  phone,
+  phone: combinePhones(notificationPhone, alarmPhone),
   load: loadReminders,
   onDone: (failedIds) => setState({ failedIds }),
 });
@@ -113,6 +130,11 @@ export async function syncReminders(options?: { setAll: boolean }): Promise<void
     await readPermission();
   } catch (error) {
     console.error('The notification permission could not be read', error);
+  }
+  try {
+    updateAlarmLook(readDevice().t);
+  } catch (error) {
+    console.error('The look of alarms could not be changed', error);
   }
   await syncPhone(options);
 }

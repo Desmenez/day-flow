@@ -220,7 +220,13 @@ function paragraphLines({ children }: Paragraph): string {
   const lines: PhrasingContent[][] = [[]];
   for (const node of children) {
     if (node.type === 'break') lines.push([]);
-    else lines.at(-1)?.push(node);
+    else if (node.type === 'text') {
+      // A line can also end without two spaces before it.
+      node.value.split(/\s*\n\s*/).forEach((value, index) => {
+        if (index > 0) lines.push([]);
+        if (value) lines.at(-1)?.push({ type: 'text', value });
+      });
+    } else lines.at(-1)?.push(node);
   }
   return lines.map((line) => `<p>${toInlineHtml(line)}</p>`).join('\n');
 }

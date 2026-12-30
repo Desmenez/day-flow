@@ -37,6 +37,8 @@ const NOT_TEXT: ColorName[] = [
 /** Text or an icon, and what it is on. */
 const PAIRS: [ColorName, ColorName][] = [
   ['on-accent', 'accent'],
+  ['on-accent', 'notice'],
+  ['notice', 'selected'],
   ['ink', 'selected'],
   ['accent', 'selected'],
   ['on-next', 'next'],

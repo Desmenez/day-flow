@@ -46,6 +46,7 @@ One time the user does something.
 | `planned_start`, `planned_end`                                                         | Local clock times such as `2026-12-29T18:00`. An end after midnight has a later date                           |
 | `planned_time_zone`                                                                    | The IANA zone those times are in. All three are set, or none                                                   |
 | `reminder_minutes`                                                                     | Minutes before the planned start: 0 is at the start, and null is no reminder                                   |
+| `is_alarm`                                                                             | Whether the reminder rings until it is answered. Means nothing without a reminder                              |
 | `started_at`                                                                           | Empty until it is started. Reopen uses this to choose between `planned` and `in_progress`                      |
 | `finished_at`                                                                          | When it was completed or skipped. Emptied by Reopen                                                            |
 | `created_at`, `updated_at`                                                             | UTC milliseconds. Ticking doesn't change `updated_at`                                                          |
@@ -69,17 +70,17 @@ When the content is replaced, `match-ticks.ts` pairs old and new steps by sectio
 
 ### `recurrence_series`, `recurrence_parts` and `recurrence_removed_dates`
 
-A repeat is a series with one or more parts. A part has the text, time and pattern for the dates from `start_date` to `end_date`. Changing "this and later" ends one part and begins another, so earlier dates can't change.
+A repeat is a series with one or more parts. A part has the text, time and pattern for the dates from `start_date` to `end_date`. A change ends one part and begins another, so earlier dates can't change.
 
-| Column of `recurrence_parts`                         | Notes                                                               |
-| ---------------------------------------------------- | ------------------------------------------------------------------- |
-| `series_id`                                          | Parts are deleted with their series                                 |
-| `start_date`, `end_date`                             | The start is always a date of the pattern. No end date means no end |
-| `rule`                                               | An RFC 5545 rule, such as `FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE`      |
-| `start_time`, `length_minutes`, `time_zone`          | The same clock time on every date, in this zone                     |
-| `reminder_minutes`, and everything a template copies | As in `activities`                                                  |
+| Column of `recurrence_parts`                                     | Notes                                                               |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `series_id`                                                      | Parts are deleted with their series                                 |
+| `start_date`, `end_date`                                         | The start is always a date of the pattern. No end date means no end |
+| `rule`                                                           | An RFC 5545 rule, such as `FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE`      |
+| `start_time`, `length_minutes`, `time_zone`                      | The same clock time on every date, in this zone                     |
+| `reminder_minutes`, `is_alarm`, and everything a template copies | As in `activities`                                                  |
 
-**Dates aren't saved.** They are worked out from the parts. A date gets a row in `activities` only when it is started, skipped or changed by itself. From then on it has its own text and time, and changes to the repeat leave it alone.
+**Dates aren't saved.** They are worked out from the parts. A date gets a row in `activities` only when it is started, completed, skipped or changed by itself. From then on it has its own text and time, and changes to the repeat leave it alone.
 
 `recurrence_removed_dates` has the single dates that were deleted, so that the pattern doesn't give them again. When a repeat has no dates left, its series is deleted, and activities that were started or finished stay as ordinary ones.
 
@@ -89,7 +90,7 @@ Rules are written and read only by `src/utils/recurrence.ts`. The 31st is saved 
 
 ### `photos`
 
-The user's pictures. A text refers to one as `![](photo:ID)`, on its first line for the cover or at the start of a task. There is no foreign key, because the reference is in the text. A text can refer to a picture that is still being made. Which ones those are is in `expo-sqlite/kv-store`, because only this phone makes them.
+The user's pictures. A text refers to one as `![](photo:ID)`, on its first line for the cover, at the start of a task, or between the words, there with its size and side as the title (`"50% left"`). There is no foreign key, because the reference is in the text. A text can refer to a picture that is still being made. Which ones those are is in `expo-sqlite/kv-store`, because only this phone makes them.
 
 | Column            | Notes                                                                                                                                              |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -149,7 +150,7 @@ dayflow:
 - `category` is the fixed English ID. Import also understands the names in both languages.
 - `header: added` means that Dayflow wrote the whole block, so import removes it again and the text is exactly as before.
 - `format` goes up only when an older Dayflow would read a file wrongly. A file with a higher number isn't imported.
-- **An activity** has `type: activity`, with `status`, `start`, `end`, `timezone`, `reminder` (minutes or `none`), `repeat` (an RFC 5545 rule) and `repeat-until`. Its ticks are in the text. `status` is only for people to read: an imported activity is always planned, without a template.
+- **An activity** has `type: activity`, with `status`, `start`, `end`, `timezone`, `reminder` (minutes or `none`), `alarm` (`true` if the reminder is one), `repeat` (an RFC 5545 rule) and `repeat-until`. Its ticks are in the text. `status` is only for people to read: an imported activity is always planned, without a template.
 - Favourites, revisions and when something was changed aren't in a file.
 
 | Limit                | Value |

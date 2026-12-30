@@ -1,21 +1,46 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo } from 'react';
-import { Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
+import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import type { Activity } from '@/db/repositories/activity-repository';
 import { useDatabaseQuery } from '@/db/use-database-query';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { ReminderNotice } from '@/features/reminders/reminder-notice';
 import { describeReminder, reminderMoment } from '@/features/reminders/reminders';
-import { useI18n } from '@/i18n/use-i18n';
+import { useI18n, type Translate } from '@/i18n/use-i18n';
+import { attempt } from '@/utils/attempt';
+import { formatMoment } from '@/utils/format-date';
 import { dateOf, toWallTime } from '@/utils/wall-time';
 
-import { activityRepository } from './activity-store';
+import { activityRepository, readTasks } from './activity-store';
 import { describeRepeat } from './describe-repeat';
 import { planOf } from './plan';
 import { findBegun, isMissed, repeatOf } from './repeats';
 import { useDescribePlan } from './use-describe-plan';
+
+/** Makes it "not started" again. Asks first if that takes ticks away. */
+function undoStart({ id, markdown }: Activity, t: Translate) {
+  const undo = () => attempt(t, () => activityRepository.undoStart(id));
+  const written = readTasks(markdown).map((task) => task.checked);
+  const isTicked = activityRepository
+    .listItems(id)
+    .some((item, place) => (item.checkedAt !== null) !== written[place]);
+  if (!isTicked) {
+    undo();
+    return;
+  }
+  Alert.alert(
+    t('activity.undoStart.title'),
+    t('activity.undoStart.body'),
+    [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('activity.undoStart'), style: 'destructive', onPress: undo },
+    ],
+    { cancelable: true },
+  );
+}
 
 /** When an activity is planned for, and its reminder. Until it starts, a tap changes both. */
 export function PlannedTime({ activity, onChange }: { activity: Activity; onChange: () => void }) {
@@ -36,6 +61,27 @@ export function PlannedTime({ activity, onChange }: { activity: Activity; onChan
     repeat &&
     describeRepeat({ pattern: repeat.pattern, endDate: repeat.patternEnd }, { t, language, today });
   const time = `${plan.day}, ${plan.time}`;
+  if (activity.status === 'in_progress') {
+    const started = activity.startedAt
+      ? t('activity.startedAt', { time: formatMoment(activity.startedAt, { language, timeZone }) })
+      : '';
+    return (
+      <View className="mb-6 flex-row flex-wrap items-center gap-x-3 gap-y-2 rounded-card bg-surface py-3 pl-5 pr-3">
+        <View className="grow basis-[150px]">
+          <Text variant="strong">{time}</Text>
+          <Text variant="detail">{started}</Text>
+          {repeatText ? <Text variant="detail">{repeatText}</Text> : null}
+        </View>
+        <View className="grow-0">
+          <Button
+            label={t('activity.undoStart')}
+            variant="secondary"
+            onPress={() => undoStart(activity, t)}
+          />
+        </View>
+      </View>
+    );
+  }
   if (activity.status !== 'planned') {
     return (
       <View className="pb-6">
@@ -46,7 +92,7 @@ export function PlannedTime({ activity, onChange }: { activity: Activity; onChan
   }
 
   const times = planOf(activity);
-  const { reminderMinutes } = activity;
+  const { reminderMinutes, isAlarm } = activity;
   // Once its time has gone by, a reminder says nothing useful any more.
   const hasReminder =
     times !== null && reminderMinutes !== null && reminderMoment(times, reminderMinutes) > now;
@@ -58,7 +104,10 @@ export function PlannedTime({ activity, onChange }: { activity: Activity; onChan
       : time;
   const details = [
     repeatText,
-    hasReminder && t('reminder.label', { reminder: describeReminder(reminderMinutes, t) }),
+    hasReminder &&
+      t(isAlarm ? 'alarm.label' : 'reminder.label', {
+        reminder: describeReminder(reminderMinutes, t),
+      }),
   ]
     .filter(Boolean)
     .join(' · ');

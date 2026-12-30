@@ -130,11 +130,15 @@ const FACT_KINDS: [FactKind, RegExp][] = [
 ];
 const MAX_FACT_LENGTH = 24;
 
+/** The pieces of such a line, as written. */
+export const splitFacts = (line: string): string[] =>
+  line.split(/\s+[·•|]\s+/).map((text) => text.trim());
+
 /** A line such as "Prep 5 min · 1 serving · Easy". */
 export function readFacts({ children }: Paragraph): Fact[] | undefined {
   const [only, ...others] = children;
   if (only?.type !== 'text' || others.length > 0 || only.value.includes('\n')) return undefined;
-  const texts = only.value.split(/\s+[·•|]\s+/).map((text) => text.trim());
+  const texts = splitFacts(only.value);
   const isShort = texts.every((text) => text && text.length <= MAX_FACT_LENGTH);
   if (texts.length < 2 || texts.length > 4 || !isShort) return undefined;
   return texts.map((written) => {
@@ -183,14 +187,18 @@ function readNumber(text: string): number | undefined {
   return found ? Number(found[0]) : undefined;
 }
 
+const nutrientOf = (cell = '') =>
+  (Object.keys(NUTRIENTS) as (Macro | 'energy')[]).find((key) =>
+    NUTRIENTS[key].test(readName(cell).name),
+  );
+
+/** Whether a cell is the name of the energy, protein, carbs or fat. */
+export const isNutrient = (cell: string): boolean => nutrientOf(cell) !== undefined;
+
 /** A table with the energy and at least one of protein, carbs and fat of one thing. */
 export function readNutrition({ children: rows }: Table): Nutrition | undefined {
   const cells = rows.map((row) => row.children.map((cell) => toString(cell).trim()));
   const [header = [], ...body] = cells;
-  const nutrientOf = (cell = '') =>
-    (Object.keys(NUTRIENTS) as (Macro | 'energy')[]).find((key) =>
-      NUTRIENTS[key].test(readName(cell).name),
-    );
 
   let pairs: [string, string][];
   let caption: string | undefined;

@@ -6,13 +6,11 @@ import { Alert, FlatList, Pressable, View } from 'react-native';
 import { BottomBar } from '@/components/ui/bottom-bar';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { IconButton } from '@/components/ui/icon-button';
 import { Text } from '@/components/ui/text';
 import type { NewActivity } from '@/db/repositories/activity-repository';
 import { useDatabaseQuery } from '@/db/use-database-query';
 import { activityRepository, repeats } from '@/features/activities/activity-store';
 import { placeOf } from '@/features/activities/describe-plan';
-import { describeRepeat } from '@/features/activities/describe-repeat';
 import { firstOf, isEventChoice } from '@/features/activities/plan';
 import { findPlanProblems } from '@/features/activities/plan-problems';
 import { useDescribePlan } from '@/features/activities/use-describe-plan';
@@ -25,7 +23,6 @@ import { useConfirmDiscard } from '@/hooks/use-confirm-discard';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useI18n, type Translate } from '@/i18n/use-i18n';
 import { attempt } from '@/utils/attempt';
-import { dateOf, toWallTime } from '@/utils/wall-time';
 
 import { changeRow, setRequest, useAnswer, type PastedAnswer } from './planning-store';
 import {
@@ -46,7 +43,7 @@ export function CheckAnswer() {
   if (answer) return <Check {...answer} />;
   return (
     <View className="flex-1 bg-canvas">
-      <Stack.Screen options={{ title: t('ai.check') }} />
+      <Stack.Screen options={{ title: t('ai.title') }} />
       <EmptyState icon="clipboard-outline" title={t('ai.gone.title')} body={t('ai.gone.body')} />
     </View>
   );
@@ -56,9 +53,9 @@ const isReady = (row: ScheduleRow, now: Date) =>
   row.isChosen && findRowProblem(row, now) === undefined;
 
 function toNewActivity({ content, choice }: ScheduleRow, now: Date): NewActivity {
-  const { reminder: reminderMinutes, repeat } = choice;
+  const { reminder: reminderMinutes, repeat, isAlarm } = choice;
   const isEvent = isEventChoice(choice);
-  const plan = { when: firstOf(choice, now), reminderMinutes, repeat, isEvent };
+  const plan = { when: firstOf(choice, now), reminderMinutes, repeat, isEvent, isAlarm };
   if (content.kind === 'own') {
     const { title, categoryId, markdown } = content;
     return { ...plan, own: { title, categoryId, markdown } };
@@ -128,7 +125,7 @@ function Check({ rows, isCutOff, leftOut, otherZone }: PastedAnswer) {
 
   return (
     <View className="flex-1 bg-canvas">
-      <Stack.Screen options={{ title: t('ai.check') }} />
+      <Stack.Screen options={{ title: t('ai.title') }} />
       <FlatList
         data={rows}
         keyExtractor={({ key }) => key}
@@ -137,7 +134,10 @@ function Check({ rows, isCutOff, leftOut, otherZone }: PastedAnswer) {
         )}
         contentContainerClassName="px-gutter pb-8"
         ListHeaderComponent={
-          <View className="gap-2 pb-3">
+          <View className="gap-2 pb-4 pt-2">
+            <Text variant="heading" accessibilityRole="header">
+              {t('ai.check')}
+            </Text>
             <Text tone="muted">{t('ai.check.body')}</Text>
             {warnings.map((warning) => (
               <Text key={warning} tone="danger" accessibilityRole="alert">
@@ -149,8 +149,9 @@ function Check({ rows, isCutOff, leftOut, otherZone }: PastedAnswer) {
       />
       <BottomBar>
         <Button
-          label={t('ai.save', { count: total })}
+          label={t(total === 1 ? 'ai.save.one' : 'ai.save', { count: total })}
           icon="checkmark"
+          isLarge
           disabled={total === 0}
           onPress={save}
         />
@@ -179,11 +180,11 @@ type RowProps = {
 };
 
 const Row = memo(function Row({ row, now, overlaps = [], onEdit }: RowProps) {
-  const { t, language } = useI18n();
+  const { t } = useI18n();
   const themeColors = useThemeColors();
-  const { describePlan } = useDescribePlan();
+  const { describePlan, describeRepeat } = useDescribePlan();
   const { key, content, choice, notes, isChosen, missing, pictures } = row;
-  const { reminder, repeat } = choice;
+  const { reminder, isAlarm, repeat } = choice;
   const problem = findRowProblem(row, now);
   const isReminderPast = !problem && findPlanProblems(choice, now).isReminderPast;
   const canChoose = problem === undefined;
@@ -191,13 +192,12 @@ const Row = memo(function Row({ row, now, overlaps = [], onEdit }: RowProps) {
 
   const { start, end, timeZone } = firstOf(choice, now);
   const plan = describePlan({ plannedStart: start, plannedEnd: end, plannedTimeZone: timeZone });
-  const today = dateOf(toWallTime(now, timeZone));
   // An unclear time is only a suggestion, so it isn't shown as if the answer had it.
   const time = !missing && plan ? `${plan.day}, ${plan.time}` : undefined;
   const reminderText =
     reminder === null
       ? t('own.noReminder')
-      : t('reminder.label', { reminder: describeReminder(reminder, t) });
+      : t(isAlarm ? 'alarm.label' : 'reminder.label', { reminder: describeReminder(reminder, t) });
   const text = useMemo(
     () => (content.kind === 'own' ? previewOf(content.markdown) : ''),
     [content],
@@ -210,12 +210,13 @@ const Row = memo(function Row({ row, now, overlaps = [], onEdit }: RowProps) {
   ].filter((warning) => typeof warning === 'string');
 
   return (
-    <View className="flex-row border-b border-line py-3">
+    <View className="mb-3 flex-row rounded-card bg-surface">
       <Pressable
         accessibilityRole={canChoose ? 'checkbox' : 'button'}
+        accessibilityLabel={content.title}
         accessibilityState={canChoose ? { checked: isChecked } : undefined}
         onPress={() => (canChoose ? changeRow(key, { isChosen: !isChosen }) : onEdit(row))}
-        className="min-h-touch flex-1 flex-row gap-3 active:opacity-60"
+        className="min-h-touch w-14 items-center pt-4 active:opacity-60"
       >
         <Ionicons
           name={!canChoose ? 'alert-circle-outline' : isChecked ? 'checkbox' : 'square-outline'}
@@ -223,10 +224,17 @@ const Row = memo(function Row({ row, now, overlaps = [], onEdit }: RowProps) {
           color={themeColors[!canChoose ? 'danger' : isChecked ? 'accent' : 'ink-muted']}
           accessible={false}
         />
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint={t('ai.edit', { title: content.title })}
+        onPress={() => onEdit(row)}
+        className="min-h-touch flex-1 flex-row items-center gap-3 py-4 pr-4 active:opacity-60"
+      >
         <View className="flex-1 gap-1">
           <Text variant="strong">{content.title}</Text>
           {time ? <Text>{time}</Text> : null}
-          {repeat ? <Text>{describeRepeat(repeat, { t, language, today })}</Text> : null}
+          {repeat ? <Text>{describeRepeat(repeat, timeZone)}</Text> : null}
           <Text variant="detail">{reminderText}</Text>
           {content.kind === 'template' ? (
             <Text variant="detail">{t('ai.fromLibrary')}</Text>
@@ -244,12 +252,13 @@ const Row = memo(function Row({ row, now, overlaps = [], onEdit }: RowProps) {
             </Text>
           ))}
         </View>
+        <Ionicons
+          name="chevron-forward"
+          size={18}
+          color={themeColors['ink-muted']}
+          accessible={false}
+        />
       </Pressable>
-      <IconButton
-        icon="create-outline"
-        label={t('ai.edit', { title: content.title })}
-        onPress={() => onEdit(row)}
-      />
     </View>
   );
 });

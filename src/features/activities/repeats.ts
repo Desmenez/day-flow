@@ -234,9 +234,9 @@ export function createRepeatReader(repository: Repository) {
 
 export type RepeatReader = ReturnType<typeof createRepeatReader>;
 
-/** Which dates of a repeat to change: only this one, this and later ones, or all to come. */
+/** Which dates of a repeat to delete: only this one, this and later ones, or all to come. */
 export type Scope = 'one' | 'later' | 'all';
-/** `from` is the first date that is changed. */
+/** `from` is the first date that is deleted. */
 export type ScopeChoice = { scope: Scope; from: string };
 
 type InSeries = Pick<
@@ -249,26 +249,32 @@ const hasBegun = (activity: InSeries, now: Date) => {
   return plan !== null && planMoments(plan).start <= now;
 };
 
-/** What the user can choose when changing an activity. Dates that have begun never change. */
-export function editScopes(
-  activity: InSeries,
+/**
+ * The first date that an edit of this activity changes, or nothing if it changes only this one.
+ * An edit is for every date to come, without a question (decision 107). It is also for the opened
+ * one if that has begun, unless a later one has begun too: that is history. One that was changed
+ * separately no longer follows the repeat, but one that was only started does.
+ */
+export function editedFrom(
+  activity: InSeries & Pick<Activity, 'status'>,
   next: ActivitySummary | undefined,
+  parts: SeriesPartSummary[],
   now: Date,
-): ScopeChoice[] {
-  const { seriesId, occurrenceDate: date, hasRow } = activity;
-  if (!seriesId || !date) return [];
-  const one: ScopeChoice = { scope: 'one', from: date };
-  // One that was changed separately no longer follows the repeat.
-  if (hasRow) return [one];
-  const all: ScopeChoice[] = next?.occurrenceDate
-    ? [{ scope: 'all', from: next.occurrenceDate }]
-    : [];
-  if (hasBegun(activity, now)) return [one, ...all];
-  const isNext = next?.occurrenceDate === date;
-  return [one, { scope: 'later', from: date }, ...(isNext ? [] : all)];
+): string | undefined {
+  const { seriesId, occurrenceDate: date, hasRow, status } = activity;
+  const nextDay = next?.occurrenceDate;
+  if (!seriesId || !date || !nextDay) return undefined;
+  const isStarted = status === 'in_progress';
+  if (hasRow && !isStarted) return undefined;
+  const latest = latestBegun(
+    parts.filter((part) => part.seriesId === seriesId),
+    now,
+  );
+  if (latest && date < latest.date) return isStarted ? nextDay : undefined;
+  return date < nextDay ? date : nextDay;
 }
 
-/** The same for deleting, which can also remove dates that were missed. */
+/** What the user can choose when deleting. That can also remove dates that were missed. */
 export function deleteScopes(
   activity: InSeries,
   next: ActivitySummary | undefined,

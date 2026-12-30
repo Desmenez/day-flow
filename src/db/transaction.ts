@@ -10,7 +10,11 @@ type Synchronous<T> = T extends PromiseLike<unknown> ? never : T;
  * queries (`.run()`, `.get()`, `.all()`) inside. Both the type and the runtime
  * check reject async callbacks.
  */
-export function runInTransaction<T>(db: Database, work: (tx: Transaction) => Synchronous<T>): T {
+export function runInTransaction<T>(
+  /** Within another transaction, all of it is still undone together. */
+  db: Database | Transaction,
+  work: (tx: Transaction) => Synchronous<T>,
+): T {
   return db.transaction((tx) => {
     const result: unknown = work(tx);
     if (result instanceof Promise) {

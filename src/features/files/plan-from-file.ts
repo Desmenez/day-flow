@@ -15,9 +15,10 @@ export function planFromFile(
   {
     plan,
     reminder,
+    isAlarm,
     repeat,
     isEvent,
-  }: Pick<ImportedActivity, 'plan' | 'reminder' | 'repeat' | 'isEvent'>,
+  }: Pick<ImportedActivity, 'plan' | 'reminder' | 'isAlarm' | 'repeat' | 'isEvent'>,
   now: Date,
   timeZone: string,
 ): { choice: PlanChoice; hasPassed: boolean } {
@@ -28,7 +29,12 @@ export function planFromFile(
       hasPassed: false,
     };
   }
-  const kept = { reminder, repeat, ...(isEvent === undefined ? {} : { isEvent }) };
+  const kept = {
+    reminder,
+    repeat,
+    ...(isAlarm ? { isAlarm } : {}),
+    ...(isEvent === undefined ? {} : { isEvent }),
+  };
   // A repeat keeps the clock time of its own zone.
   if (repeat) {
     return { choice: { plan: firstPlan(plan, repeat, now), ...kept }, hasPassed: false };

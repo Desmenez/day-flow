@@ -12,13 +12,12 @@ import { dateOf, timeOf, toWallTime } from '@/utils/wall-time';
 
 import { daysOf } from './events';
 
-/** Events that aren't over, in time order, and how to describe one. Follows the clock. */
-export function useEvents() {
+/** How to describe an event. Follows the clock. */
+export function useDescribeEvent() {
   const { t, language } = useI18n();
   const now = useNow();
   const timeZone = useTimeZone();
   const today = dateOf(toWallTime(now, timeZone));
-  const events = useDatabaseQuery(useCallback(() => repeats.listEvents(now), [now]));
 
   /** For example "Fri 8 Jan, 19:00" and "in 3 days". */
   const describe = (event: ActivitySummary): { when: string; until: string } => {
@@ -39,5 +38,12 @@ export function useEvents() {
             : t('today.inDays', { count: daysUntil }),
     };
   };
-  return { events, today, timeZone, describe };
+  return { now, today, timeZone, describe };
+}
+
+/** Events that aren't over, in time order, and how to describe one. */
+export function useEvents() {
+  const { now, ...description } = useDescribeEvent();
+  const events = useDatabaseQuery(useCallback(() => repeats.listEvents(now), [now]));
+  return { events, ...description };
 }

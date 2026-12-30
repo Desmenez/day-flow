@@ -6,6 +6,7 @@ import { colors } from '@/theme/colors';
 
 import { listBusyTimes } from './busy-times';
 import { buildSchedulePrompt } from './schedule-prompt';
+import { describeChosen, type When } from './when';
 
 const now = new Date('2026-12-29T03:32:00Z');
 const options = {
@@ -40,6 +41,22 @@ it('says when it is and names the next days', () => {
   expect(prompt).not.toContain('2027-01-12');
   // At the end of December, most dates are in the next year.
   expect(prompt).not.toMatch(/the year 2026/);
+});
+
+it('says when only if the user chose that', () => {
+  const lineOf = (when?: When) =>
+    /^When: .*$/m.exec(buildSchedulePrompt({ ...options, when }))?.[0];
+  expect(lineOf()).toBeUndefined();
+  expect(lineOf('today')).toBe('When: today, 2026-12-29 Tue.');
+  expect(lineOf('week')).toBe('When: in the next 7 days, until 2027-01-04 Mon.');
+  expect(lineOf({ date: '2027-01-02' })).toBe('When: 2027-01-02 Sat.');
+  expect(lineOf({ date: '2027-01-02', time: '14:00' })).toBe('When: 2027-01-02 Sat, 14:00.');
+  expect(lineOf({ date: '2027-01-02', time: '14:00', end: '16:00' })).toBe(
+    'When: 2027-01-02 Sat, 14:00 to 16:00.',
+  );
+  const trip = { date: '2027-01-02', time: '09:00', end: '18:00', endDate: '2027-01-04' };
+  expect(lineOf(trip)).toBe('When: 2027-01-02 Sat, 09:00 to 2027-01-04 Mon, 18:00.');
+  expect(describeChosen(trip, (date) => date)).toBe('2027-01-02, 09:00 – 2027-01-04, 18:00');
 });
 
 it('has nothing about busy times or templates unless they are shared', () => {

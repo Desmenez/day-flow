@@ -10,14 +10,17 @@ import { repeatOf } from '@/features/activities/repeats';
 import { useTimeZone } from '@/hooks/use-time-zone';
 import { useI18n } from '@/i18n/use-i18n';
 
-/** `repeat` changes the repeat from this date on. `opened` is the activity it was opened from. */
-type Params = { id: string; repeat?: '1'; opened?: string };
+/**
+ * `repeat` changes the repeat from this date on. `opened` is the activity it was opened from,
+ * unless that was a list.
+ */
+type Params = { id: string; repeat?: '1'; opened?: string; from?: 'library' };
 
 export default function ChangeTimeScreen() {
   const { t } = useI18n();
   const router = useRouter();
   const timeZone = useTimeZone();
-  const { id, repeat: isRepeat, opened = id } = useLocalSearchParams<Params>();
+  const { id, repeat: isRepeat, opened = id, from } = useLocalSearchParams<Params>();
   // Read once: the form keeps its own copy until the user saves.
   const [activity] = useState(() => activityRepository.get(id));
   const [repeat] = useState(() => {
@@ -51,6 +54,7 @@ export default function ChangeTimeScreen() {
           // A repeat keeps its time zone, because its weekdays are the ones there.
           plan: isRepeat ? plan : movePlanTo(plan, timeZone),
           reminder: activity.reminderMinutes,
+          isAlarm: activity.isAlarm,
           repeat,
           ...savedEventChoice(activity.isEvent, { plan, repeat }),
         }}
@@ -60,7 +64,7 @@ export default function ChangeTimeScreen() {
         onSaved={() => {
           router.back();
           // The screen below shows a date that a new pattern may not have.
-          if (!activityRepository.get(opened)) {
+          if (from !== 'library' && !activityRepository.get(opened)) {
             router.replace({ pathname: '/activity/[id]', params: { id: savedId.current } });
           }
         }}

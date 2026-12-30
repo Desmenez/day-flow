@@ -1,10 +1,13 @@
 import { useState } from 'react';
-import { Linking, Platform, View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useI18n } from '@/i18n/use-i18n';
 
+import { hasAlarms } from './alarm';
+import { AlarmSetup } from './alarm-setup';
+import { isVivo } from './is-vivo';
 import {
   askForReminders,
   sendTestReminder,
@@ -12,13 +15,11 @@ import {
   useReminderState,
 } from './reminder-store';
 
-const isVivo =
-  Platform.OS === 'android' && Platform.constants.Manufacturer.toLowerCase() === 'vivo';
-
 /** Whether reminders are on, a test, and help for phones that hold them back. */
 export function ReminderSettings() {
   const { t } = useI18n();
   const { isAllowed } = useReminderState();
+  const [isSettingUp, setIsSettingUp] = useState(false);
   const [testResult, setTestResult] = useState<'sent' | 'failed'>();
 
   const test = async () => {
@@ -58,6 +59,15 @@ export function ReminderSettings() {
           {t(testResult === 'failed' ? 'reminder.failed' : 'reminder.test.sent')}
         </Text>
       ) : null}
+      {hasAlarms ? (
+        <Button
+          label={t('alarm.setup')}
+          icon="alarm-outline"
+          variant="secondary"
+          onPress={() => setIsSettingUp(true)}
+        />
+      ) : null}
+      {isSettingUp ? <AlarmSetup onClose={() => setIsSettingUp(false)} /> : null}
       <Text variant="detail">{t(isVivo ? 'reminder.help.vivo' : 'reminder.help')}</Text>
       <Button
         label={t('reminder.openSettings')}

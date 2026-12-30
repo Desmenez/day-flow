@@ -5,6 +5,7 @@ import type { Pattern } from '@/utils/recurrence';
 import {
   findPlanError,
   firstPlan,
+  isForLater,
   isEventChoice,
   isLong,
   movePlanTo,
@@ -211,4 +212,18 @@ describe('shareOf', () => {
     expect(shareOf({ start: at('10:00'), end: at('10:00') }, at('09:59'))).toBe(0);
     expect(shareOf({ start: at('10:00'), end: at('10:00') }, at('10:00'))).toBe(1);
   });
+});
+
+it('knows what begins after today, by the day on the phone', () => {
+  const day = { today: '2026-12-30', timeZone: 'Asia/Bangkok' };
+  const from = (plannedStart: string, plannedEnd: string, plannedTimeZone = 'Asia/Bangkok') =>
+    isForLater({ plannedStart, plannedEnd, plannedTimeZone }, day);
+  expect(from('2026-12-31T00:10', '2026-12-31T01:00')).toBe(true);
+  expect(from('2026-12-30T23:50', '2026-12-31T01:00')).toBe(false);
+  expect(from('2026-12-29T23:00', '2026-12-30T07:00')).toBe(false);
+  // Still 23:30 on the 30th in Bangkok.
+  expect(from('2026-12-31T01:30', '2026-12-31T02:00', 'Asia/Tokyo')).toBe(false);
+  expect(isForLater({ plannedStart: null, plannedEnd: null, plannedTimeZone: null }, day)).toBe(
+    false,
+  );
 });

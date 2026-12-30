@@ -28,8 +28,12 @@ import { FoldedRows } from './same-time-box';
 import type { Timed } from './same-time';
 import { useDescribePlan } from './use-describe-plan';
 
+const minutesFrom = (from: Date, to: Date): number =>
+  Math.ceil((to.getTime() - from.getTime()) / 60_000);
+
 type NextActivityProps = {
-  next: Timed;
+  /** Without its moments, it is one that the user started. */
+  next: Pick<Timed, 'activity'> & Partial<Timed>;
   /** Those that share time with it, in time order. */
   others: readonly Timed[];
   categories: ReadonlyMap<string, LabelledCategory>;
@@ -37,7 +41,7 @@ type NextActivityProps = {
   night?: Night;
 };
 
-/** The activity to do now or next, with its cover photo if it has one. */
+/** The activity that is being done, or to do now or next, with its cover photo if it has one. */
 export function NextActivity({ next, others, categories, night }: NextActivityProps) {
   const { t, language } = useI18n();
   const router = useRouter();
@@ -46,13 +50,31 @@ export function NextActivity({ next, others, categories, night }: NextActivityPr
   const { activity, moments } = next;
   const { id, title } = activity;
   const category = categories.get(activity.categoryId);
-  const isNow = now >= moments.start;
+  const isRunning = !moments;
+  const isNow = isRunning || now >= moments.start;
   const isEndingLater = night?.side === 'after';
-  const label = t(isNow ? 'plan.now' : 'today.next');
+  const minutesUntil = moments ? minutesFrom(now, moments.start) : 0;
+  const label = isRunning
+    ? t('activity.inProgress')
+    : isNow
+      ? t('plan.now')
+      : t('today.nextIn', { duration: formatDuration(minutesUntil, t) });
   const time = describePlan(activity, isEndingLater)?.time ?? '';
-  const [start, end] = [moments.start, moments.end].map((moment) => toWallTime(moment, timeZone));
-  const minutesLeft = Math.ceil((moments.end.getTime() - now.getTime()) / 60_000);
-  const mainTime = isNow ? t('plan.left', { duration: formatDuration(minutesLeft, t) }) : time;
+  const [start, end] = moments
+    ? [moments.start, moments.end].map((moment) => toWallTime(moment, timeZone))
+    : [];
+  const { totalItems, checkedItems, startedAt } = activity;
+  const started = startedAt
+    ? t('activity.startedAt', { time: timeOf(toWallTime(startedAt, timeZone)) })
+    : '';
+  const mainTime = isRunning
+    ? totalItems > 0
+      ? t('activity.progress', { checked: checkedItems, total: totalItems })
+      : started
+    : isNow
+      ? t('plan.left', { duration: formatDuration(minutesFrom(now, moments.end), t) })
+      : time;
+  const smallText = isRunning ? totalItems > 0 && started : isEndingLater && night.text;
   // Lists don't read the texts of activities, and the cover is in the text.
   const markdown = useDatabaseQuery(useCallback(() => activityRepository.get(id)?.markdown, [id]));
   const cover = useMemo(() => splitCover(markdown ?? '').cover, [markdown]);
@@ -63,6 +85,10 @@ export function NextActivity({ next, others, categories, night }: NextActivityPr
   const open = (activityId: string) =>
     router.push({ pathname: '/activity/[id]', params: { id: activityId } });
   const begin = () => {
+    if (isRunning) {
+      open(id);
+      return;
+    }
     if (attempt(t, () => activityRepository.startPlanned(id))) {
       router.push({ pathname: '/activity/[id]', params: { id, started: '1' } });
     }
@@ -100,9 +126,9 @@ export function NextActivity({ next, others, categories, night }: NextActivityPr
           accessibilityRole="button"
           accessibilityLabel={[
             `${label}: ${title}`,
-            time,
+            !isRunning && time,
             isNow && mainTime,
-            isEndingLater && night.text,
+            smallText,
           ]
             .filter(Boolean)
             .join(', ')}
@@ -118,7 +144,7 @@ export function NextActivity({ next, others, categories, night }: NextActivityPr
             importantForAccessibility="no-hide-descendants"
             className="flex-row items-center justify-between"
           >
-            <SoftSwap key={label}>
+            <SoftSwap key={isRunning ? 'running' : isNow ? 'now' : 'next'}>
               <View
                 className={`flex-row items-center gap-2 ${photo ? '-ml-1 min-w-[76px] rounded-full bg-shade/75 px-4 py-1' : ''}`}
               >
@@ -147,7 +173,16 @@ export function NextActivity({ next, others, categories, night }: NextActivityPr
                 {title}
               </Text>
             </View>
-            {isNow && start && end ? (
+            {isRunning && totalItems > 0 ? (
+              <View
+                pointerEvents="none"
+                importantForAccessibility="no-hide-descendants"
+                className={`h-1.5 overflow-hidden rounded-full ${photo ? 'bg-on-shade/30' : 'bg-on-next/20'}`}
+              >
+                <ProgressFill share={checkedItems / totalItems} color={themeColors[tone]} />
+              </View>
+            ) : null}
+            {moments && isNow && start && end ? (
               // How much of its time has passed.
               <View
                 pointerEvents="none"
@@ -182,19 +217,21 @@ export function NextActivity({ next, others, categories, night }: NextActivityPr
                 <Text variant="title" tone={tone}>
                   {mainTime}
                 </Text>
-                {isEndingLater ? (
+                {smallText ? (
                   <View className="flex-row items-center gap-1.5">
-                    <Ionicons name="moon" size={14} color={themeColors[tone]} />
+                    {isRunning ? null : (
+                      <Ionicons name="moon" size={14} color={themeColors[tone]} />
+                    )}
                     <Text variant="label" tone={tone} className="shrink">
-                      {night.text}
+                      {smallText}
                     </Text>
                   </View>
                 ) : null}
               </View>
               <View className="min-w-[132px] grow-0">
                 <Button
-                  label={t('activity.start')}
-                  accessibilityLabel={`${t('activity.start')}: ${title}`}
+                  label={t(isRunning ? 'activity.continue' : 'activity.start')}
+                  accessibilityLabel={`${t(isRunning ? 'activity.continue' : 'activity.start')}: ${title}`}
                   icon="play"
                   variant={photo ? 'shade' : 'next'}
                   onPress={begin}
@@ -214,7 +251,7 @@ export function NextActivity({ next, others, categories, night }: NextActivityPr
                     <OtherRow
                       key={other.activity.id}
                       other={other}
-                      isSameTime={isSameTime(moments, other.moments)}
+                      isSameTime={moments !== undefined && isSameTime(moments, other.moments)}
                       category={categories.get(other.activity.categoryId)}
                       tone={tone}
                       onPress={() => open(other.activity.id)}

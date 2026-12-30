@@ -33,6 +33,7 @@ export const recurrenceParts = sqliteTable(
     lengthMinutes: integer('length_minutes').notNull(),
     timeZone: text('time_zone').notNull(),
     reminderMinutes: integer('reminder_minutes'),
+    isAlarm: integer('is_alarm', { mode: 'boolean' }).notNull().default(false),
     /** As in `activities`. A repeat usually isn't one, but a birthday is. */
     isEvent: integer('is_event', { mode: 'boolean' }).notNull().default(false),
     // The content is copied to each activity. The columns mean the same as in `activities`.

@@ -1,4 +1,3 @@
-import { firstLineOf, toEditorText } from './editor-text';
 import { listTasks } from './list-tasks';
 import { parseMarkdown } from './parse-markdown';
 import { listPhotoIds, photoIdOf, splitCover, writeCover, writeTaskPhoto } from './photo-text';
@@ -31,18 +30,20 @@ describe('cover', () => {
     expect(writeCover(withB, undefined)).toBe(markdown);
   });
 
-  it('is only a picture of the user alone on the first line', () => {
-    for (const text of [`![](https://a.co/x.jpg)`, `Hi ![](photo:${A})`, `Hi\n\n![](photo:${A})`]) {
-      expect(splitCover(text)).toEqual({ text });
-    }
+  it('can have its full width written with it', () => {
+    expect(splitCover(`![](photo:${A} "100%")\n\nText`)).toEqual({ cover: A, text: 'Text' });
   });
 
-  it('is kept apart from the text while editing, so simple text stays simple', () => {
-    expect(toEditorText(writeCover('- [ ] Buy milk', A), [false])).toMatchObject({
-      html: expect.stringContaining('Buy milk'),
-      cover: A,
-    });
-    expect(firstLineOf(writeCover('Buy milk', A))).toBe('Buy milk');
+  it('is only a wide picture of the user alone on the first line', () => {
+    for (const text of [
+      `![](photo:${A} "75%")`,
+      `![](photo:${A} "50% left") Hi`,
+      `![](https://a.co/x.jpg)`,
+      `Hi ![](photo:${A})`,
+      `Hi\n\n![](photo:${A})`,
+    ]) {
+      expect(splitCover(text)).toEqual({ text });
+    }
   });
 });
 

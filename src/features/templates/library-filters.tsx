@@ -18,48 +18,59 @@ type LibraryFiltersProps = {
 
 export function LibraryFilters({ filter, onChange, categories }: LibraryFiltersProps) {
   const { t } = useI18n();
-  const themeColors = useThemeColors();
-  const { search = '', categoryId, favoritesOnly = false } = filter;
-
   return (
     <View className="gap-3 pb-3">
       <SearchField
-        value={search}
+        value={filter.search ?? ''}
         label={t('library.search')}
         onChange={(text) => onChange({ ...filter, search: text })}
       />
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        contentContainerClassName="gap-2 px-gutter py-1"
-      >
-        <Chip
-          label={t('library.filter.all')}
-          selected={!categoryId && !favoritesOnly}
-          onPress={() => onChange({ search })}
-        />
+      <FilterChips filter={filter} onChange={onChange} categories={categories} hasFavorites />
+    </View>
+  );
+}
+
+type FilterChipsProps = LibraryFiltersProps & { hasFavorites: boolean };
+
+/** One category, or all of them. */
+export function FilterChips({ filter, onChange, categories, hasFavorites }: FilterChipsProps) {
+  const { t } = useI18n();
+  const themeColors = useThemeColors();
+  const { search, categoryId, favoritesOnly = false } = filter;
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      contentContainerClassName="gap-2 px-gutter py-1"
+    >
+      <Chip
+        label={t('library.filter.all')}
+        selected={!categoryId && !favoritesOnly}
+        onPress={() => onChange({ search })}
+      />
+      {hasFavorites ? (
         <Chip
           label={t('library.filter.favorites')}
           selected={favoritesOnly}
           onPress={() => onChange({ ...filter, favoritesOnly: !favoritesOnly })}
           icon={<Ionicons name="star-outline" size={16} color={themeColors.accent} />}
         />
-        {categories.map((category) => (
-          <Chip
-            key={category.id}
-            label={category.label}
-            selected={category.id === categoryId}
-            onPress={() =>
-              onChange({
-                ...filter,
-                categoryId: category.id === categoryId ? undefined : category.id,
-              })
-            }
-            icon={<CategoryIcon icon={category.icon} color={category.color} size={16} />}
-          />
-        ))}
-      </ScrollView>
-    </View>
+      ) : null}
+      {categories.map((category) => (
+        <Chip
+          key={category.id}
+          label={category.label}
+          selected={category.id === categoryId}
+          onPress={() =>
+            onChange({
+              ...filter,
+              categoryId: category.id === categoryId ? undefined : category.id,
+            })
+          }
+          icon={<CategoryIcon icon={category.icon} color={category.color} size={16} />}
+        />
+      ))}
+    </ScrollView>
   );
 }

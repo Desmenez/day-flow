@@ -57,13 +57,19 @@ export function findPart(
   return removed ? undefined : part;
 }
 
-const planColumns = (plan: Plan, reminderMinutes: number | null, isEvent?: boolean) => ({
+const planColumns = (
+  plan: Plan,
+  reminderMinutes: number | null,
+  isEvent?: boolean,
+  isAlarm?: boolean,
+) => ({
   startTime: timeOf(plan.start),
   lengthMinutes: minutesBetween(plan.start, plan.end),
   timeZone: plan.timeZone,
   reminderMinutes,
   // Drizzle leaves out what is undefined, so it stays as it is.
   isEvent,
+  isAlarm,
 });
 
 /** Saves a repeat, and returns the ID of its first date. */
@@ -75,6 +81,7 @@ export function addSeries(
   reminderMinutes: number | null,
   { pattern, endDate }: Repeat,
   isEvent: boolean,
+  isAlarm: boolean,
 ): string {
   const [seriesId, createdAt] = [createId(), now()];
   const startDate = firstDate(pattern, dateOf(plan.start));
@@ -87,7 +94,7 @@ export function addSeries(
       startDate,
       endDate,
       rule: toRRule(pattern),
-      ...planColumns(plan, reminderMinutes, isEvent),
+      ...planColumns(plan, reminderMinutes, isEvent, isAlarm),
       ...content,
       createdAt,
       updatedAt: createdAt,
@@ -125,8 +132,8 @@ const deletePart = (tx: Transaction, { id }: SeriesPart) =>
   tx.delete(recurrenceParts).where(eq(recurrenceParts.id, id)).run();
 
 /**
- * Changes the time, reminder, pattern and, if given, whether it is an event. Parts with different text keep their text. The plan
- * can start after `from`, if its new time has already passed on that date.
+ * Changes the time, reminder, pattern and, if given, whether it is an event and has an alarm.
+ * Parts with different text keep their text. The plan can start after `from`, if its new time has already passed on that date.
  */
 export function changePartsPlan(
   tx: Transaction,
@@ -137,6 +144,7 @@ export function changePartsPlan(
   reminderMinutes: number | null,
   { pattern, endDate }: Repeat,
   isEvent?: boolean,
+  isAlarm?: boolean,
 ) {
   const parts = partsFrom(tx, dependencies, seriesId, from);
   const planDate = dateOf(plan.start);
@@ -157,7 +165,7 @@ export function changePartsPlan(
         startDate: start,
         endDate: end,
         rule: toRRule(pattern),
-        ...planColumns(plan, reminderMinutes, isEvent),
+        ...planColumns(plan, reminderMinutes, isEvent, isAlarm),
         updatedAt: dependencies.now(),
       })
       .where(eq(recurrenceParts.id, part.id))
@@ -167,7 +175,10 @@ export function changePartsPlan(
   if (changed === 0) throw new Error('This repeat has no dates left to change');
 }
 
-/** Changes the text. Parts of another template, or that the user wrote, aren't touched by one. */
+/**
+ * Changes the text. Parts of another template, or that the user wrote, aren't touched by one. The
+ * user's own text replaces that of the first part, and of later ones with the same origin.
+ */
 export function changePartsContent(
   tx: Transaction,
   dependencies: Dependencies,
@@ -175,9 +186,11 @@ export function changePartsContent(
   from: string,
   content: Content,
 ) {
-  const parts = partsFrom(tx, dependencies, seriesId, from).filter((part) =>
+  const all = partsFrom(tx, dependencies, seriesId, from);
+  const isOwnPart = (part?: SeriesPart) => part?.templateRevision === OWN_REVISION;
+  const parts = all.filter((part) =>
     content.templateId === null
-      ? part.templateRevision === OWN_REVISION
+      ? isOwnPart(part) === isOwnPart(all[0]) && part.templateId === all[0]?.templateId
       : part.templateId === content.templateId,
   );
   if (parts.length === 0) throw new Error('This repeat has no dates left to change');

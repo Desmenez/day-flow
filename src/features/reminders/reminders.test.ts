@@ -4,6 +4,7 @@ import type { Translate } from '@/i18n/use-i18n';
 
 import {
   describeReminder,
+  describeReminderChoice,
   listReminders,
   MAX_REMINDERS,
   reminderMoment,
@@ -28,6 +29,12 @@ it('describes every choice', () => {
     '1 h before',
     '1 day before',
   ]);
+});
+
+it('says it when a reminder is an alarm', () => {
+  expect(describeReminderChoice(10, true, t)).toBe('Alarm: 10 min before');
+  expect(describeReminderChoice(10, false, t)).toBe('10 min before');
+  expect(describeReminderChoice(null, true, t)).toBe('None');
 });
 
 describe('reminderMoment', () => {
@@ -72,6 +79,21 @@ describe('listReminders', () => {
         body: '18:00–19:00',
       },
     ]);
+  });
+
+  it('says which reminders are alarms', () => {
+    const options = { timeZone: 'Asia/Bangkok', language: 'en', t } as const;
+    const isAlarm = (activities: Parameters<typeof listReminders>[0]) =>
+      listReminders(activities, options).map((reminder) => reminder.isAlarm);
+    const planned = activity(evening, 0);
+    expect(
+      isAlarm([
+        { ...planned, isAlarm: true },
+        { ...planned, isAlarm: false },
+      ]),
+    ).toEqual([true, undefined]);
+    // "None" was chosen after an alarm.
+    expect(isAlarm([{ ...planned, isAlarm: true, reminderMinutes: null }])).toEqual([]);
   });
 
   it('names the day as it will be when the reminder arrives', () => {

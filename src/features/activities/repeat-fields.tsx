@@ -1,14 +1,17 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState, type ComponentProps } from 'react';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Chip } from '@/components/ui/chip';
 import { DateTimeDialog } from '@/components/ui/date-time-dialog';
+import { SoftSwap } from '@/components/ui/motion';
+import { OptionRow } from '@/components/ui/option-row';
+import { Stepper } from '@/components/ui/stepper';
 import { Text } from '@/components/ui/text';
 import type { Repeat } from '@/db/repositories/occurrences';
-import { readFirstWeekday } from '@/utils/first-weekday';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useI18n } from '@/i18n/use-i18n';
+import { readFirstWeekday } from '@/utils/first-weekday';
 import {
   MAX_INTERVAL,
   movePattern,
@@ -17,129 +20,162 @@ import {
   type RepeatUnit,
   type Weekday,
 } from '@/utils/recurrence';
+import { dateOf, toWallTime } from '@/utils/wall-time';
 
-import { describeInterval, describeRepeat, usesLastDay, weekdayName } from './describe-repeat';
+import {
+  describeInterval,
+  describeRepeat,
+  shortWeekday,
+  usesLastDay,
+  weekdayName,
+} from './describe-repeat';
+import { firstOf, isLong, type PlanChoice } from './plan';
 import { useDescribePlan } from './use-describe-plan';
 
-const UNITS: RepeatUnit[] = ['day', 'week', 'month', 'year'];
-
 type RepeatFieldsProps = {
-  value: Repeat | null;
-  onChange: (repeat: Repeat | null) => void;
-  /** The chosen date, which a new pattern starts from. */
-  date: string;
-  /** The date it really starts on: the first that fits the pattern. */
-  firstDate: string;
-  today: string;
+  choice: PlanChoice;
+  onChange: (choice: PlanChoice) => void;
   /** Changing a repeat, where the dates have no field of their own. */
   isExisting: boolean;
 };
 
-/** Chooses whether an activity repeats, how often, and until when. */
-export function RepeatFields({
-  value,
-  onChange,
-  date,
-  firstDate,
-  today,
-  isExisting,
-}: RepeatFieldsProps) {
-  const { t, language } = useI18n();
-  const { describeDay } = useDescribePlan();
-  const [picking, setPicking] = useState<'day' | 'end'>();
-  const pattern = value?.pattern;
-  const endDate = value?.endDate ?? null;
-  const summary = value && describeRepeat(value, { t, language, today });
-  const setPattern = (changed: Pattern) => onChange({ pattern: changed, endDate });
+/** Whether something is chosen that only "More" shows. */
+const isRare = ({ pattern, endDate }: Repeat): boolean =>
+  pattern.interval > 1 || pattern.unit === 'year' || endDate !== null;
 
-  const weekdays = Array.from(
-    { length: 7 },
-    // Android counts from Sunday, and patterns from Monday.
-    (_, index) => (((readFirstWeekday() + 5 + index) % 7) + 1) as Weekday,
-  );
-  const toggleWeekday = (weekday: Weekday) => {
-    if (pattern?.unit !== 'week') return;
-    const others = pattern.weekdays.filter((chosen) => chosen !== weekday);
-    const isChosen = others.length < pattern.weekdays.length;
-    // The last one stays: a week without days would never repeat.
-    if (isChosen && others.length === 0) return;
-    setPattern({ ...pattern, weekdays: isChosen ? others : [...others, weekday] });
+/** A list of how often an activity can repeat. What is rarely needed is below "More". */
+export function RepeatFields({ choice, onChange, isExisting }: RepeatFieldsProps) {
+  const { plan, repeat } = choice;
+  const { t, language } = useI18n();
+  const colors = useThemeColors();
+  const { now, describeDay } = useDescribePlan();
+  const [picking, setPicking] = useState<'day' | 'end'>();
+  const [showsMore, setShowsMore] = useState(repeat !== null && isRare(repeat));
+
+  if (isLong(plan) && !repeat) return <Text>{t('plan.longNoRepeat')}</Text>;
+
+  const pattern = repeat?.pattern;
+  const endDate = repeat?.endDate ?? null;
+  const date = dateOf(plan.start);
+  const today = dateOf(toWallTime(now, plan.timeZone));
+  const firstDate = dateOf(firstOf(choice, now).start);
+  const change = (changed: Repeat | null) => onChange({ ...choice, repeat: changed });
+  const setPattern = (changed: Pattern) => change({ pattern: changed, endDate });
+  const choose = (unit: RepeatUnit, interval = 1) => {
+    // Chosen weekdays stay when only the number of weeks changes.
+    setPattern(
+      pattern?.unit === unit ? { ...pattern, interval } : patternFor(unit, date, interval),
+    );
   };
+
+  const isChosen = (unit: RepeatUnit, interval = 1) =>
+    pattern?.unit === unit && pattern.interval === interval;
+  const row = (unit: RepeatUnit) => (
+    <OptionRow
+      label={t(`repeat.every.${unit}`)}
+      isSelected={isChosen(unit)}
+      onPress={() => choose(unit)}
+    />
+  );
+  const isOtherInterval = pattern !== undefined && pattern.interval > 1;
+  const weekdays =
+    pattern?.unit === 'week' ? (
+      <Weekdays
+        chosen={pattern.weekdays}
+        onChange={(chosen) => setPattern({ ...pattern, weekdays: chosen })}
+      />
+    ) : null;
 
   return (
     <View className="gap-4">
-      <View>
-        <Text variant="label" className="mb-2">
-          {t('repeat.title')}
-        </Text>
-        <View className="flex-row flex-wrap gap-2">
-          <Chip label={t('repeat.never')} selected={!value} onPress={() => onChange(null)} />
-          {UNITS.map((unit) => (
-            <Chip
-              key={unit}
-              label={t(`repeat.unit.${unit}`)}
-              selected={pattern?.unit === unit}
-              onPress={() => pattern?.unit !== unit && setPattern(patternFor(unit, date))}
-            />
-          ))}
-        </View>
-        {!value && isExisting ? (
-          <Text variant="label" tone="danger" accessibilityLiveRegion="polite" className="mt-2">
+      <View className="gap-1">
+        {repeat ? (
+          <Text variant="strong" tone="accent" accessibilityLiveRegion="polite">
+            {describeRepeat(repeat, { t, language, today })}
+          </Text>
+        ) : null}
+        {pattern && usesLastDay(pattern) ? (
+          <Text variant="detail">{t('repeat.lastDay')}</Text>
+        ) : null}
+        {firstDate === date ? null : (
+          <Text variant="detail">{t('repeat.first', { day: describeDay(firstDate) })}</Text>
+        )}
+        {endDate !== null && endDate < firstDate ? (
+          <Text variant="label" tone="danger">
+            {t('plan.error.noDates')}
+          </Text>
+        ) : null}
+        {!repeat && isExisting ? (
+          <Text variant="label" tone="danger" accessibilityLiveRegion="polite">
             {t('repeat.stops')}
           </Text>
         ) : null}
       </View>
-
-      {pattern ? (
-        <>
-          <View className="flex-row items-center gap-2">
-            <StepButton
-              icon="remove"
-              label={t('repeat.less')}
-              disabled={pattern.interval <= 1}
-              onPress={() => setPattern({ ...pattern, interval: pattern.interval - 1 })}
-            />
-            <Text variant="strong" accessibilityLiveRegion="polite" className="flex-1 text-center">
+      <View accessibilityRole="radiogroup">
+        <OptionRow label={t('repeat.never')} isSelected={!repeat} onPress={() => change(null)} />
+        {row('day')}
+        <OptionRow
+          label={t('repeat.chosenDays')}
+          isSelected={isChosen('week')}
+          onPress={() => choose('week')}
+        />
+        {isChosen('week') ? weekdays : null}
+        {row('month')}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${t('repeat.choices')}, ${t('repeat.choices.detail')}`}
+          accessibilityState={{ expanded: showsMore }}
+          onPress={() => setShowsMore(!showsMore)}
+          className="min-h-[52px] flex-row items-center gap-3 py-2 active:opacity-60"
+        >
+          <View className="flex-1">
+            <Text>{t('repeat.choices')}</Text>
+          </View>
+          {showsMore ? null : isOtherInterval ? (
+            <Text variant="strong" tone="accent">
               {describeInterval(pattern, t)}
             </Text>
-            <StepButton
-              icon="add"
-              label={t('repeat.more')}
-              disabled={pattern.interval >= MAX_INTERVAL}
-              onPress={() => setPattern({ ...pattern, interval: pattern.interval + 1 })}
+          ) : (
+            <Text variant="detail">{t('repeat.choices.detail')}</Text>
+          )}
+          <Ionicons
+            name={showsMore ? 'chevron-up' : 'chevron-down'}
+            size={18}
+            color={colors['ink-muted']}
+            accessible={false}
+          />
+        </Pressable>
+        {showsMore ? (
+          <SoftSwap>
+            <OptionRow
+              label={t('repeat.everyFew.week', { count: 2 })}
+              isSelected={isChosen('week', 2)}
+              onPress={() => choose('week', 2)}
             />
-          </View>
-          {pattern.unit === 'week' ? (
-            <View className="flex-row flex-wrap gap-2">
-              {weekdays.map((weekday) => (
-                <Chip
-                  key={weekday}
-                  label={weekdayName(weekday, language)}
-                  selected={pattern.weekdays.includes(weekday)}
-                  onPress={() => toggleWeekday(weekday)}
-                />
-              ))}
-            </View>
-          ) : null}
-          {isExisting && (pattern.unit === 'month' || pattern.unit === 'year') ? (
-            <View className="flex-row">
-              <Chip
-                label={t('repeat.changeDay')}
-                selected={false}
-                onPress={() => setPicking('day')}
-              />
-            </View>
-          ) : null}
-          <View className="gap-1">
-            {/* "Every day" is already said between the buttons. */}
-            {summary === describeInterval(pattern, t) ? null : <Text>{summary}</Text>}
-            {usesLastDay(pattern) ? <Text variant="detail">{t('repeat.lastDay')}</Text> : null}
-            {firstDate !== date ? (
-              <Text variant="detail" accessibilityLiveRegion="polite">
-                {t('repeat.first', { day: describeDay(firstDate) })}
-              </Text>
-            ) : null}
-          </View>
+            {isChosen('week', 2) ? weekdays : null}
+            {row('year')}
+          </SoftSwap>
+        ) : null}
+      </View>
+      {showsMore && pattern ? (
+        <>
+          <Stepper
+            label={t('repeat.title')}
+            value={describeInterval(pattern, t)}
+            lessLabel={t('repeat.less')}
+            moreLabel={t('repeat.more')}
+            onLess={
+              pattern.interval > 1
+                ? () => setPattern({ ...pattern, interval: pattern.interval - 1 })
+                : undefined
+            }
+            onMore={
+              pattern.interval < MAX_INTERVAL
+                ? () => setPattern({ ...pattern, interval: pattern.interval + 1 })
+                : undefined
+            }
+          />
+          {pattern.unit === 'week' && pattern.interval > 2 ? weekdays : null}
           <View>
             <Text variant="label" className="mb-2">
               {t('repeat.ends')}
@@ -147,17 +183,23 @@ export function RepeatFields({
             <View className="flex-row flex-wrap gap-2">
               <Chip
                 label={t('repeat.endsNever')}
-                selected={!endDate}
-                onPress={() => onChange({ pattern, endDate: null })}
+                selected={endDate === null}
+                onPress={() => change({ pattern, endDate: null })}
               />
               <Chip
                 label={endDate ? describeDay(endDate) : t('repeat.endsOn')}
                 selected={endDate !== null}
                 onPress={() => setPicking('end')}
+                icon={<Ionicons name="calendar-outline" size={16} color={colors.accent} />}
               />
             </View>
           </View>
         </>
+      ) : null}
+      {isExisting && (pattern?.unit === 'month' || pattern?.unit === 'year') ? (
+        <View className="flex-row">
+          <Chip label={t('repeat.changeDay')} selected={false} onPress={() => setPicking('day')} />
+        </View>
       ) : null}
 
       {pattern && picking ? (
@@ -167,7 +209,7 @@ export function RepeatFields({
           minimum={picking === 'end' ? firstDate : date}
           onPick={(picked) =>
             picking === 'end'
-              ? onChange({ pattern, endDate: picked })
+              ? change({ pattern, endDate: picked })
               : setPattern(movePattern(pattern, picked))
           }
           onClose={() => setPicking(undefined)}
@@ -177,27 +219,47 @@ export function RepeatFields({
   );
 }
 
-type StepButtonProps = {
-  icon: ComponentProps<typeof Ionicons>['name'];
-  label: string;
-  disabled: boolean;
-  onPress: () => void;
-};
+type WeekdaysProps = { chosen: Weekday[]; onChange: (chosen: Weekday[]) => void };
 
-function StepButton({ icon, label, disabled, onPress }: StepButtonProps) {
-  const themeColors = useThemeColors();
+/** Seven circles, in the order of the phone's week. */
+function Weekdays({ chosen, onChange }: WeekdaysProps) {
+  const { language } = useI18n();
+  const all = Array.from(
+    { length: 7 },
+    // Android counts from Sunday, and patterns from Monday.
+    (_, index) => (((readFirstWeekday() + 5 + index) % 7) + 1) as Weekday,
+  );
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      className={`h-touch w-touch items-center justify-center rounded-full border border-line bg-surface active:opacity-60 ${
-        disabled ? 'opacity-40' : ''
-      }`}
-    >
-      <Ionicons name={icon} size={22} color={themeColors.accent} accessible={false} />
-    </Pressable>
+    <View className="flex-row gap-1 border-b border-line py-3">
+      {all.map((weekday) => {
+        const isChosen = chosen.includes(weekday);
+        const others = chosen.filter((other) => other !== weekday);
+        return (
+          <Pressable
+            key={weekday}
+            accessibilityRole="checkbox"
+            accessibilityLabel={weekdayName(weekday, language)}
+            accessibilityState={{ checked: isChosen }}
+            onPress={() => {
+              // The last one stays: a week without days would never repeat.
+              if (isChosen && others.length === 0) return;
+              onChange(isChosen ? others : [...others, weekday]);
+            }}
+            className={`h-touch flex-1 items-center justify-center rounded-full active:opacity-60 ${
+              isChosen ? 'bg-accent' : 'bg-surface'
+            }`}
+          >
+            <Text
+              variant="label"
+              tone={isChosen ? 'on-accent' : 'ink'}
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.15}
+            >
+              {shortWeekday(weekday, language)}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }

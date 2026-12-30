@@ -2,6 +2,7 @@ import type { Nodes, PhrasingContent } from 'mdast';
 
 import { listTasks } from './list-tasks';
 import { parseMarkdown } from './parse-markdown';
+import { FULL_WIDTH, readPhotoLook } from './photo-look';
 
 /**
  * Where the user's pictures are in a text. One is written as an ordinary image, such as
@@ -25,7 +26,10 @@ export const listPhotoIds = (markdown: string): string[] =>
 function coverOf(node: Nodes | undefined): string | undefined {
   if (node?.type !== 'paragraph') return undefined;
   const [only, ...others] = node.children;
-  return only?.type === 'image' && others.length === 0 ? photoIdOf(only.url) : undefined;
+  if (only?.type !== 'image' || others.length > 0) return undefined;
+  // A smaller one stands between the words, also at the top.
+  const { width } = readPhotoLook(only.title) ?? { width: FULL_WIDTH };
+  return width === FULL_WIDTH ? photoIdOf(only.url) : undefined;
 }
 
 export type CoverAndText = { cover?: string; text: string };
@@ -42,10 +46,14 @@ export function splitCover(markdown: string): CoverAndText {
   return { cover, text: markdown.slice(0, start) + after };
 }
 
-/** Gives a text this cover, or none. Changes nothing else in it. */
+/** Gives a text this cover, or none, instead of the one it has. Changes nothing else in it. */
 export function writeCover(markdown: string, cover: string | undefined): string {
   const { text } = splitCover(markdown);
-  if (!cover) return text;
+  return cover ? addCover(text, cover) : text;
+}
+
+/** Puts a cover above a text without one. A photo at its top stays, below the cover. */
+export function addCover(text: string, cover: string): string {
   const [first] = parseMarkdown(text).children;
   const detailsEnd = first?.type === 'yaml' ? first.position?.end.offset : undefined;
   if (detailsEnd !== undefined) {

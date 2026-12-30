@@ -1,4 +1,4 @@
-import { reminderMoment } from '@/features/reminders/reminders';
+import { DEFAULT_REMINDER, reminderMoment } from '@/features/reminders/reminders';
 
 import { findPlanError, firstOf, type PlanChoice, type PlanError } from './plan';
 
@@ -13,4 +13,15 @@ export function findPlanProblems(choice: PlanChoice, now: Date): PlanProblems {
   const isReminderPast =
     !error && !repeat && reminder !== null && reminderMoment(plan, reminder) <= now;
   return { error, isReminderPast };
+}
+
+/**
+ * The reminder that Dayflow suggests, until the user chooses one. For something that begins in a
+ * few minutes, that is its start: a warning about a reminder that nobody chose helps nobody.
+ */
+export function withSuggestedReminder(choice: PlanChoice, now: Date): PlanChoice {
+  if (!choice.suggestsReminder) return choice;
+  const usual = { ...choice, reminder: DEFAULT_REMINDER };
+  const reminder = findPlanProblems(usual, now).isReminderPast ? 0 : DEFAULT_REMINDER;
+  return reminder === choice.reminder ? choice : { ...choice, reminder };
 }

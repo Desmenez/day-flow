@@ -9,9 +9,11 @@ type SearchFieldProps = {
   /** Shown while it is empty, and read by screen readers. */
   label: string;
   onChange: (value: string) => void;
+  /** Opens the keyboard at once. */
+  autoFocus?: boolean;
 };
 
-export function SearchField({ value, label, onChange }: SearchFieldProps) {
+export function SearchField({ value, label, onChange, autoFocus }: SearchFieldProps) {
   const { t } = useI18n();
   const themeColors = useThemeColors();
   return (
@@ -19,6 +21,7 @@ export function SearchField({ value, label, onChange }: SearchFieldProps) {
       <Ionicons name="search" size={20} color={themeColors['ink-muted']} accessible={false} />
       <TextInput
         value={value}
+        autoFocus={autoFocus}
         onChangeText={onChange}
         placeholder={label}
         accessibilityLabel={label}

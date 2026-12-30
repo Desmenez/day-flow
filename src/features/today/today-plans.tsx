@@ -1,143 +1,246 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { Appear, Glide } from '@/components/ui/motion';
+import { MoreButton } from '@/components/ui/more-button';
+import { Appear, Glide, SoftSwap } from '@/components/ui/motion';
 import { Text } from '@/components/ui/text';
 import type { ActivitySummary } from '@/db/repositories/activity-repository';
-import {
-  ActivityList,
-  ActivityRow,
-  Timeline,
-  type RowDetail,
-} from '@/features/activities/activity-list';
+import { ActivityRow, Timeline, type RowDetail } from '@/features/activities/activity-list';
 import { NextActivity } from '@/features/activities/next-activity';
-import { NowLine } from '@/features/activities/now-line';
-import { movePlanTo, planOf, isLong } from '@/features/activities/plan';
-import { groupSameTime, withMoments } from '@/features/activities/same-time';
+import { foldedOf } from '@/features/activities/same-time';
 import { SameTimeBox } from '@/features/activities/same-time-box';
-import { useDescribePlan } from '@/features/activities/use-describe-plan';
-import { describeNight } from '@/features/calendar/night';
 import type { LabelledCategory } from '@/features/templates/use-categories';
-import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useI18n } from '@/i18n/use-i18n';
-import { formatMoment } from '@/utils/format-date';
-import { dateOf, timeOf, toWallTime } from '@/utils/wall-time';
+
+import { ActivitySheet } from './activity-sheet';
+import { countEntries, type TodayEntry } from './arrange-today';
+import { useDescribeToday } from './use-describe-today';
+import { useShowsSlideHint, type Finishing } from './use-finishing';
+
+/** How many places are visible below the large card, and how many activities of tomorrow. */
+const SHOWN = 3;
+
+type Categories = ReadonlyMap<string, LabelledCategory>;
 
 type TodayPlansProps = {
-  inProgress: ActivitySummary[];
-  overdue: ActivitySummary[];
-  /** In time order, so the first one is what to do now or next. */
-  today: ActivitySummary[];
-  categories: ReadonlyMap<string, LabelledCategory>;
+  first?: TodayEntry;
+  later: readonly TodayEntry[];
+  categories: Categories;
+  actionsFor: Finishing['actionsFor'];
 };
 
-/** What is still to do today: started, overdue, next and later. */
-export function TodayPlans({ inProgress, overdue, today, categories }: TodayPlansProps) {
-  const { t, language } = useI18n();
-  const themeColors = useThemeColors();
-  const { now, timeZone, describePlan } = useDescribePlan();
-  const [first, ...later] = groupSameTime(withMoments(today), now);
-  const [next, ...others] = first ?? [];
-  const order = new Map(
-    [...inProgress, ...overdue, ...today].map((activity, index) => [activity.id, index]),
-  );
-  const rowIndex = (id: string) => order.get(id) ?? 0;
+/** What to do now or next on a large card, and the few after it. The others are folded. */
+export function TodayPlans({ first, later, categories, actionsFor }: TodayPlansProps) {
+  const { t } = useI18n();
+  const showsHint = useShowsSlideHint();
+  const [isOpen, setIsOpen] = useState(false);
+  const { nightOf, describeRunning, describePlanned } = useDescribeToday();
+  const folded = foldedOf(later.length, SHOWN);
+  const visible = later.slice(0, later.length - folded);
+  const hidden = later.slice(later.length - folded);
 
-  const describeProgress = ({
-    totalItems,
-    checkedItems,
-    startedAt,
-  }: ActivitySummary): RowDetail => ({
-    isRunning: true,
-    text: [
-      totalItems > 0 && t('activity.progress', { checked: checkedItems, total: totalItems }),
-      startedAt &&
-        t('activity.startedAt', { time: formatMoment(startedAt, { language, timeZone }) }),
-    ]
-      .filter(Boolean)
-      .join(' · '),
-  });
-  const nightOf = (activity: ActivitySummary) => {
-    const plan = planOf(activity);
-    if (!plan) return undefined;
-    const date = dateOf(toWallTime(now, timeZone));
-    const item = { ...movePlanTo(plan, timeZone), isLong: isLong(plan) };
-    return describeNight(item, date, { today: date, language, t });
-  };
-  const describeTime = (activity: ActivitySummary): RowDetail => {
-    const plan = describePlan(activity);
-    if (!plan) return { text: '' };
-    const icon = activity.seriesId ? 'repeat' : undefined;
-    if (plan.state === 'overdue') {
-      const time = plan.day === t('plan.today') ? plan.time : `${plan.day}, ${plan.time}`;
-      return { text: `${t('today.overdue')} · ${time}`, tone: 'danger', icon, isHollow: true };
-    }
-    const night = nightOf(activity);
-    const time = night?.from ?? describePlan(activity, night !== undefined)?.time ?? '';
-    if (plan.state === 'now') {
-      return { text: `${t('plan.now')} · ${time}`, tone: 'accent', icon, night };
-    }
-    return { text: time, icon, night };
-  };
-  const row = (activity: ActivitySummary, on: 'canvas' | 'surface' = 'canvas') => (
+  const row = (activity: ActivitySummary, detail: RowDetail, on?: 'surface') => (
     <ActivityRow
       key={activity.id}
       activity={activity}
       category={categories.get(activity.categoryId)}
-      detail={describeTime(activity)}
+      detail={detail}
       on={on}
+      slide={actionsFor(activity)}
     />
   );
+  const place = (entry: TodayEntry): ReactNode => {
+    if (entry.kind === 'running') return row(entry.activity, describeRunning(entry.activity));
+    const [only] = entry.group;
+    if (entry.group.length === 1 && only) return row(only.activity, describePlanned(only.activity));
+    return (
+      <SameTimeBox
+        key={only?.activity.id}
+        group={entry.group}
+        categories={categories}
+        renderRow={({ activity }) => row(activity, describePlanned(activity), 'surface')}
+      />
+    );
+  };
 
   return (
-    <Glide>
-      <ActivityList
-        title={t('activity.inProgress')}
-        activities={inProgress}
-        categories={categories}
-        describe={describeProgress}
-      />
-      {overdue.length + today.length > 0 ? (
-        <Timeline>
-          {overdue.map((activity) => (
-            <Appear key={activity.id} index={rowIndex(activity.id)}>
-              {row(activity)}
-            </Appear>
-          ))}
-          <NowLine time={timeOf(toWallTime(now, timeZone))} />
-          {next ? (
-            <Appear key={next.activity.id} index={rowIndex(next.activity.id)}>
-              <NextActivity
-                next={next}
-                others={others}
-                categories={categories}
-                night={nightOf(next.activity)}
-              />
-            </Appear>
+    <>
+      <FirstCard first={first} categories={categories} nightOf={nightOf} />
+      {later.length > 0 ? (
+        <Glide>
+          <Heading>{t('today.later')}</Heading>
+          {showsHint ? (
+            <Text variant="detail" className="px-gutter pb-1">
+              {t('today.slide.hint')}
+            </Text>
           ) : null}
-          {later.map((group) =>
-            group.slice(0, 1).map(({ activity }) => (
-              <Appear key={activity.id} index={rowIndex(activity.id)}>
-                {group.length > 1 ? (
-                  <SameTimeBox
-                    group={group}
-                    categories={categories}
-                    renderRow={(entry) => row(entry.activity, 'surface')}
-                  />
-                ) : (
-                  row(activity)
-                )}
+          <Timeline>
+            {visible.map((entry, index) => (
+              <Appear key={keyOf(entry)} index={index + 1}>
+                {place(entry)}
               </Appear>
-            )),
-          )}
-        </Timeline>
+            ))}
+            {isOpen && folded > 0 ? <SoftSwap>{hidden.map(place)}</SoftSwap> : null}
+          </Timeline>
+          {folded > 0 ? (
+            <View className="px-gutter">
+              <MoreButton
+                label={
+                  isOpen ? t('common.less') : t('today.showMore', { count: countEntries(hidden) })
+                }
+                isOpen={isOpen}
+                onPress={() => setIsOpen(!isOpen)}
+              />
+            </View>
+          ) : null}
+        </Glide>
       ) : null}
-      <View className="flex-row items-center justify-center gap-2.5 px-gutter py-6">
-        <Ionicons name="moon" size={18} color={themeColors['ink-muted']} accessible={false} />
-        <Text tone="muted" className="shrink">
-          {t('today.end')}
-        </Text>
-      </View>
+    </>
+  );
+}
+
+const keyOf = (entry: TodayEntry): string | undefined =>
+  entry.kind === 'running' ? entry.activity.id : entry.group[0]?.activity.id;
+
+type FirstCardProps = Pick<TodayPlansProps, 'first' | 'categories'> &
+  Pick<ReturnType<typeof useDescribeToday>, 'nightOf'>;
+
+function FirstCard({ first, categories, nightOf }: FirstCardProps) {
+  if (!first) return null;
+  if (first.kind === 'running') {
+    return (
+      <Appear key={first.activity.id}>
+        <NextActivity next={{ activity: first.activity }} others={[]} categories={categories} />
+      </Appear>
+    );
+  }
+  const [next, ...others] = first.group;
+  return next ? (
+    <Appear key={next.activity.id}>
+      <NextActivity
+        next={next}
+        others={others}
+        categories={categories}
+        night={nightOf(next.activity)}
+      />
+    </Appear>
+  ) : null;
+}
+
+type MissedTodayProps = {
+  activities: readonly ActivitySummary[];
+  categories: Categories;
+  finishing: Finishing;
+  actionsFor: Finishing['actionsFor'];
+};
+
+/**
+ * What is left of today, by its name: as a number, the plan of today was mistaken for the one of
+ * tomorrow. The first few are here, and all of them in a window.
+ */
+export function MissedToday({ activities, categories, finishing, actionsFor }: MissedTodayProps) {
+  const { t } = useI18n();
+  const { describeMissed } = useDescribeToday();
+  const [isOpen, setIsOpen] = useState(false);
+  // Otherwise, undoing the last one later would open the window again.
+  if (isOpen && activities.length === 0) setIsOpen(false);
+  if (activities.length === 0) return null;
+  const folded = foldedOf(activities.length, SHOWN);
+  return (
+    <Glide>
+      <Heading tone="danger">{t('today.missed')}</Heading>
+      <Timeline>
+        {activities.slice(0, activities.length - folded).map((activity, index) => (
+          <Appear key={activity.id} index={index + 1}>
+            <ActivityRow
+              activity={activity}
+              category={categories.get(activity.categoryId)}
+              detail={describeMissed(activity)}
+              slide={actionsFor(activity)}
+            />
+          </Appear>
+        ))}
+      </Timeline>
+      {folded > 0 ? (
+        <View className="px-gutter">
+          <MoreButton
+            label={t('today.showMore', { count: folded })}
+            isOpen={false}
+            onPress={() => setIsOpen(true)}
+          />
+        </View>
+      ) : null}
+      {isOpen ? (
+        <ActivitySheet
+          title={t('today.missed')}
+          hint={t('today.notFinished.hint')}
+          activities={activities}
+          categories={categories}
+          describe={describeMissed}
+          finishing={finishing}
+          canSkipAll
+          onClose={() => setIsOpen(false)}
+        />
+      ) : null}
     </Glide>
+  );
+}
+
+type TomorrowPlansProps = {
+  /** What is left first, and then what was completed early. */
+  activities: readonly ActivitySummary[];
+  categories: Categories;
+  describe: (activity: ActivitySummary) => RowDetail;
+  actionsFor: Finishing['actionsFor'];
+  /** Opens the day itself. */
+  onOpen: () => void;
+};
+
+/** The first ones of tomorrow, for when little is left today. */
+export function TomorrowPlans({
+  activities,
+  categories,
+  describe,
+  actionsFor,
+  onOpen,
+}: TomorrowPlansProps) {
+  const { t } = useI18n();
+  if (activities.length === 0) return null;
+  const folded = foldedOf(activities.length, SHOWN);
+  return (
+    <Glide>
+      <Heading>{t('plan.tomorrow')}</Heading>
+      <Timeline>
+        {activities.slice(0, activities.length - folded).map((activity, index) => (
+          <Appear key={activity.id} index={index + 1}>
+            <ActivityRow
+              activity={activity}
+              category={categories.get(activity.categoryId)}
+              detail={describe(activity)}
+              slide={
+                activity.status === 'planned' ? actionsFor(activity, { canDone: false }) : undefined
+              }
+            />
+          </Appear>
+        ))}
+      </Timeline>
+      {folded > 0 ? (
+        <View className="px-gutter">
+          <MoreButton
+            label={t('today.showMore', { count: folded })}
+            isOpen={false}
+            onPress={onOpen}
+          />
+        </View>
+      ) : null}
+    </Glide>
+  );
+}
+
+function Heading({ children, tone }: { children: string; tone?: 'danger' }) {
+  return (
+    <Text variant="label" tone={tone} accessibilityRole="header" className="px-gutter pb-1 pt-3">
+      {children}
+    </Text>
   );
 }

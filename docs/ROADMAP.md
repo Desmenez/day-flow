@@ -20,6 +20,155 @@
 | After M9  | Mini apps that work offline (decision 79)                                     | Done   |
 | After M9  | Mini apps remember what the user did (decision 80)                            | Done   |
 | After M9  | Weather, maps, photos and currency in a plan (decision 81)                    | Done   |
+| After M9  | Editor of parts, without Markdown signs (decision 93)                         | Trying |
+
+## Editor of parts (2026-12-29)
+
+Asked for by the owner: change a plan on the phone without Markdown signs (decisions 93 and 94). This is step 1 of the plan. Step 2, graphs and diagrams, and step 3, the same editor in the Library, aren't approved yet.
+
+- New activity, Edit activity and one activity of an AI's answer use the same page: title, cover, time, repeat, reminder, category, and the parts of the plan
+- Parts are moved by pulling them or with buttons, and so are the rows in a card
+- A photo can have any size, stand left, in the middle or right, and have words beside it
+- Everything the app can show can be added: words, lists, nutrition, tables, photos, maps, weather, currency and 12 tools
+- Undo, and "Edit as .md"
+- No change to the database, and no new package
+
+Checked on the computer: every answer of an AI and every ready-made template that the tests have is read and written back without a change, and the page was used by a test for each part.
+
+Checked on the phone, in Dayflow Test: adding parts, typing with formatting, pulling parts and rows, a table, a photo (added, made smaller at its corner, put on the left, words beside it), the .md text and back, time, repeat and reminder, saving, opening again, and "This and later" of a repeat, which left the date before it as it was. The editor, the Add menu and the time window were seen in Thai in the light look, also with text at 1.5 times the size.
+
+The phone showed what the tests on the computer couldn't, and all of it was corrected: the cursor jumped into another field after "Done", the keyboard came back for the title, "Add" closed the app after a text field was gone, a line was hidden above the keyboard, a new row wasn't seen, "Words beside it" did nothing if the words were above the photo, the words beside a photo began with a space, the handle wasn't at the corner of a photo next to many words, and looking at a photo counted as a change.
+
+Not tried on the phone: every one of the tools and online parts, an activity of an AI's answer, and a photo from the camera.
+
+### Setting a time made simpler
+
+Asked for by the owner after trying the editor (decision 95), and in the same trial.
+
+- A button and a small window each for Time, Repeat and Reminder. Event is one tap.
+- The time is a start and an end, each with a date and a time, to the minute (decision 96). At first it was a day, a start and a length, with steps of 15 minutes, which the owner found not exact enough.
+- The windows first draw themselves out of sight and then slide up, because the owner saw them lag.
+- Event fills its star with a small effect. A box that explained events was tried and removed: the owner found it rough.
+- The same on the screens for planning from the Library, changing a time, importing a file and an activity of an AI's answer
+- No change to the database, and no new package
+
+The start and end with their wheels and month, and the new way the windows slide up, are installed in Dayflow Test but weren't tried on the phone: the owner tests them. A test on the computer used them.
+
+Checked on the phone before that, in Dayflow Test: a new activity with each of the windows, an event that repeats every year, saved, the effect of Event frame by frame, and planning from the Library. The new activity was also seen in Thai.
+
+Not tried on the phone: a plan of several days in the new window, changing the time of a saved repeat, importing a file, an activity of an AI's answer, larger text and the light look. A test on the computer used the time screen, also for a repeat.
+
+## What comes next is first on Today (2026-12-29)
+
+Asked for by the owner, and in the same trial as the editor (decision 97). The next activity is on top, the next 3 below it, and tomorrow when little is left. Overdue ones, trips, the next event and what is done are a line each. "Skip all" clears what isn't finished, after a question. No change to the database, and no new package.
+
+Checked on the computer: a test opened the page on an empty day, with something started, in the evening with four not finished and a trip, and with nine plans, and tapped through it. Not tried on the phone: the owner tests it.
+
+## A simpler New activity, with an AI first (2026-12-29)
+
+Asked for by the owner, and in the same trial as the editor (decision 98). New activity asks one question and has three ways to begin, with an AI first. The rest is in "More". "Plan with AI" is three steps, and "Ask my AI" opens Android's list of apps with the question. No change to the database, and no new package.
+
+Checked on the computer: a test used both pages, from the question to a saved answer. Not tried on the phone: the owner tests it. It isn't known yet which AI apps put the question in their message box.
+
+## Save as the large button (2026-12-29)
+
+Asked for by the owner, and in the same trial as the editor (decision 99). Save is at the bottom of New activity and Edit activity, with a quieter "Add" beside it, and "Edit as .md" is in "More". No change to the database, and no new package.
+
+Checked on the computer: a test used the page for a new activity, an existing one, one date of a repeat, one whose time can't change, and one of an AI's answer. Not tried on the phone: the owner tests it.
+
+## Copy as .md (2026-12-29)
+
+Asked for by the owner. The window of the share button of an activity and a template has "Copy as .md", in the place of "Save to this phone", which the owner didn't need. It copies exactly what the file has, with the details at the top, so it can be imported again. ZIP files and backups can't be copied, so they keep "Save to this phone".
+
+Checked on the computer. Not tried on the phone: the owner tests it.
+
+## Alarms (2026-12-29)
+
+A reminder can be an alarm that rings until the user answers it. Asked for by the owner, and chosen from a picture. See decision 100.
+
+- The Reminder window asks "How?": Notification or Alarm
+- The first alarm opens a page with what the phone has to allow, and "Try it: ring in 10 seconds". Later it is in Settings, as "Set up alarms"
+- An alarm fills the screen, also over the lock screen, with Start, Snooze and Stop. While the phone is used, it is a bar at the top
+- Without an answer it rings for 5 minutes and tries again after 5, three times at most. Then a notification says that it was missed
+- Alarms are set again after a restart of the phone
+- An activity's .md file and backups keep the choice. Plan with AI always gives notifications
+
+| Check                                               | Result                                                                      |
+| --------------------------------------------------- | --------------------------------------------------------------------------- |
+| Type checking, linting and tests                    | Passed                                                                      |
+| A first test alarm rings and fills the screen       | Passed on the phone: the owner heard it, and Android's log shows the screen |
+| An alarm of an activity rings, and Start starts it  | Passed on the phone, tried by the owner                                     |
+| Snooze, ringing again, two at once                  | Not tried on the phone                                                      |
+| After a restart, or a night without opening Dayflow | Not tried on the phone                                                      |
+
+After a restart, alarms are set again only once the phone has been unlocked.
+
+The owner then asked for the installed app to be updated, now version code 23. It has everything of the `feat/block-editor` branch: the editor of parts, the windows for time, repeat and reminder, the new Today and New activity pages, and alarms. It opened without errors. Alarms were not tried there yet.
+
+## Edit a repeat without a question (2026-12-30)
+
+Asked for by the owner (decision 107). No change to the database, and no new package.
+
+Tried on the phone in Dayflow Test, in English and the dark theme, with a plan for every day: editing the title from a date two days ahead changed today's too, editing one that was started changed the later ones and "Undo start" still worked after it, and a time that was over for today moved only the later dates. The Time page and Edit in the Library opened at once, and Delete still asked. Not tried: a copy of a template, Thai, the light theme, large text and a screen reader.
+
+The owner then asked for the installed app to be updated, now version code 27. It kept its data and opened without errors. Edit was opened there and closed without saving.
+
+## No Start before the day of a plan (2026-12-30)
+
+Asked for by the owner, who thought that completing today's plan also completed tomorrow's (decision 106). It didn't, but the page showed it so. No change to the database, and no new package.
+
+Tried on the phone in Dayflow Test, in English and the dark theme, with a plan for every day whose date of tomorrow had been started in the version before: the large card had the one of today, tomorrow's could be undone and then had no Start, and Friday's named its day. "Undo start" asked first when a step was ticked, and cleared it. In Thai, only the page of a started activity was looked at. Not tried: an alarm around midnight, the light theme, large text and a screen reader.
+
+The owner then asked for the installed app to be updated, now version code 26. It kept its data and opened without errors. The plan of tomorrow that had been started moved from the large card to Tomorrow, as "In progress". Only Today was looked at there.
+
+## What is left of today, by name (2026-12-30)
+
+Asked for by the owner, who took the plan of tomorrow for the one of today (decision 105). No change to the database, and no new package. Tried on the phone in Dayflow Test, in English and the dark theme: the names below what comes later, "Show 3 more", the list of earlier days, and sliding one to Done with Undo, which changed the count and back.
+
+The owner then asked for the installed app to be updated, now version code 25. It kept its data and opened without errors, and showed the mix-up of that morning as it was meant: the plan of today by name, the one of tomorrow as "Done early", and "0 of 1 done". Not tried: Thai, the light theme, large text, a screen reader, and "Skip all" since it moved to its own file.
+
+## Library with everything (2026-12-30)
+
+Asked for by the owner, who chose large buttons from three drawings (decision 104). Library now has every plan, template and finished activity, with a menu for each one: edit, time, copy, delete, save as template and share. Every activity that isn't finished can be edited, also a copy of a template. No change to the database, and no new package.
+
+Tried on the phone in Dayflow Test, in English and the dark theme: every page, the menu for a plan, a template and something done, copying, deleting, the question about the dates of a repeat, the search of the Library, the filter being opened, "Save as template", and saving an edited copy of a template. Not tried there: the search inside a group, choosing a category, Thai, the light theme, large text and a screen reader. In the installed app since version code 24.
+
+The owner asked for the installed app to be updated, now version code 24. It kept its data and opened without errors. Only Today and the main page of Library were looked at there.
+
+## Sliding a row on Today (2026-12-30)
+
+Asked for by the owner: to the right for Done, to the left for Skip, with Undo (decision 102). No change to the database, and no new package.
+
+Tried on the phone in Dayflow Test, in English and the dark theme: both directions, letting go early, Undo, a row in a box of the same time, the list of what isn't finished, and scrolling that begins on a row. The owner then asked for the colour to change softly instead of at once, which was seen on the phone in both directions. This showed that rows became 4 dp lower when they were measured again, which is corrected. Not tried there: Thai, the light theme, large text, a screen reader, the rows of tomorrow, and one that passes midnight.
+
+Then the owner asked for a row to be held first, and for a fast swipe to change the day. Tried on the phone in the same way: a fast swipe on a row, on the large card and between them, one on the week strip, holding and letting go, holding and sliding, Skip with Undo, a tap, scrolling, and the swipe in Calendar, which now has the same code. This showed that a fast swipe in the list of what isn't finished opened the activity, which is corrected.
+
+After trying it, the owner wanted the speed to decide instead of holding: a slow finger slides the row, a fast one changes the day. On the phone, two fast speeds on a row changed the day. A swipe that began slowly and became fast skipped the activity, so the time it takes counts now too. That correction, and slow slides since the change, weren't tried on the phone, because the owner tries them.
+
+In the installed app since version code 24.
+
+## A blank page for a new activity (2026-12-30)
+
+Asked for by the owner: "Write my own steps" is now "Start with a blank page" and adds nothing by itself (decision 98). No change to the database, and no new package. In the installed app since version code 24.
+
+## Pages that slide in Calendar (2026-12-30)
+
+Asked for by the owner (decision 103). No change to the database, and no new package. Tried on the phone in Dayflow Test, in English and the dark theme: slow and fast swipes in all three views, two quick ones, the arrows, "Back to today", changing the view, the strip of the days and scrolling. Between 5 and 7 in 100 frames came late. Not tried there: Thai, the light theme, large text, and a phone that is set to remove animations. In the installed app since version code 24.
+
+## Bugs found in version code 23 (2026-12-30)
+
+Looked for by reading the new code and trying it with tests. Each bug below was seen in a test before it was corrected, except the one about several days, which was read in the code. No change to the database, and no new package.
+
+- Opening a step or an ingredient and closing it rewrote its list, because its text field tells its text when it appears: empty lines between rows were lost, and steps numbered 1, 2, 3 all became 1. Now nothing changes unless the user changes something
+- Changing one row did the same to the other rows. They now keep their numbers and the space between them, and what is inside a row stays inside it
+- A reminder that came while Dayflow was setting reminders was taken away at once. An alarm would have stopped ringing
+- "Let AI plan it" with a time of several days told the AI only the first day
+
+The owner then found that a photo at the top of a plan wasn't on Today. A wide one there is now the cover (decision 101). Seen on the phone, in Dayflow Test, with the owner's own photo. Adding a new one and saving it wasn't tried there.
+
+Not changed: with one activity today that was missed, Today shows the same activity of tomorrow under "Tomorrow", and today's only as "1 not finished". Calendar opens the one of today, so the two look different. The owner saw a drawing with rows for what was missed today, and chose to keep the page as it is (decision 97).
+
+Checked on the computer, and installed in Dayflow Test. Not tried on the phone yet. In the installed app since version code 24.
 
 ## A small time box on an activity (2026-12-29)
 

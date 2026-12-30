@@ -25,4 +25,7 @@ export function setCalendarPosition(next: Position): void {
 /** Moves the calendar to a date, and keeps its view. */
 export const showInCalendar = (date: string): void => setCalendarPosition({ ...position, date });
 
-export const useCalendarPosition = (): Position => useSyncExternalStore(subscribe, () => position);
+export const getCalendarPosition = (): Position => position;
+
+export const useCalendarPosition = (): Position =>
+  useSyncExternalStore(subscribe, getCalendarPosition);

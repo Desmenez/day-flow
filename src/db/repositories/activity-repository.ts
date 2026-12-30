@@ -9,6 +9,7 @@ import {
   gt,
   gte,
   inArray,
+  isNotNull,
   isNull,
   like,
   lt,
@@ -130,6 +131,7 @@ export type NewActivity = {
   reminderMinutes: number | null;
   repeat: Repeat | null;
   isEvent?: boolean;
+  isAlarm?: boolean;
 } & ({ template: Template; own?: undefined } | { template?: undefined; own: OwnContent });
 
 const planColumns = ({ start, end, timeZone }: Plan) => ({
@@ -155,6 +157,7 @@ export type Content = Pick<
 type PlanColumns = ReturnType<typeof planColumns> & {
   reminderMinutes: number | null;
   isEvent: boolean;
+  isAlarm: boolean;
 };
 
 /** Dates of a repeat that have their own row but weren't started, from `from` on. */
@@ -166,7 +169,7 @@ const plannedFrom = (seriesId: string, from: string) =>
   );
 
 export function createActivityRepository(
-  db: Database,
+  db: Database | Transaction,
   { createId, readChecks, now = () => new Date() }: Dependencies,
 ) {
   function insertItems(tx: Transaction, activityId: string, items: ChecklistItemInput[]) {
@@ -221,11 +224,22 @@ export function createActivityRepository(
     reminderMinutes: number | null,
     repeat: Repeat | null,
     isEvent: boolean,
+    isAlarm: boolean,
   ): string {
     if (repeat) {
-      return addSeries(tx, { createId, now }, content, when, reminderMinutes, repeat, isEvent);
+      return addSeries(
+        tx,
+        { createId, now },
+        content,
+        when,
+        reminderMinutes,
+        repeat,
+        isEvent,
+        isAlarm,
+      );
     }
-    const values = { status: 'planned', ...planColumns(when), reminderMinutes, isEvent } as const;
+    const reminder = { reminderMinutes, isAlarm };
+    const values = { status: 'planned', ...planColumns(when), ...reminder, isEvent } as const;
     return insertActivity(tx, content, checked, values, now());
   }
 
@@ -278,7 +292,10 @@ export function createActivityRepository(
     if (isSame) tx.delete(activities).where(eq(activities.id, row.id)).run();
   }
 
-  /** Replaces an unfinished activity's text and checkboxes. A template only updates its copies. */
+  /**
+   * Replaces an unfinished activity's text and checkboxes. A template only updates its copies. The
+   * user's own text can replace a copy too, which then no longer follows its template.
+   */
   function replaceContent(id: string, content: Content, items: ChecklistItemInput[]) {
     const { templateId } = content;
     runInTransaction(db, (tx) => {
@@ -290,9 +307,7 @@ export function createActivityRepository(
           and(
             eq(activities.id, id),
             inArray(activities.status, UNFINISHED),
-            templateId === null
-              ? eq(activities.templateRevision, OWN_REVISION)
-              : eq(activities.templateId, templateId),
+            templateId === null ? undefined : eq(activities.templateId, templateId),
           ),
         )
         .returning({ id: activities.id })
@@ -319,18 +334,19 @@ export function createActivityRepository(
     return key && findPart(db, key.seriesId, key.date);
   }
 
-  /** Without `isEvent`, that stays as it is. */
+  /** Without `isEvent` or `isAlarm`, that stays as it is. */
   function setPlan(
     tx: Transaction,
     id: string,
     when: Plan,
     reminderMinutes: number | null,
     isEvent?: boolean,
+    isAlarm?: boolean,
   ) {
     addRow(tx, id);
     const changed = tx
       .update(activities)
-      .set({ ...planColumns(when), reminderMinutes, isEvent, updatedAt: now() })
+      .set({ ...planColumns(when), reminderMinutes, isEvent, isAlarm, updatedAt: now() })
       .where(and(eq(activities.id, id), eq(activities.status, 'planned')))
       .returning({ id: activities.id })
       .all();
@@ -466,6 +482,45 @@ export function createActivityRepository(
       return texts;
     },
 
+    /**
+     * Which of these activities have a text anywhere: in the title, the description or the plan.
+     * Also finds dates of repeats that have no row yet.
+     */
+    listMatching(ids: readonly string[], search: string): ReadonlySet<string> {
+      const text = search.trim();
+      if (!text || ids.length === 0) return new Set(ids);
+      const matches = (table: typeof activities | typeof recurrenceParts) =>
+        or(
+          contains(table.title, text),
+          contains(table.description, text),
+          containsInPlan(table.markdown, text),
+        );
+      const rows = db
+        .select({ id: activities.id, isMatch: sql<number>`${matches(activities)}` })
+        .from(activities)
+        .where(inArray(activities.id, [...ids]))
+        .all();
+      const found = new Set(rows.flatMap(({ id, isMatch }) => (isMatch ? id : [])));
+      const withRow = new Set(rows.map(({ id }) => id));
+      const { seriesId, startDate, endDate } = recurrenceParts;
+      const parts = db
+        .select({ seriesId, startDate, endDate })
+        .from(recurrenceParts)
+        .where(matches(recurrenceParts))
+        .all();
+      for (const id of ids) {
+        const key = withRow.has(id) ? undefined : readOccurrenceId(id);
+        const isInPart = parts.some(
+          (part) =>
+            part.seriesId === key?.seriesId &&
+            part.startDate <= key.date &&
+            (part.endDate === null || part.endDate >= key.date),
+        );
+        if (isInPart) found.add(id);
+      }
+      return found;
+    },
+
     /** Most recently completed or skipped first. */
     listFinishedSince(since: Date): ActivitySummary[] {
       return selectSummaries()
@@ -516,6 +571,16 @@ export function createActivityRepository(
         .select({ value: count() })
         .from(activities)
         .where(and(eq(activities.templateId, templateId), inArray(activities.status, FINISHED)))
+        .get();
+      return row?.value ?? 0;
+    },
+
+    /** How many activities were completed, without those that were skipped. */
+    countCompleted(): number {
+      const row = db
+        .select({ value: count() })
+        .from(activities)
+        .where(eq(activities.status, 'completed'))
         .get();
       return row?.value ?? 0;
     },
@@ -595,9 +660,10 @@ export function createActivityRepository(
       reminderMinutes: number | null,
       repeat: Repeat | null = null,
       isEvent = false,
+      isAlarm = false,
     ): string {
       return runInTransaction(db, (tx) =>
-        plan(tx, copyContent(template), checked, when, reminderMinutes, repeat, isEvent),
+        plan(tx, copyContent(template), checked, when, reminderMinutes, repeat, isEvent, isAlarm),
       );
     },
 
@@ -609,9 +675,35 @@ export function createActivityRepository(
       reminderMinutes: number | null,
       repeat: Repeat | null = null,
       isEvent = false,
+      isAlarm = false,
     ): string {
       return runInTransaction(db, (tx) =>
-        plan(tx, ownContent(content), checked, when, reminderMinutes, repeat, isEvent),
+        plan(tx, ownContent(content), checked, when, reminderMinutes, repeat, isEvent, isAlarm),
+      );
+    },
+
+    /**
+     * Plans another activity with the text of this one, whatever became of it. A copy of a
+     * template still follows it. `markdown` is the text without its ticks. Returns the new ID.
+     */
+    scheduleCopy(
+      id: string,
+      markdown: string,
+      when: Plan,
+      reminderMinutes: number | null,
+      repeat: Repeat | null = null,
+      isEvent = false,
+      isAlarm = false,
+    ): string {
+      const source = getRow(id) ?? getPart(id);
+      if (!source) throw new Error('This activity no longer exists');
+      const { templateId, templateRevision, title, description, categoryId } = source;
+      const { icon, color, durationMinutes } = source;
+      const copied = { templateId, templateRevision, title, description, categoryId };
+      const content = { ...copied, icon, color, durationMinutes, markdown };
+      const checked = readChecks(markdown);
+      return runInTransaction(db, (tx) =>
+        plan(tx, content, checked, when, reminderMinutes, repeat, isEvent, isAlarm),
       );
     },
 
@@ -621,17 +713,25 @@ export function createActivityRepository(
      */
     scheduleAll(items: readonly NewActivity[]): string[] {
       return runInTransaction(db, (tx) =>
-        items.map(({ template, own, when, reminderMinutes, repeat, isEvent = false }) => {
-          const content = template ? copyContent(template) : ownContent(own);
-          const checked = readChecks(content.markdown);
-          return plan(tx, content, checked, when, reminderMinutes, repeat, isEvent);
-        }),
+        items.map(
+          ({ template, own, when, reminderMinutes, repeat, isEvent = false, isAlarm = false }) => {
+            const content = template ? copyContent(template) : ownContent(own);
+            const checked = readChecks(content.markdown);
+            return plan(tx, content, checked, when, reminderMinutes, repeat, isEvent, isAlarm);
+          },
+        ),
       );
     },
 
     /** Changes the time and reminder of one activity that hasn't been started. */
-    changePlan(id: string, when: Plan, reminderMinutes: number | null, isEvent?: boolean): void {
-      runInTransaction(db, (tx) => setPlan(tx, id, when, reminderMinutes, isEvent));
+    changePlan(
+      id: string,
+      when: Plan,
+      reminderMinutes: number | null,
+      isEvent?: boolean,
+      isAlarm?: boolean,
+    ): void {
+      runInTransaction(db, (tx) => setPlan(tx, id, when, reminderMinutes, isEvent, isAlarm));
     },
 
     /** Makes a planned activity repeat. Returns the ID of the first date, which replaces it. */
@@ -641,6 +741,7 @@ export function createActivityRepository(
       reminderMinutes: number | null,
       repeat: Repeat,
       isEvent = false,
+      isAlarm = false,
     ): string {
       return runInTransaction(db, (tx) => {
         const removed = tx
@@ -669,6 +770,7 @@ export function createActivityRepository(
           reminderMinutes,
           repeat,
           isEvent,
+          isAlarm,
         );
         moveEntries(tx, id, firstId);
         return firstId;
@@ -686,14 +788,28 @@ export function createActivityRepository(
       reminderMinutes: number | null,
       repeat: Repeat,
       isEvent?: boolean,
+      isAlarm?: boolean,
     ): void {
       const dependencies = { createId, now };
       runInTransaction(db, (tx) =>
-        changePartsPlan(tx, dependencies, seriesId, from, when, reminderMinutes, repeat, isEvent),
+        changePartsPlan(
+          tx,
+          dependencies,
+          seriesId,
+          from,
+          when,
+          reminderMinutes,
+          repeat,
+          isEvent,
+          isAlarm,
+        ),
       );
     },
 
-    /** Changes the text of a repeat from the date `from` on, for dates without their own row. */
+    /**
+     * Changes the text of a repeat from the date `from` on, for dates without their own row. They
+     * no longer follow a template then.
+     */
     changeOwnSeries(seriesId: string, from: string, content: OwnContent): void {
       runInTransaction(db, (tx) =>
         changePartsContent(tx, { createId, now }, seriesId, from, ownContent(content)),
@@ -708,11 +824,17 @@ export function createActivityRepository(
     },
 
     /** Keeps this activity with this plan, and deletes the later dates that weren't started. */
-    stopRepeating(id: string, when: Plan, reminderMinutes: number | null, isEvent?: boolean): void {
+    stopRepeating(
+      id: string,
+      when: Plan,
+      reminderMinutes: number | null,
+      isEvent?: boolean,
+      isAlarm?: boolean,
+    ): void {
       const key = readOccurrenceId(id);
       if (!key) throw new Error('This activity does not repeat');
       runInTransaction(db, (tx) => {
-        setPlan(tx, id, when, reminderMinutes, isEvent);
+        setPlan(tx, id, when, reminderMinutes, isEvent, isAlarm);
         tx.delete(activities)
           .where(and(plannedFrom(key.seriesId, key.date), ne(activities.id, id)))
           .run();
@@ -744,6 +866,35 @@ export function createActivityRepository(
           .set({ status: 'in_progress', startedAt, updatedAt: startedAt })
           .where(and(eq(activities.id, id), eq(activities.status, 'planned')))
           .run();
+      });
+    },
+
+    /**
+     * Takes Start back, with the ticks as they were before it. Only for an activity with a plan,
+     * because one without it would then be nowhere.
+     */
+    undoStart(id: string): void {
+      runInTransaction(db, (tx) => {
+        const updatedAt = now();
+        const [undone] = tx
+          .update(activities)
+          .set({ status: 'planned', startedAt: null, updatedAt })
+          .where(
+            and(
+              eq(activities.id, id),
+              eq(activities.status, 'in_progress'),
+              isNotNull(activities.plannedStart),
+            ),
+          )
+          .returning()
+          .all();
+        if (!undone) return;
+        tx.delete(checklistItems).where(eq(checklistItems.activityId, id)).run();
+        const items = readChecks(undone.markdown).map((isChecked) => ({
+          checkedAt: isChecked ? updatedAt : null,
+        }));
+        insertItems(tx, id, items);
+        removeUnchangedRow(tx, undone);
       });
     },
 
@@ -809,11 +960,29 @@ export function createActivityRepository(
       finish(db, id, 'completed', ['in_progress']);
     },
 
+    /** Also for an activity that was never started. It then has no start time. */
+    completeNow(id: string): void {
+      runInTransaction(db, (tx) => {
+        addRow(tx, id);
+        finish(tx, id, 'completed', UNFINISHED);
+      });
+    },
+
     /** Also for an activity that was never started. */
     skip(id: string): void {
       runInTransaction(db, (tx) => {
         addRow(tx, id);
         finish(tx, id, 'skipped', UNFINISHED);
+      });
+    },
+
+    /** All of them or, if something goes wrong, none. */
+    skipAll(ids: readonly string[]): void {
+      runInTransaction(db, (tx) => {
+        for (const id of ids) {
+          addRow(tx, id);
+          finish(tx, id, 'skipped', UNFINISHED);
+        }
       });
     },
 
@@ -839,7 +1008,7 @@ export function createActivityRepository(
       replaceContent(id, copyContent(template), items);
     },
 
-    /** Changes the text of an activity the user wrote. Its plan stays. */
+    /** Gives an activity a text of the user's own, also a copy of a template. Its plan stays. */
     changeOwn(id: string, content: OwnContent, items: ChecklistItemInput[]): void {
       replaceContent(id, ownContent(content), items);
     },

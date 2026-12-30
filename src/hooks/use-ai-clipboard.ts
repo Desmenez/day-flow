@@ -8,7 +8,11 @@ import { useI18n } from '@/i18n/use-i18n';
 const MAX_LENGTH = 1024 * 1024;
 
 /** Copies a prompt for an AI assistant, and takes its answer from the clipboard. */
-export function useAiClipboard(prompt: string, onPaste: (text: string) => void) {
+export function useAiClipboard(
+  prompt: string,
+  onPaste: (text: string) => void,
+  onCopied?: () => void,
+) {
   const { t } = useI18n();
   const [copiedPrompt, setCopiedPrompt] = useState<string>();
 
@@ -16,6 +20,7 @@ export function useAiClipboard(prompt: string, onPaste: (text: string) => void) 
     try {
       await Clipboard.setStringAsync(prompt);
       setCopiedPrompt(prompt);
+      onCopied?.();
     } catch (error) {
       console.warn('Copying failed', error);
       Alert.alert(t('editor.paste.failed'));

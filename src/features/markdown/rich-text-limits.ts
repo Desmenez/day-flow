@@ -11,20 +11,26 @@ const INLINE = new Set([
   'link',
 ] satisfies Nodes['type'][] as string[]);
 
-/** A new line within a paragraph is kept only directly in it. */
-const isSimpleText = (node: Nodes, canBreak = false): boolean => {
+/**
+ * A new line within a paragraph is kept only directly in it. `canWrap` also allows one that is
+ * written without two spaces before it.
+ */
+const isSimpleText = (node: Nodes, canBreak = false, canWrap = false): boolean => {
   if (node.type === 'link' && node.title) return false;
   // The editor would join these lines, such as a step and its explanation.
   if (node.type === 'text' && node.value.includes('\n')) return false;
   if (!('children' in node)) return true;
   return node.children.every(
     (child) =>
-      (canBreak && child.type === 'break') || (INLINE.has(child.type) && isSimpleText(child)),
+      (canBreak && child.type === 'break') ||
+      (canWrap && child.type === 'text') ||
+      (INLINE.has(child.type) && isSimpleText(child)),
   );
 };
 
-function isSimpleBlock(node: RootContent): boolean {
-  if (node.type === 'paragraph') return isSimpleText(node, true);
+/** Whether the editor can hold this part of a text. */
+export function isSimpleBlock(node: RootContent, canWrap = false): boolean {
+  if (node.type === 'paragraph') return isSimpleText(node, true, canWrap);
   if (node.type === 'heading') return isSimpleText(node);
   if (node.type !== 'list') return false;
   const isTask = typeof node.children[0]?.checked === 'boolean';
@@ -44,4 +50,4 @@ function isSimpleBlock(node: RootContent): boolean {
  * pictures or lists inside lists, for example, and would turn them into plain lines.
  */
 export const fitsRichText = (markdown: string): boolean =>
-  parseMarkdown(markdown).children.every(isSimpleBlock);
+  parseMarkdown(markdown).children.every((node) => isSimpleBlock(node));

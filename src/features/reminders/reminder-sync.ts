@@ -62,18 +62,23 @@ export function createReminderSync({ phone, load, now = () => new Date(), onDone
       scheduled.filter((id) => !upcoming.has(id)),
       phone.cancel,
     );
-    // One that has arrived stays until the activity is started, changed or removed.
+    // One that has arrived stays until the activity is started, changed or removed. Its time may
+    // have come after this round began, and an alarm that rings would stop if it was dismissed.
     const shown = await list(phone.listShown);
+    const hasCome = (id: string) => past.has(id) || (upcoming.get(id)?.at ?? Infinity) <= now();
     await tryEach(
-      shown.filter((id) => !past.has(id)),
+      shown.filter((id) => !hasCome(id)),
       phone.dismiss,
     );
+    const known = new Set([...scheduled, ...shown]);
 
     for (const id of alreadySet.keys()) if (!upcoming.has(id)) alreadySet.delete(id);
     await tryEach(upcoming.keys(), async (id) => {
       const reminder = upcoming.get(id);
       const content = JSON.stringify(reminder);
       if (!reminder || alreadySet.get(id) === content) return;
+      // The phone had it, so setting it again now would only make it come twice.
+      if (known.has(id) && hasCome(id)) return;
       alreadySet.delete(id);
       await phone.schedule(reminder);
       alreadySet.set(id, content);

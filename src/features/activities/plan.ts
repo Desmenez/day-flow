@@ -40,6 +40,15 @@ export function planMoments({ start, end, timeZone }: Plan): { start: Date; end:
 export const isLong = ({ start, end }: Pick<Plan, 'start' | 'end'>): boolean =>
   minutesBetween(start, end) >= DAY_MINUTES;
 
+/** Today's date, and the phone's time zone. */
+export type Day = { today: string; timeZone: string };
+
+/** Whether a plan begins after today. It can't be started yet, and isn't among what is of today. */
+export function isForLater(activity: PlannedColumns, { today, timeZone }: Day): boolean {
+  const plan = planOf(activity);
+  return plan !== null && dateOf(movePlanTo(plan, timeZone).start) > today;
+}
+
 export type PlanState = 'upcoming' | 'now' | 'overdue';
 
 /** Where a plan that hasn't been started stands. It's overdue once its end has passed. */
@@ -108,15 +117,22 @@ export const setEndDate = (plan: Plan, date: string): Plan => ({
   end: withDate(plan.end, date),
 });
 
+export const lengthOf = ({ start, end }: Pick<Plan, 'start' | 'end'>): number =>
+  minutesBetween(start, end);
+
 /** When to do an activity, how often, and how many minutes before it to remind the user. */
 export type PlanChoice = {
   plan: Plan;
   reminder: number | null;
   repeat: Repeat | null;
+  /** The reminder rings until it is answered. Empty is no, or as it was. */
+  isAlarm?: boolean;
   /** Whether it is an event. Empty until the user says so, and then `isEventChoice` decides. */
   isEvent?: boolean;
   /** Whether a short plan that doesn't repeat is an event, as when the user writes it by hand. */
   eventByDefault?: boolean;
+  /** The reminder follows the time, because the user hasn't chosen one yet. */
+  suggestsReminder?: boolean;
 };
 
 /**

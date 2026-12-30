@@ -1,5 +1,7 @@
 import { toString } from 'mdast-util-to-string';
 
+import { readDoc } from '@/features/markdown/blocks/read-blocks';
+import { writeDoc } from '@/features/markdown/blocks/write-blocks';
 import { parseMarkdown } from '@/features/markdown/parse-markdown';
 import { isTaskList, readFacts, readNutrition, taskListKind } from '@/features/markdown/plan-parts';
 import { applyPaste, EMPTY_DRAFT } from '@/features/templates/template-draft';
@@ -388,6 +390,15 @@ function rowsOf(pasted: string) {
     }),
   );
 }
+
+it.each([haikuEn, sonnetEn, sonnetFull])('is the same after opening it in the editor', (pasted) => {
+  for (const { content } of rowsOf(pasted)) {
+    if (content.kind === 'template') continue;
+    const doc = readDoc(content.markdown, content.title);
+    expect(writeDoc(doc)).toBe(content.markdown);
+    expect(doc.blocks.map(({ kind }) => kind)).not.toContain('kept');
+  }
+});
 
 /** Title, start, end, reminder, the rule or template, and the last date. */
 const summary = (pasted: string) =>

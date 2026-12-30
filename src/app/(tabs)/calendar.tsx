@@ -1,50 +1,49 @@
 import { useRouter } from 'expo-router';
-import { useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, { SlideInLeft, SlideOutLeft } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FloatingButton } from '@/components/ui/floating-button';
 import { BarFade, Glow } from '@/components/ui/gradients';
-import { SoftSwap } from '@/components/ui/motion';
-import { BACK_SPACE, BackToToday } from '@/features/calendar/back-to-today';
+import { useHasChanged } from '@/components/ui/motion';
+import { BackToToday } from '@/features/calendar/back-to-today';
 import {
   countOf,
   groupByDate,
-  isSamePeriod,
-  step,
   visibleDates,
   weekOf,
   type CalendarView,
 } from '@/features/calendar/calendar';
 import { CalendarHeader } from '@/features/calendar/calendar-header';
-import { setCalendarPosition, useCalendarPosition } from '@/features/calendar/calendar-position';
+import { CalendarPager, TURN } from '@/features/calendar/calendar-pager';
+import {
+  getCalendarPosition,
+  setCalendarPosition,
+  useCalendarPosition,
+} from '@/features/calendar/calendar-position';
 import { titleOf } from '@/features/calendar/day-title';
-import { DayView } from '@/features/calendar/day-view';
-import { MonthView } from '@/features/calendar/month-view';
-import { useCalendarItems, useDescribeItem } from '@/features/calendar/use-calendar-items';
+import { isAwayFromToday, nextDate } from '@/features/calendar/pages';
+import { useCalendarItems } from '@/features/calendar/use-calendar-items';
 import { useDescribeCount } from '@/features/calendar/use-describe-count';
 import { useStripPage } from '@/features/calendar/use-strip-page';
 import { markOf } from '@/features/calendar/week-pages';
 import { WeekStrip } from '@/features/calendar/week-strip';
-import { WeekView } from '@/features/calendar/week-view';
-import { useCovers } from '@/features/photos/use-covers';
-import { useCategories } from '@/features/templates/use-categories';
 import { useNow } from '@/hooks/use-now';
 import { useTimeZone } from '@/hooks/use-time-zone';
 import { useI18n } from '@/i18n/use-i18n';
 import { readFirstWeekday } from '@/utils/first-weekday';
 import { formatDateRange, formatMonthName, formatYear } from '@/utils/format-date';
-import { dateOf, timeOf, toWallTime } from '@/utils/wall-time';
+import { dateOf, toWallTime } from '@/utils/wall-time';
 
-/** How far a finger has to move sideways to change the date. */
-const SWIPE_DISTANCE = 60;
+/** Until it is measured. */
+const STRIP_HEIGHT = 86;
 
 export default function CalendarScreen() {
   const { t, language } = useI18n();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const categories = useCategories().byId;
   const describeCount = useDescribeCount();
   const timeZone = useTimeZone();
   const instant = useNow();
@@ -54,8 +53,8 @@ export default function CalendarScreen() {
   const firstWeekday = readFirstWeekday();
   const [first, last] = visibleDates(view, date, firstWeekday);
   const items = useCalendarItems(first, last, timeZone);
-  const ids = useMemo(() => items.map((item) => item.activity.id), [items]);
-  const context = { categories, covers: useCovers(ids), describe: useDescribeItem() };
+  const hasOtherView = useHasChanged(view);
+  const [stripHeight, setStripHeight] = useState(STRIP_HEIGHT);
 
   const strip = useStripPage(date, today, date);
   const nearby = useCalendarItems(strip.dates[0] ?? date, strip.dates.at(-1) ?? date, timeZone);
@@ -63,22 +62,15 @@ export default function CalendarScreen() {
 
   const goTo = (nextView: CalendarView, nextDate: string) =>
     setCalendarPosition({ view: nextView, date: nextDate === today ? undefined : nextDate });
-  const goBy = (direction: 1 | -1) => {
-    const next = step(view, date, direction, firstWeekday);
-    goTo(view, isSamePeriod(view, next, today, firstWeekday) ? today : next);
-  };
-  const openDay = (day: string) => goTo('day', day);
-  const schedule = (params: { date: string; time?: string }) =>
-    router.push({ pathname: '/activity/new', params: { ...params, from: 'calendar' } });
-
-  const swipe = Gesture.Pan()
-    .runOnJS(true)
-    // Up and down still scrolls.
-    .activeOffsetX([-24, 24])
-    .failOffsetY([-16, 16])
-    .onEnd(({ translationX }) => {
-      if (Math.abs(translationX) >= SWIPE_DISTANCE) goBy(translationX < 0 ? 1 : -1);
-    });
+  const goBy = useCallback(
+    (direction: 1 | -1) => {
+      // Not what was drawn last: a second swipe can come before that.
+      const { view, date = today } = getCalendarPosition();
+      const next = nextDate({ view, date }, direction, { today, firstWeekday });
+      setCalendarPosition({ view, date: next === today ? undefined : next });
+    },
+    [today, firstWeekday],
+  );
 
   const week = weekOf(date, firstWeekday);
   const heading = {
@@ -105,12 +97,7 @@ export default function CalendarScreen() {
   }[view]();
 
   const isAway =
-    view === 'day'
-      ? date !== today || strip.isAway
-      : view === 'week'
-        ? !week.includes(today)
-        : date !== today;
-  const extraSpace = isAway ? BACK_SPACE : 0;
+    isAwayFromToday({ view, date }, { today, firstWeekday }) || (view === 'day' && strip.isAway);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -125,57 +112,38 @@ export default function CalendarScreen() {
           onChangeDate={(next) => goTo(view, next)}
           onStep={goBy}
         />
-        {view === 'day' ? (
-          <View>
-            <WeekStrip
-              start={strip.start}
-              page={strip.page}
-              onChangePage={strip.setPage}
-              selected={date}
-              today={today}
-              markOfDate={(day) => markOf(byDate.get(day) ?? [])}
-              onSelect={openDay}
-            />
-          </View>
-        ) : null}
-        <GestureDetector gesture={swipe}>
-          <View className="flex-1" collapsable={false}>
-            {/* A new key makes each period open at its own place instead of the last one's. */}
-            <SoftSwap key={`${view} ${view === 'day' ? date : first}`} fills>
-              {view === 'day' ? (
-                <DayView
-                  date={date}
-                  now={now}
-                  items={items}
-                  extraSpace={extraSpace}
-                  onPickTime={(start) => schedule({ date: dateOf(start), time: timeOf(start) })}
-                  onOpenDay={openDay}
-                  {...context}
-                />
-              ) : view === 'week' ? (
-                <WeekView
-                  week={week}
-                  now={now}
-                  items={items}
-                  extraSpace={extraSpace}
-                  onOpenDay={openDay}
-                  {...context}
-                />
-              ) : (
-                <MonthView
-                  date={date}
-                  today={today}
-                  firstWeekday={firstWeekday}
-                  items={items}
-                  extraSpace={extraSpace}
-                  onSelect={(day) => goTo('month', day)}
-                  onOpenDay={openDay}
-                  {...context}
-                />
-              )}
-            </SoftSwap>
-          </View>
-        </GestureDetector>
+        <View className="flex-1">
+          <CalendarPager
+            view={view}
+            date={date}
+            today={today}
+            firstWeekday={firstWeekday}
+            stripHeight={stripHeight}
+            isStripAway={view === 'day' && strip.isAway}
+            onTurn={goBy}
+          />
+          {view === 'day' ? (
+            // Above the pages, so that they don't move up or down when it comes or goes.
+            <Animated.View
+              entering={
+                hasOtherView ? SlideInLeft.duration(TURN.duration).easing(TURN.easing) : undefined
+              }
+              exiting={SlideOutLeft.duration(TURN.duration).easing(TURN.easing)}
+              onLayout={({ nativeEvent }) => setStripHeight(nativeEvent.layout.height)}
+              style={{ position: 'absolute', top: 0, left: 0, right: 0 }}
+            >
+              <WeekStrip
+                start={strip.start}
+                page={strip.page}
+                onChangePage={strip.setPage}
+                selected={date}
+                today={today}
+                markOfDate={(day) => markOf(byDate.get(day) ?? [])}
+                onSelect={(day) => goTo('day', day)}
+              />
+            </Animated.View>
+          ) : null}
+        </View>
         <BarFade />
         {isAway ? (
           <BackToToday
@@ -185,7 +153,12 @@ export default function CalendarScreen() {
             }}
           />
         ) : null}
-        <FloatingButton label={t('calendar.schedule')} onPress={() => schedule({ date })} />
+        <FloatingButton
+          label={t('calendar.schedule')}
+          onPress={() =>
+            router.push({ pathname: '/activity/new', params: { date, from: 'calendar' } })
+          }
+        />
       </View>
     </GestureHandlerRootView>
   );

@@ -1,13 +1,14 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { Alert, KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, ScrollView, Share, View } from 'react-native';
 
 import { BottomBar } from '@/components/ui/bottom-bar';
 import { Button } from '@/components/ui/button';
 import { CheckRow } from '@/components/ui/check-row';
 import { Chip } from '@/components/ui/chip';
 import { HeaderButton } from '@/components/ui/header-button';
+import { MoreButton } from '@/components/ui/more-button';
 import { SwitchRow } from '@/components/ui/switch-row';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
@@ -24,32 +25,49 @@ import { findCategoryId, useCategories } from '@/features/templates/use-categori
 import { useAiClipboard } from '@/hooks/use-ai-clipboard';
 import { useKeyboardVisible } from '@/hooks/use-keyboard-visible';
 import { useI18n } from '@/i18n/use-i18n';
-import { dateOf, isTimeZone, timeOf } from '@/utils/wall-time';
+import { dateOf, isTimeZone, timeOf, toWallTime } from '@/utils/wall-time';
 
 import { AnswerParts } from './answer-parts';
 import { busyKey, listBusyTimes, promptDates, type BusyTime } from './busy-times';
+import { GetAnswer, type Asked } from './get-answer';
 import { setAnswer, setRequest, useRequest } from './planning-store';
 import { PromptPreview } from './prompt-preview';
 import { readAnswer } from './read-answer';
 import { buildSchedulePrompt } from './schedule-prompt';
 import { markDuplicates, rowsRange, toRow } from './schedule-rows';
+import { describeChosen, type ChosenTime, type When } from './when';
 
 /** How many templates are listed before the user asks for all. */
 const FEW_TEMPLATES = 8;
+const IDEAS = ['cook', 'workout', 'study', 'trip'] as const;
 
-/** Writes a prompt for any AI assistant, and reads the answer that the user pastes. */
+/**
+ * Asks the user what they want, gives it to the AI app that they choose, and reads the answer
+ * that they paste. Dayflow itself never talks to an AI.
+ */
 export function PlanWithAi() {
   const { t, language } = useI18n();
   const router = useRouter();
-  const { from } = useLocalSearchParams<ScheduleParams>();
+  const { from, date, time, end, endDate, asksNew } = useLocalSearchParams<ScheduleParams>();
   const headerHeight = useHeaderHeight();
   const isKeyboardVisible = useKeyboardVisible();
-  const { now, timeZone } = useDescribePlan();
+  const { now, timeZone, describeDay } = useDescribePlan();
   const { categories } = useCategories();
   const request = useRequest();
   const wantsPictures = useWantsPictures();
   const wantsMiniApps = useWantsMiniApps();
 
+  const [asked, setAsked] = useState<Asked>();
+  // They may have asked before, and closed this screen while they waited.
+  const [hasOldRequest] = useState(() => !asksNew && request.trim() !== '');
+  const [chosen] = useState<ChosenTime | undefined>(() =>
+    date && (time || date !== dateOf(toWallTime(now, timeZone)))
+      ? { date, time, end, endDate }
+      : undefined,
+  );
+  const [when, setWhen] = useState<When | undefined>(chosen);
+  const [showsMore, setShowsMore] = useState(false);
+  const [showsPrompt, setShowsPrompt] = useState(false);
   const [sharesBusy, setSharesBusy] = useState(false);
   const [keptPrivate, setKeptPrivate] = useState<ReadonlySet<string>>(new Set());
   const [sharesTemplates, setSharesTemplates] = useState(false);
@@ -65,6 +83,7 @@ export function PlanWithAi() {
   const wantsOnline = useWantsOnline();
   const prompt = buildSchedulePrompt({
     request,
+    when,
     now,
     timeZone,
     language,
@@ -117,7 +136,39 @@ export function PlanWithAi() {
     });
     router.push({ pathname: '/ai/check', params: { from } });
   };
-  const { isCopied, copy, paste } = useAiClipboard(prompt, openAnswer);
+  const { copy, paste } = useAiClipboard(prompt, openAnswer, () => setAsked('copied'));
+
+  /** Android then shows the apps that take text. The user sends it there themselves. */
+  const ask = async () => {
+    try {
+      await Share.share({ message: prompt });
+      setAsked('shared');
+    } catch (error) {
+      console.warn('Sharing the question failed', error);
+      Alert.alert(t('ai.ask.failed'));
+    }
+  };
+
+  const ideas = IDEAS.map((idea) => ({
+    idea,
+    label: t(`ai.idea.${idea}`),
+    text: t(`ai.idea.${idea}.text`),
+  }));
+  // Nothing that the user wrote may be replaced.
+  const showsIdeas = !request.trim() || ideas.some(({ text }) => text === request);
+  const times: { label: string; value: When | undefined }[] = [
+    ...(chosen
+      ? [
+          {
+            label: describeChosen(chosen, describeDay),
+            value: chosen,
+          },
+        ]
+      : []),
+    { label: t('ai.when.any'), value: undefined },
+    { label: t('ai.when.today'), value: 'today' },
+    { label: t('ai.when.week'), value: 'week' },
+  ];
 
   return (
     <KeyboardAvoidingView
@@ -128,72 +179,122 @@ export function PlanWithAi() {
       <Stack.Screen
         options={{
           title: t('ai.title'),
-          headerRight: request
-            ? () => <HeaderButton label={t('ai.request.clear')} onPress={() => setRequest('')} />
-            : undefined,
+          headerRight:
+            request && !asked
+              ? () => <HeaderButton label={t('ai.request.clear')} onPress={() => setRequest('')} />
+              : undefined,
         }}
       />
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerClassName="gap-6 px-gutter pb-8 pt-2"
-      >
-        <Text tone="muted">{t('ai.body')}</Text>
-        <TextField
-          label={t('ai.request')}
-          value={request}
-          onChangeText={setRequest}
-          placeholder={t('ai.request.placeholder')}
-          multiline
-          textAlignVertical="top"
-          style={{ minHeight: 120 }}
-        />
-        <AnswerParts />
-        <View className="gap-3">
-          <Text variant="label">{t('ai.share')}</Text>
-          <SwitchRow
-            label={t('ai.busy')}
-            detail={t('ai.busy.detail')}
-            isOn={sharesBusy}
-            onToggle={() => setSharesBusy(!sharesBusy)}
-          />
-          {sharesBusy ? (
-            <BusyTimes
-              times={busyTimes}
-              keptPrivate={keptPrivate}
-              onToggle={(key) => setKeptPrivate(toggled(keptPrivate, key))}
-            />
-          ) : null}
-          <SwitchRow
-            label={t('ai.templates')}
-            detail={t('ai.templates.detail')}
-            isOn={sharesTemplates}
-            onToggle={() => setSharesTemplates(!sharesTemplates)}
-          />
-          {sharesTemplates ? (
-            <TemplateChoices
-              templates={templates}
-              chosen={chosenTemplates}
-              onToggle={(id) => setChosenTemplates(toggled(chosenTemplates, id))}
-            />
-          ) : null}
-        </View>
-        <PromptPreview prompt={prompt} />
-      </ScrollView>
-      {/* The keyboard needs the room while writing. */}
-      {isKeyboardVisible ? null : (
-        <BottomBar>
-          <Button
-            label={t(isCopied ? 'editor.ai.copied' : 'editor.ai.copy')}
-            icon={isCopied ? 'checkmark' : 'copy-outline'}
-            onPress={copy}
-          />
-          <Button
-            label={t('editor.ai.paste')}
-            icon="clipboard-outline"
-            variant="secondary"
-            onPress={paste}
-          />
-        </BottomBar>
+      {asked ? (
+        <GetAnswer {...{ asked, request }} onPaste={paste} onAskAgain={() => setAsked(undefined)} />
+      ) : (
+        <>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerClassName="gap-6 px-gutter pb-12 pt-2"
+          >
+            <View className="gap-3">
+              <TextField
+                label={t('ai.request')}
+                value={request}
+                onChangeText={setRequest}
+                placeholder={t('ai.request.placeholder')}
+                multiline
+                textAlignVertical="top"
+                style={{ minHeight: 112 }}
+              />
+              {showsIdeas ? (
+                <View className="flex-row flex-wrap gap-2">
+                  {ideas.map(({ idea, label, text }) => (
+                    <Chip
+                      key={idea}
+                      label={label}
+                      selected={request === text}
+                      onPress={() => setRequest(request === text ? '' : text)}
+                    />
+                  ))}
+                </View>
+              ) : null}
+            </View>
+            <Choices label={t('ai.when')}>
+              {times.map(({ label, value }) => (
+                <Chip
+                  key={label}
+                  label={label}
+                  selected={when === value}
+                  onPress={() => setWhen(value)}
+                />
+              ))}
+            </Choices>
+            <View className="gap-3">
+              <SwitchRow
+                label={t('ai.busy')}
+                detail={t('ai.busy.detail')}
+                isOn={sharesBusy}
+                onToggle={() => setSharesBusy(!sharesBusy)}
+              />
+              {sharesBusy ? (
+                <BusyTimes
+                  times={busyTimes}
+                  keptPrivate={keptPrivate}
+                  onToggle={(key) => setKeptPrivate(toggled(keptPrivate, key))}
+                />
+              ) : null}
+            </View>
+            <View className="gap-4">
+              <MoreButton
+                label={t('ai.more')}
+                isOpen={showsMore}
+                onPress={() => setShowsMore(!showsMore)}
+              />
+              {showsMore ? (
+                <>
+                  <AnswerParts />
+                  <SwitchRow
+                    label={t('ai.templates')}
+                    detail={t('ai.templates.detail')}
+                    isOn={sharesTemplates}
+                    onToggle={() => setSharesTemplates(!sharesTemplates)}
+                  />
+                  {sharesTemplates ? (
+                    <TemplateChoices
+                      templates={templates}
+                      chosen={chosenTemplates}
+                      onToggle={(id) => setChosenTemplates(toggled(chosenTemplates, id))}
+                    />
+                  ) : null}
+                </>
+              ) : null}
+              <MoreButton
+                label={t('ai.prompt.all')}
+                isOpen={showsPrompt}
+                onPress={() => setShowsPrompt(!showsPrompt)}
+              />
+              {showsPrompt ? <PromptPreview prompt={prompt} /> : null}
+            </View>
+          </ScrollView>
+          {/* The keyboard needs the room while writing. */}
+          {isKeyboardVisible ? null : (
+            <BottomBar>
+              <Button
+                label={t('ai.ask')}
+                icon="sparkles"
+                isLarge
+                disabled={!request.trim()}
+                onPress={() => void ask()}
+              />
+              <Text variant="caption" className="text-center">
+                {t('ai.ask.detail')}
+              </Text>
+              <View className="flex-row flex-wrap justify-center">
+                <HeaderButton label={t('ai.ask.copy')} disabled={!request.trim()} onPress={copy} />
+                {hasOldRequest ? (
+                  <HeaderButton label={t('ai.answer.paste')} onPress={paste} />
+                ) : null}
+              </View>
+            </BottomBar>
+          )}
+        </>
       )}
     </KeyboardAvoidingView>
   );

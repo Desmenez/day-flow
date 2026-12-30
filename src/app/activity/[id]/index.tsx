@@ -1,27 +1,17 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, KeyboardAvoidingView, View } from 'react-native';
+import { KeyboardAvoidingView, View } from 'react-native';
 
 import { EmptyState } from '@/components/ui/empty-state';
 import { IconButton } from '@/components/ui/icon-button';
 import { Text } from '@/components/ui/text';
-import { isOwn } from '@/db/repositories/activity-repository';
-import { occurrenceId, planOn } from '@/db/repositories/occurrences';
 import { useDatabaseQuery } from '@/db/use-database-query';
 import { ActivityControls } from '@/features/activities/activity-controls';
 import { ActivityMoment } from '@/features/activities/activity-moment';
-import { activityRepository, repeats } from '@/features/activities/activity-store';
+import { activityRepository } from '@/features/activities/activity-store';
 import { PlannedTime } from '@/features/activities/planned-time';
-import {
-  deleteScopes,
-  editScopes,
-  repeatOf,
-  type ScopeChoice,
-} from '@/features/activities/repeats';
-import { ScopeDialog } from '@/features/activities/scope-dialog';
 import { UpdateNotice } from '@/features/activities/update-notice';
-import { activityFile } from '@/features/files/create-files';
-import { ExportDialog } from '@/features/files/export-dialog';
+import { useActivityActions } from '@/features/activities/use-activity-actions';
 import { MarkdownView } from '@/features/markdown/markdown-view';
 import { splitCover } from '@/features/markdown/photo-text';
 import { TaskStateContext } from '@/features/markdown/task-state';
@@ -42,13 +32,12 @@ export default function ActivityScreen() {
   const { cover, text } = useMemo(() => splitCover(activity?.markdown ?? ''), [activity?.markdown]);
   const items = useDatabaseQuery(useCallback(() => activityRepository.listItems(id), [id]));
   const [isDeleted, setIsDeleted] = useState(false);
-  const [isExporting, setIsExporting] = useState(false);
-  /** The question which dates of a repeat to change. */
-  const [question, setQuestion] = useState<{
-    action: 'change' | 'delete';
-    choices: ScopeChoice[];
-    onChoose: (choice: ScopeChoice) => void;
-  }>();
+  const actions = useActivityActions(activity, {
+    onDeleted: () => {
+      setIsDeleted(true);
+      router.back();
+    },
+  });
 
   const isInProgress = activity?.status === 'in_progress';
   // Kept the same between ticks, so checkboxes that didn't change aren't drawn again.
@@ -96,83 +85,6 @@ export default function ActivityScreen() {
     );
   }
 
-  const { title, status, templateId, seriesId } = activity;
-  const isEditable = isOwn(activity) && (status === 'planned' || isInProgress);
-  const deleteBody =
-    isOwn(activity) || (status !== 'planned' && !templateId)
-      ? 'activity.delete.own'
-      : status !== 'planned'
-        ? 'activity.delete.body'
-        : templateId
-          ? 'activity.delete.plannedBody'
-          : 'activity.delete.plannedLastCopy';
-  const remove = (choice?: ScopeChoice) => {
-    const isDone = attempt(t, () =>
-      seriesId && choice && choice.scope !== 'one'
-        ? activityRepository.deleteSeriesFrom(seriesId, choice.from, id)
-        : activityRepository.delete(id),
-    );
-    if (!isDone) return;
-    setIsDeleted(true);
-    router.back();
-  };
-  const next = () => (seriesId ? repeats.findNext(seriesId, new Date()) : undefined);
-
-  /** Opens a screen for this activity, or for a repeat from the chosen date on. */
-  const change = (pathname: '/activity/[id]/time' | '/activity/[id]/edit') => {
-    const choices = editScopes(activity, next(), new Date());
-    const open = ({ scope, from }: ScopeChoice) =>
-      router.push(
-        seriesId && scope !== 'one'
-          ? { pathname, params: { id: occurrenceId(seriesId, from), repeat: '1', opened: id } }
-          : { pathname, params: { id } },
-      );
-    if (choices.length > 1) setQuestion({ action: 'change', choices, onChoose: open });
-    else router.push({ pathname, params: { id } });
-  };
-
-  const createFile = () => {
-    const repeat = repeatOf(activityRepository.listParts(), activity);
-    if (!repeat || !activity.occurrenceDate) {
-      return activityFile(activity, taskState.checked, null);
-    }
-    // The usual time, also if only this date was moved, and only the pattern this date has.
-    const plan = planOn(repeat.part, activity.occurrenceDate);
-    const usual = {
-      ...activity,
-      plannedStart: plan.start,
-      plannedEnd: plan.end,
-      plannedTimeZone: plan.timeZone,
-      reminderMinutes: repeat.part.reminderMinutes,
-    };
-    return activityFile(usual, taskState.checked, {
-      pattern: repeat.pattern,
-      endDate: repeat.patternEnd,
-    });
-  };
-
-  const confirmDelete = () => {
-    const parts = seriesId ? activityRepository.listParts() : [];
-    const choices = deleteScopes(activity, next(), parts, new Date());
-    if (choices.length > 1) {
-      setQuestion({ action: 'delete', choices, onChoose: remove });
-      return;
-    }
-    Alert.alert(
-      t('activity.delete.title'),
-      t(deleteBody, { title }),
-      [
-        { text: t('common.cancel'), style: 'cancel' },
-        {
-          text: t('activity.delete'),
-          style: 'destructive',
-          onPress: () => remove(),
-        },
-      ],
-      { cancelable: true },
-    );
-  };
-
   return (
     <KeyboardAvoidingView behavior="padding" className="flex-1 bg-canvas">
       <Stack.Screen options={{ headerShown: false }} />
@@ -180,31 +92,31 @@ export default function ActivityScreen() {
         cover={cover}
         tools={(variant) => (
           <>
-            {isEditable ? (
+            {actions.isEditable ? (
               <IconButton
                 icon="create-outline"
                 label={t('own.edit')}
                 variant={variant}
-                onPress={() => change('/activity/[id]/edit')}
+                onPress={actions.edit}
               />
             ) : null}
             <IconButton
               icon="share-social-outline"
               label={t('export.title')}
               variant={variant}
-              onPress={() => setIsExporting(true)}
+              onPress={actions.share}
             />
             <IconButton
               icon="trash-outline"
               label={t('activity.delete')}
               variant={variant}
-              onPress={confirmDelete}
+              onPress={actions.remove}
             />
           </>
         )}
       >
         <ContentHeader content={activity} />
-        <PlannedTime activity={activity} onChange={() => change('/activity/[id]/time')} />
+        <PlannedTime activity={activity} onChange={actions.changeTime} />
         <UpdateNotice activity={activity} />
         {text.trim() ? (
           <OnlineContext value={online}>
@@ -220,19 +132,7 @@ export default function ActivityScreen() {
       </PlanPage>
       <ActivityControls activity={activity} checked={taskState.checked} />
       <ActivityMoment status={activity.status} isJustStarted={started !== undefined} />
-      {isExporting ? (
-        <ExportDialog
-          request={{
-            body: t('export.activity.body', { title }),
-            markdown: activity.markdown,
-            createFile,
-          }}
-          onClose={() => setIsExporting(false)}
-        />
-      ) : null}
-      {question ? (
-        <ScopeDialog activity={activity} {...question} onClose={() => setQuestion(undefined)} />
-      ) : null}
+      {actions.dialog}
     </KeyboardAvoidingView>
   );
 }

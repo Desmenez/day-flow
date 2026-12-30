@@ -4,13 +4,15 @@ import type { ComponentProps, ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { gradient, stop } from '@/components/ui/gradients';
-import { Appear } from '@/components/ui/motion';
 import { Text } from '@/components/ui/text';
 import type { ActivitySummary } from '@/db/repositories/activity-repository';
 import type { Night } from '@/features/calendar/night';
 import { categoryColor, CategoryBadge } from '@/features/templates/category-badge';
 import type { LabelledCategory } from '@/features/templates/use-categories';
 import { useThemeColors } from '@/hooks/use-theme-colors';
+import { useI18n } from '@/i18n/use-i18n';
+
+import { SlideRow, type SlideActions, type SlideState } from './slide-row';
 
 export type RowDetail = {
   text: string;
@@ -25,45 +27,6 @@ export type RowDetail = {
   /** For one that passes midnight: what happens on the other day. */
   night?: Night;
 };
-
-type ActivityListProps = {
-  title: string;
-  activities: ActivitySummary[];
-  categories: ReadonlyMap<string, LabelledCategory>;
-  /** The line above each title. */
-  describe: (activity: ActivitySummary) => RowDetail;
-  /** How many rows are above this list. They appear one after another. */
-  startIndex?: number;
-};
-
-/** A titled group of activities on a line. Tapping one opens it. */
-export function ActivityList({
-  title,
-  activities,
-  categories,
-  describe,
-  startIndex = 0,
-}: ActivityListProps) {
-  if (activities.length === 0) return null;
-  return (
-    <View className="pb-4">
-      <Text variant="title" accessibilityRole="header" className="px-gutter pb-1 pt-2">
-        {title}
-      </Text>
-      <Timeline>
-        {activities.map((activity, index) => (
-          <Appear key={activity.id} index={startIndex + index}>
-            <ActivityRow
-              activity={activity}
-              category={categories.get(activity.categoryId)}
-              detail={describe(activity)}
-            />
-          </Appear>
-        ))}
-      </Timeline>
-    </View>
-  );
-}
 
 /** The line that connects the rows in it. */
 export function Timeline({ children }: { children: ReactNode }) {
@@ -82,17 +45,43 @@ type ActivityRowProps = {
   detail: RowDetail;
   /** What the row is on. */
   on?: 'canvas' | 'surface';
+  /** Instead of opening the activity. */
+  onPress?: () => void;
+  /** Lets the row be slid to complete or skip the activity. */
+  slide?: SlideActions;
 };
 
-export function ActivityRow({ activity, category, detail, on = 'canvas' }: ActivityRowProps) {
+export function ActivityRow({ slide, ...row }: ActivityRowProps) {
+  if (!slide) return <RowContent {...row} />;
+  return (
+    <SlideRow {...slide} on={row.on ?? 'canvas'}>
+      {(state) => <RowContent {...row} slide={slide} {...state} />}
+    </SlideRow>
+  );
+}
+
+function RowContent({
+  activity,
+  category,
+  detail,
+  on = 'canvas',
+  onPress,
+  slide,
+  isSliding = false,
+  chosen,
+}: ActivityRowProps & Partial<SlideState>) {
+  const { t } = useI18n();
   const router = useRouter();
   const themeColors = useThemeColors();
   const { night } = detail;
-  const fill = categoryColor(activity.color ?? category?.color, themeColors);
+  const fill = chosen
+    ? themeColors['on-accent']
+    : categoryColor(activity.color ?? category?.color, themeColors);
+  const ground = isSliding ? '' : on === 'canvas' ? 'bg-canvas' : 'bg-surface';
   const tail = (
     // Covers the line of the day, and disappears towards the other day.
     <View
-      className={`w-2.5 self-center ${on === 'canvas' ? 'bg-canvas' : 'bg-surface'} ${night?.side === 'before' ? '-mt-[7px] h-6' : '-mb-[7px] min-h-6 flex-1 rounded-b-full'}`}
+      className={`w-2.5 self-center ${ground} ${night?.side === 'before' ? '-mt-[7px] h-6' : '-mb-[7px] min-h-6 flex-1 rounded-b-full'}`}
       style={gradient(
         `linear-gradient(to ${night?.side === 'before' ? 'top' : 'bottom'}, ${stop(fill, 1, 0)}, ${stop(fill, 0.1, 100)})`,
       )}
@@ -102,17 +91,31 @@ export function ActivityRow({ activity, category, detail, on = 'canvas' }: Activ
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={[activity.title, detail.text, night?.text].filter(Boolean).join(', ')}
-      onPress={() => router.push({ pathname: '/activity/[id]', params: { id: activity.id } })}
+      accessibilityActions={
+        slide && [
+          ...(slide.onDone ? [{ name: 'done', label: t('today.slide.done') }] : []),
+          { name: 'skip', label: t('activity.skip') },
+        ]
+      }
+      onAccessibilityAction={({ nativeEvent }) => {
+        if (nativeEvent.actionName === 'done') slide?.onDone?.();
+        if (nativeEvent.actionName === 'skip') slide?.onSkip();
+      }}
+      onPress={
+        onPress ?? (() => router.push({ pathname: '/activity/[id]', params: { id: activity.id } }))
+      }
       className="flex-row items-center gap-4 px-gutter py-[7px] active:opacity-60"
     >
-      <View className="self-stretch">
+      {/* The badge gives the row its height, so nothing around it may stretch it. */}
+      <View className={`self-stretch ${night ? '' : 'justify-center'}`}>
         {night?.side === 'before' ? tail : null}
-        <View className={night ? '' : 'flex-1 justify-center'}>
+        <View>
           <CategoryBadge
             icon={activity.icon ?? category?.icon}
             color={activity.color ?? category?.color}
             isHollow={detail.isHollow}
-            isRunning={detail.isRunning}
+            isRunning={detail.isRunning && !isSliding}
+            on={chosen && (chosen === 'done' ? 'accent' : 'notice')}
           />
         </View>
         {night?.side === 'after' ? tail : null}
@@ -123,15 +126,23 @@ export function ActivityRow({ activity, category, detail, on = 'canvas' }: Activ
             <Ionicons
               name={detail.icon}
               size={16}
-              color={themeColors[detail.tone === 'danger' ? 'danger' : 'ink-muted']}
+              color={
+                themeColors[
+                  chosen ? 'on-accent' : detail.tone === 'danger' ? 'danger' : 'ink-muted'
+                ]
+              }
               accessible={false}
             />
           ) : null}
-          <Text variant="label" tone={detail.tone} className="flex-1">
+          <Text variant="label" tone={chosen ? 'on-accent' : detail.tone} className="flex-1">
             {detail.text}
           </Text>
         </View>
-        <Text variant="strong" tone={detail.isFaded ? 'muted' : 'ink'} numberOfLines={2}>
+        <Text
+          variant="strong"
+          tone={chosen ? 'on-accent' : detail.isFaded ? 'muted' : 'ink'}
+          numberOfLines={2}
+        >
           {activity.title}
         </Text>
         {night ? (
@@ -145,7 +156,7 @@ export function ActivityRow({ activity, category, detail, on = 'canvas' }: Activ
               color={fill}
               accessible={false}
             />
-            <Text variant="label" tone="ink" className="shrink">
+            <Text variant="label" tone={chosen ? 'on-accent' : 'ink'} className="shrink">
               {night.text}
             </Text>
           </View>

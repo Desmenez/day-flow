@@ -5,6 +5,7 @@ import { dateOf, shiftDate, timeOf, toWallTime } from '@/utils/wall-time';
 import { PROMPT_DAYS, type BusyTime } from './busy-times';
 import { END_LINE, PROMPT_LINE, START_LINE } from './read-answer';
 import { END_MINI_APP_LINE, MINI_APP_LINE } from './take-mini-apps';
+import type { When } from './when';
 
 /** Shown in the prompt until the user writes something. They can also fill it in later. */
 const EMPTY_REQUEST = '[write what you want to plan here]';
@@ -12,6 +13,8 @@ const EMPTY_REQUEST = '[write what you want to plan here]';
 type PromptOptions = {
   /** What the user wrote. */
   request: string;
+  /** Added to it, unless the AI decides. */
+  when?: When;
   now: Date;
   timeZone: string;
   /** The app's language, for a request that doesn't show its own. */
@@ -69,6 +72,19 @@ const dayName = (date: string) =>
 /** For example "2026-12-30 Wed", the same form that the answer should have. */
 const withDay = (date: string) => `${date} ${dayName(date)}`;
 
+const LAST_DAY_OF_WEEK = 6;
+
+function whenLine(when: When, today: string): string {
+  if (when === 'today') return `When: today, ${withDay(today)}.`;
+  if (when === 'week') {
+    return `When: in the next 7 days, until ${withDay(shiftDate(today, LAST_DAY_OF_WEEK))}.`;
+  }
+  const { date, time, end, endDate } = when;
+  const endDay = endDate ? `${withDay(endDate)}, ` : '';
+  const times = time ? `, ${time}${end ? ` to ${endDay}${end}` : ''}` : '';
+  return `When: ${withDay(date)}${times}.`;
+}
+
 const languageOf = (request: string, language: Language) => {
   if (/[ก-๙]/.test(request)) return 'Thai';
   return language === 'th' && !/[a-z]/i.test(request) ? 'Thai' : 'English';
@@ -82,7 +98,7 @@ const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
  * nothing may be added to it afterwards.
  */
 export function buildSchedulePrompt(options: PromptOptions): string {
-  const { request, now, timeZone, language, categoryIds, busyTimes, templates, hasPictures } =
+  const { request, when, now, timeZone, language, categoryIds, busyTimes, templates, hasPictures } =
     options;
   const { hasMiniApps, hasOnline } = options;
   const wall = toWallTime(now, timeZone);
@@ -98,7 +114,7 @@ export function buildSchedulePrompt(options: PromptOptions): string {
 
   const sections = [
     `What I want to plan:
-${request.trim() || EMPTY_REQUEST}`,
+${request.trim() || EMPTY_REQUEST}${when ? `\n${whenLine(when, today)}` : ''}`,
     PROMPT_LINE,
     `It is now ${withDay(today)}, ${timeOf(wall)}, in the time zone ${timeZone}. The next days are:
 ${dates.join('\n')}`,

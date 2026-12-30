@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState, type ComponentProps } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { BottomBar } from '@/components/ui/bottom-bar';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -9,17 +9,15 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Text } from '@/components/ui/text';
 import { useDatabaseQuery } from '@/db/use-database-query';
 import { TemplateActivityPanel } from '@/features/activities/template-activity-panel';
-import { templateFile } from '@/features/files/create-files';
-import { ExportDialog } from '@/features/files/export-dialog';
 import { MarkdownView } from '@/features/markdown/markdown-view';
 import { splitCover } from '@/features/markdown/photo-text';
 import { OnlineContext } from '@/features/online/online-context';
 import { ContentHeader } from '@/features/templates/content-header';
 import { PlanPage } from '@/features/templates/plan-page';
 import { templateRepository } from '@/features/templates/template-store';
+import { useTemplateActions } from '@/features/templates/use-template-actions';
 import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useI18n } from '@/i18n/use-i18n';
-import { attempt } from '@/utils/attempt';
 
 /** The weather is for today, because a template has no date. */
 const NO_DATE = {};
@@ -31,7 +29,12 @@ export default function TemplateScreen() {
   const template = useDatabaseQuery(useCallback(() => templateRepository.get(id), [id]));
   const { cover, text } = useMemo(() => splitCover(template?.markdown ?? ''), [template?.markdown]);
   const [isDeleted, setIsDeleted] = useState(false);
-  const [isExporting, setIsExporting] = useState(false);
+  const actions = useTemplateActions(template, {
+    onDeleted: () => {
+      setIsDeleted(true);
+      router.back();
+    },
+  });
 
   if (!template) {
     // While leaving after a delete, a "not found" message would only be confusing.
@@ -47,31 +50,8 @@ export default function TemplateScreen() {
     );
   }
 
-  const duplicate = () =>
-    attempt(t, () => {
-      const title = t('template.copyTitle', { title: template.title });
-      const copyId = templateRepository.duplicate(id, title);
-      router.replace({ pathname: '/template/[id]', params: { id: copyId } });
-    });
-
-  const confirmDelete = () =>
-    Alert.alert(
-      t('template.delete.title', { title: template.title }),
-      t('template.delete.body'),
-      [
-        { text: t('common.cancel'), style: 'cancel' },
-        {
-          text: t('template.delete'),
-          style: 'destructive',
-          onPress: () => {
-            if (!attempt(t, () => templateRepository.delete(id))) return;
-            setIsDeleted(true);
-            router.back();
-          },
-        },
-      ],
-      { cancelable: true },
-    );
+  const openCopy = (copyId: string) =>
+    router.replace({ pathname: '/template/[id]', params: { id: copyId } });
 
   return (
     <View className="flex-1 bg-canvas">
@@ -83,7 +63,7 @@ export default function TemplateScreen() {
             icon="share-social-outline"
             label={t('export.title')}
             variant={variant}
-            onPress={() => setIsExporting(true)}
+            onPress={actions.share}
           />
         )}
       >
@@ -98,30 +78,21 @@ export default function TemplateScreen() {
         )}
       </PlanPage>
       <ActionBar>
-        <Action
-          icon="create-outline"
-          label={t('template.edit')}
-          onPress={() => router.push({ pathname: '/template/[id]/edit', params: { id } })}
-        />
+        <Action icon="create-outline" label={t('template.edit')} onPress={actions.edit} />
         <Action
           icon={template.isFavorite ? 'star' : 'star-outline'}
           label={t('template.favorite')}
           selected={template.isFavorite}
-          onPress={() => attempt(t, () => templateRepository.setFavorite(id, !template.isFavorite))}
+          onPress={actions.toggleFavorite}
         />
-        <Action icon="copy-outline" label={t('template.duplicate')} onPress={duplicate} />
-        <Action icon="trash-outline" label={t('template.delete')} onPress={confirmDelete} />
+        <Action
+          icon="copy-outline"
+          label={t('template.duplicate')}
+          onPress={() => actions.duplicate(openCopy)}
+        />
+        <Action icon="trash-outline" label={t('template.delete')} onPress={actions.remove} />
       </ActionBar>
-      {isExporting ? (
-        <ExportDialog
-          request={{
-            body: t('export.template.body', { title: template.title }),
-            markdown: template.markdown,
-            createFile: () => templateFile(template),
-          }}
-          onClose={() => setIsExporting(false)}
-        />
-      ) : null}
+      {actions.dialog}
     </View>
   );
 }

@@ -86,6 +86,23 @@ it('remembers whether a repeat is an event, on every date and when it changes', 
   expect(isEvent(9)).toBe(true);
 });
 
+it('remembers whether its reminder is an alarm, on every date and when it changes', () => {
+  const first = repository.scheduleOwn(own, [], on('2027-01-01'), 0, daily, false, true);
+  const seriesId = readOccurrenceId(first)?.seriesId ?? '';
+  const at = (day: number) => occurrenceId(seriesId, jan(day));
+  const isAlarm = (day: number) => get(at(day)).isAlarm;
+  repository.startPlanned(at(2));
+  expect([isAlarm(1), isAlarm(2)]).toEqual([true, true]);
+
+  // Without saying it, it stays as it is.
+  repository.changeSeriesPlan(seriesId, jan(5), on('2027-01-05', '20:00', '21:00'), 0, daily);
+  expect(isAlarm(6)).toBe(true);
+  repository.changePlan(at(7), on('2027-01-07'), 0, undefined, false);
+  expect([isAlarm(6), isAlarm(7), isAlarm(8)]).toEqual([true, false, true]);
+  repository.stopRepeating(at(8), on('2027-01-08'), 0, undefined, false);
+  expect(isAlarm(8)).toBe(false);
+});
+
 const ticks = (id: string) => repository.listItems(id).map((item) => item.checkedAt !== null);
 const rows = () => db.all<{ id: string }>(sql`SELECT id FROM activities ORDER BY id`);
 /** The dates without their own row, as each part gives them, in the first days of January. */
@@ -216,6 +233,21 @@ describe('one date', () => {
     repository.reopen(at(2));
     expect(get(at(2)).status).toBe('planned');
     expect(rows()).toEqual([]);
+  });
+
+  it('completes one date without Start, and follows the repeat again when that is undone', () => {
+    const { at } = addRepeat();
+    repository.completeNow(at(2));
+    expect([2, 3].map((day) => get(at(day)).status)).toEqual(['completed', 'planned']);
+    repository.reopen(at(2));
+    expect(get(at(2)).status).toBe('planned');
+    expect(rows()).toEqual([]);
+  });
+
+  it('skips several dates at once', () => {
+    const { at } = addRepeat();
+    repository.skipAll([at(2), at(3)]);
+    expect([2, 3, 4].map((day) => get(at(day)).status)).toEqual(['skipped', 'skipped', 'planned']);
   });
 
   it('keeps its own time when skipping is undone after it was moved', () => {
@@ -360,11 +392,18 @@ describe('changing the text', () => {
     expect(get(at(5))).toMatchObject({ templateRevision: 2, plannedStart: '2027-01-05T18:00' });
   });
 
-  it('refuses to mix up templates and own text', () => {
+  it('takes no text of another template', () => {
     const { seriesId } = addRepeat();
-    expect(() => repository.changeOwnSeries(seriesId, jan(3), own)).toThrow();
     expect(() => repository.updateSeriesFromTemplate(seriesId, jan(3), addTemplate())).toThrow();
     expect(parts(jan(3))).toHaveLength(1);
+  });
+
+  it('can get own text in the place of its template, from a date on', () => {
+    const { template, seriesId, at } = addRepeat();
+    repository.changeOwnSeries(seriesId, jan(3), own);
+    expect(get(at(2))).toMatchObject({ title: 'Curry', templateId: template.id });
+    expect(get(at(3))).toMatchObject({ title: own.title, templateId: null, templateRevision: 0 });
+    expect(() => repository.updateSeriesFromTemplate(seriesId, jan(3), template)).toThrow();
   });
 });
 

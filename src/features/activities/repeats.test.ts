@@ -11,7 +11,7 @@ import { createTestDatabase } from '@/test/test-database';
 import {
   createRepeatReader,
   deleteScopes,
-  editScopes,
+  editedFrom,
   findBegun,
   isMissed,
   repeatOf,
@@ -21,13 +21,16 @@ import {
 let repository: ActivityRepository;
 let repeats: RepeatReader;
 
+let checks: boolean[];
+
 beforeEach(async () => {
+  checks = [];
   const db = createTestDatabase();
   await migrateDatabase(db);
   let id = 0;
   repository = createActivityRepository(db, {
     createId: () => `id-${++id}`,
-    readChecks: () => [],
+    readChecks: () => checks,
     now: () => new Date(0),
   });
   repeats = createRepeatReader(repository);
@@ -212,52 +215,81 @@ it('gives the end of the whole repeat after a part of it was changed', () => {
   expect(repeatOf(repository.listParts(), { seriesId: null, occurrenceDate: null })).toBeNull();
 });
 
-describe('the choice of dates', () => {
+describe('the dates that an edit changes', () => {
+  const now = at(5, '12:00');
+  const from = (id: string) => {
+    const activity = get(id);
+    const next = repeats.findNext(activity.seriesId ?? '', now);
+    const date = editedFrom(activity, next, repository.listParts(), now);
+    return date && Number(date.slice(-2));
+  };
+
+  it('are all to come, whichever of them was opened', () => {
+    const { id } = add();
+    expect([from(id(5)), from(id(8))]).toEqual([5, 5]);
+  });
+
+  it('are also the opened one if it was the latest to begin', () => {
+    const { id } = add();
+    expect(from(id(4))).toBe(4);
+    repository.startPlanned(id(4));
+    expect(from(id(4))).toBe(4);
+  });
+
+  it('leave out those that were missed', () => {
+    const { id } = add();
+    expect(from(id(2))).toBeUndefined();
+    repository.startPlanned(id(2));
+    expect(from(id(2))).toBe(5);
+  });
+
+  it('are only the opened one if it was changed separately', () => {
+    const { id } = add();
+    repository.changePlan(id(8), on(8, '20:00', '21:00'), null);
+    expect(from(id(8))).toBeUndefined();
+  });
+
+  it('are only the opened one if nothing comes after it', () => {
+    const { id } = add({ ...daily, endDate: jan(4) });
+    expect(from(id(4))).toBeUndefined();
+    const content = { title: 'Once', categoryId: 'work', markdown: '' };
+    expect(from(repository.scheduleOwn(content, [], on(8), null))).toBeUndefined();
+  });
+});
+
+describe('the choice of dates to delete', () => {
   const now = at(5, '12:00');
   const ask = (id: string) => {
     const activity = get(id);
     const next = repeats.findNext(activity.seriesId ?? '', now);
     const show = (choices: { scope: string; from: string }[]) =>
       choices.map(({ scope, from }) => `${scope} ${Number(from.slice(-2))}`);
-    return {
-      edit: show(editScopes(activity, next, now)),
-      delete: show(deleteScopes(activity, next, repository.listParts(), now)),
-    };
+    return show(deleteScopes(activity, next, repository.listParts(), now));
   };
 
   it('has all three for a later date', () => {
     const { id } = add();
-    expect(ask(id(8))).toEqual({
-      edit: ['one 8', 'later 8', 'all 5'],
-      delete: ['one 8', 'later 8', 'all 5'],
-    });
+    expect(ask(id(8))).toEqual(['one 8', 'later 8', 'all 5']);
   });
 
   it('has two for the next date, because they would be the same', () => {
     const { id } = add();
-    expect(ask(id(5))).toEqual({ edit: ['one 5', 'later 5'], delete: ['one 5', 'later 5'] });
+    expect(ask(id(5))).toEqual(['one 5', 'later 5']);
   });
 
-  it('never changes dates that have begun', () => {
+  it('has two for one that has begun, because the later ones are all to come', () => {
     const { id } = add();
-    expect(ask(id(4))).toEqual({ edit: ['one 4', 'all 5'], delete: ['one 4', 'later 4'] });
-  });
-
-  it('changes a separately changed date by itself', () => {
-    const { id } = add();
-    repository.changePlan(id(8), on(8, '20:00', '21:00'), null);
-    expect(ask(id(8)).edit).toEqual(['one 8']);
+    expect(ask(id(4))).toEqual(['one 4', 'later 4']);
   });
 
   it('deletes only one if it is the last', () => {
     const { id } = add({ ...daily, endDate: jan(5) });
-    expect(ask(id(5)).delete).toEqual(['one 5']);
+    expect(ask(id(5))).toEqual(['one 5']);
   });
 
   it('is not asked for other activities', () => {
     const content = { title: 'Once', categoryId: 'work', markdown: '' };
     const activity = get(repository.scheduleOwn(content, [], on(8), null));
-    expect(editScopes(activity, undefined, now)).toEqual([]);
     expect(deleteScopes(activity, undefined, [], now)).toEqual([]);
   });
 });
@@ -312,4 +344,79 @@ it('knows the usual time of a repeat when one date was moved', () => {
   expect(moved.plannedStart).toBe(on(3, '07:00').start);
   const part = repeatOf(repository.listParts(), moved)?.part;
   expect(part && planOn(part, jan(3))).toEqual(on(3));
+});
+
+describe('completing one date', () => {
+  /** Every way there is: the button on its page, sliding its row, and ticking the last step. */
+  const ways: Record<string, (id: string) => void> = {
+    'after it was started': (id) => {
+      repository.startPlanned(id);
+      repository.complete(id);
+    },
+    'without starting it': (id) => repository.completeNow(id),
+    'after it was started, by sliding it': (id) => {
+      repository.startPlanned(id);
+      repository.completeNow(id);
+    },
+    'by its last step': (id) => {
+      repository.startPlanned(id);
+      repository.toggleItem(id, 0, { completeWhenAllChecked: true });
+      repository.toggleItem(id, 1, { completeWhenAllChecked: true });
+    },
+  };
+
+  it.each(Object.entries(ways))('%s leaves the other dates as they are', (_, complete) => {
+    checks = [false, false];
+    const { id } = add();
+    complete(id(2));
+    const states = repeats
+      .listPlannedBetween(`${jan(1)}T00:00`, `${jan(5)}T00:00`)
+      .map(({ occurrenceDate, status }) => `${occurrenceDate} ${status}`)
+      .sort();
+    expect(states).toEqual([
+      `${jan(1)} planned`,
+      `${jan(2)} completed`,
+      `${jan(3)} planned`,
+      `${jan(4)} planned`,
+    ]);
+    expect(repository.get(id(3))).toMatchObject({ startedAt: null, finishedAt: null });
+  });
+});
+
+describe('undoing Start', () => {
+  const start = (id: string) => {
+    repository.startPlanned(id);
+    repository.toggleItem(id, 0, { completeWhenAllChecked: false });
+  };
+
+  it('makes a date follow its repeat again, with its reminder', () => {
+    checks = [false, true];
+    const { id } = add();
+    const reminded = () => days(repeats.listForReminders(at(1, '12:00'), 5).planned);
+    const before = reminded();
+    start(id(2));
+    expect(reminded()).not.toContain(2);
+    repository.undoStart(id(2));
+    expect(reminded()).toEqual(before);
+    expect(get(id(2))).toMatchObject({ status: 'planned', startedAt: null, hasRow: false });
+    expect(repository.listItems(id(2)).map((item) => item.checkedAt !== null)).toEqual(checks);
+  });
+
+  it('keeps the time of a date that was moved, and clears the ticks', () => {
+    checks = [false, true];
+    const { id } = add();
+    repository.changePlan(id(2), on(9, '08:00', '09:00'), null);
+    start(id(2));
+    repository.undoStart(id(2));
+    expect(get(id(2))).toMatchObject({ status: 'planned', plannedStart: `${jan(9)}T08:00` });
+    expect(repository.listItems(id(2)).map((item) => item.checkedAt !== null)).toEqual(checks);
+  });
+
+  it('does nothing for one that is finished', () => {
+    const { id } = add();
+    start(id(2));
+    repository.complete(id(2));
+    repository.undoStart(id(2));
+    expect(get(id(2)).status).toBe('completed');
+  });
 });

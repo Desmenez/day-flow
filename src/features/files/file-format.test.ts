@@ -190,6 +190,7 @@ const activity = {
   plannedEnd: '2026-12-31T00:30',
   plannedTimeZone: 'Asia/Bangkok',
   reminderMinutes: 10,
+  isAlarm: false,
   isEvent: false,
 };
 const weekly = {
@@ -250,6 +251,14 @@ dayflow:
       plan: null,
       notes: [],
     });
+  });
+
+  it('keeps an alarm, and says nothing about a notification', () => {
+    const read = (one: typeof activity) => readActivity(writeActivity(one, [], null)).isAlarm;
+    expect(writeActivity({ ...activity, isAlarm: true }, [], null)).toContain('  alarm: true\n');
+    expect(read({ ...activity, isAlarm: true })).toBe(true);
+    expect(writeActivity(activity, [], null)).not.toContain('alarm');
+    expect(read(activity)).toBeUndefined();
   });
 
   it('says whether it is an event only if that is not expected', () => {

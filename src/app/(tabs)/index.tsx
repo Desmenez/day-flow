@@ -1,11 +1,15 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 import { View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useBarSpace } from '@/components/ui/bar-space';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FloatingButton } from '@/components/ui/floating-button';
 import { IconButton } from '@/components/ui/icon-button';
+import { Text } from '@/components/ui/text';
 import type { ActivitySummary } from '@/db/repositories/activity-repository';
 import { useDatabaseQuery } from '@/db/use-database-query';
 import { activityRepository, repeats } from '@/features/activities/activity-store';
@@ -20,19 +24,25 @@ import { useCalendarItems, useDescribeItem } from '@/features/calendar/use-calen
 import { useStripPage } from '@/features/calendar/use-strip-page';
 import { markOf } from '@/features/calendar/week-pages';
 import { WeekStrip } from '@/features/calendar/week-strip';
-import { NextEventCard } from '@/features/events/next-event-card';
+import { findNextEvent } from '@/features/events/events';
+import { useEvents } from '@/features/events/use-events';
 import { useCovers } from '@/features/photos/use-covers';
 import { useCategories } from '@/features/templates/use-categories';
+import { arrangeToday } from '@/features/today/arrange-today';
 import { DayPage } from '@/features/today/day-page';
 import { progressOf } from '@/features/today/day-progress';
-import { DoneCard } from '@/features/today/done-card';
 import { OtherDayPlans } from '@/features/today/other-day-plans';
 import { showDay, useShownDay } from '@/features/today/shown-day';
-import { TodayPlans } from '@/features/today/today-plans';
+import { TodayLines } from '@/features/today/today-lines';
+import { MissedToday, TodayPlans, TomorrowPlans } from '@/features/today/today-plans';
+import { UndoBar } from '@/features/today/undo-bar';
+import { useDescribeToday } from '@/features/today/use-describe-today';
+import { useFinishing, type Finishing } from '@/features/today/use-finishing';
+import { useThemeColors } from '@/hooks/use-theme-colors';
 import { useNow } from '@/hooks/use-now';
 import { useTimeZone } from '@/hooks/use-time-zone';
 import { useI18n } from '@/i18n/use-i18n';
-import { dateOf, toWallTime } from '@/utils/wall-time';
+import { dateOf, shiftDate, toWallTime } from '@/utils/wall-time';
 
 /** One day at a time. It opens on today, and the strip shows other days. */
 export default function TodayScreen() {
@@ -69,16 +79,53 @@ export default function TodayScreen() {
   const isShort = (activity: ActivitySummary) => !longIds.has(activity.id);
   const shortInProgress = inProgress.filter(isShort);
   const shortToday = sections.today.filter(isShort);
-  const left = [...shortInProgress, ...sections.overdue, ...shortToday];
-  const progress = progressOf(left, finished);
+  const { overdue } = sections;
+  const day = { today, timeZone };
+  const progress = progressOf([...shortInProgress, ...overdue, ...shortToday], finished, day);
+  const { first, later, missed, fromEarlierDays, showsTomorrow } = arrangeToday(
+    { inProgress: shortInProgress, overdue, today: shortToday },
+    now,
+    day,
+  );
+
+  const tomorrow = shiftDate(today, 1);
+  const allOfTomorrow = useCalendarItems(tomorrow, tomorrow, timeZone).filter(
+    (item) => !item.isLong && isOnDate(item, tomorrow),
+  );
+  const withStatus = (...statuses: ActivitySummary['status'][]) =>
+    allOfTomorrow.filter((item) => statuses.includes(item.activity.status));
+  const tomorrowItems = [...withStatus('planned', 'in_progress'), ...withStatus('completed')];
+  const { describeDoneEarly } = useDescribeToday();
+  const { events, describe: describeEvent } = useEvents();
+  const nextEvent = findNextEvent(events, today, timeZone);
 
   const covers = useCovers([...longIds]);
   const describe = useDescribeItem();
+  const themeColors = useThemeColors();
+  const isEmpty =
+    !first &&
+    missed.length +
+      fromEarlierDays.length +
+      finished.length +
+      longOnes.length +
+      tomorrowItems.length ===
+      0;
 
   const isAway = !isToday || strip.isAway;
+  const finishing = useFinishing();
+  const goBy = (direction: 1 | -1) => {
+    const next = shiftDate(date, direction);
+    showDay(next === today ? undefined : next);
+  };
+  // A row that can be slid gets every movement to the side, so it passes the fast ones on.
+  const actionsFor: Finishing['actionsFor'] = (activity, options) => ({
+    ...finishing.actionsFor(activity, options),
+    onFastSwipe: goBy,
+  });
+  const barSpace = useBarSpace();
 
   return (
-    <View className="flex-1">
+    <GestureHandlerRootView style={{ flex: 1 }}>
       <DayPage
         title={titleOf(date, { now, timeZone, language, t })}
         progress={
@@ -88,6 +135,7 @@ export default function TodayScreen() {
         }
         visit={request}
         extraSpace={isAway ? BACK_SPACE : 0}
+        onSwipe={goBy}
         button={
           <IconButton
             variant="round"
@@ -113,8 +161,7 @@ export default function TodayScreen() {
             <BackupNotice now={now} />
           </View>
         ) : null}
-        {isToday ? <NextEventCard categories={categories} /> : null}
-        {longOnes.map((item) => (
+        {(isToday ? [] : longOnes).map((item) => (
           <LongBar
             key={item.activity.id}
             item={item}
@@ -126,16 +173,8 @@ export default function TodayScreen() {
         ))}
         {isToday ? (
           <>
-            <DoneCard progress={progress} finished={finished} categories={categories} />
-            {left.length > 0 || finished.length > 0 || longOnes.length > 0 ? (
-              <TodayPlans
-                inProgress={shortInProgress}
-                overdue={sections.overdue}
-                today={shortToday}
-                categories={categories}
-              />
-            ) : (
-              <View className="pt-12">
+            {isEmpty ? (
+              <View className="pb-4 pt-12">
                 <EmptyState
                   icon="today-outline"
                   title={t('today.empty.title')}
@@ -147,7 +186,62 @@ export default function TodayScreen() {
                   />
                 </EmptyState>
               </View>
+            ) : null}
+            {first || missed.length > 0 || isEmpty ? null : (
+              <View className="flex-row items-center justify-center gap-2.5 px-gutter py-4">
+                <Ionicons
+                  name="moon"
+                  size={18}
+                  color={themeColors['ink-muted']}
+                  accessible={false}
+                />
+                <Text tone="muted" className="shrink">
+                  {t(progress.total > 0 || finished.length > 0 ? 'today.end' : 'today.empty.title')}
+                </Text>
+              </View>
             )}
+            <TodayPlans
+              first={first}
+              later={later}
+              categories={categories}
+              actionsFor={actionsFor}
+            />
+            <MissedToday
+              activities={missed}
+              categories={categories}
+              finishing={finishing}
+              actionsFor={actionsFor}
+            />
+            {showsTomorrow ? (
+              <TomorrowPlans
+                activities={tomorrowItems.map((item) => item.activity)}
+                categories={categories}
+                describe={(activity) => {
+                  if (activity.status === 'completed') return describeDoneEarly(activity);
+                  const item = tomorrowItems.find((other) => other.activity.id === activity.id);
+                  return item ? describe(item, tomorrow, true) : { text: '' };
+                }}
+                actionsFor={actionsFor}
+                onOpen={() => showDay(tomorrow)}
+              />
+            ) : null}
+            <TodayLines
+              fromEarlierDays={fromEarlierDays}
+              trips={longOnes.map((item) => ({
+                activity: item.activity,
+                text: describe(item, today).text,
+              }))}
+              event={
+                nextEvent && {
+                  activity: nextEvent,
+                  until: describeEvent(nextEvent).until,
+                }
+              }
+              progress={progress}
+              finished={finished}
+              categories={categories}
+              finishing={finishing}
+            />
           </>
         ) : (
           <OtherDayPlans
@@ -161,6 +255,15 @@ export default function TodayScreen() {
         )}
       </DayPage>
       {isAway ? <BackToToday onPress={() => showDay()} /> : null}
+      {finishing.last ? (
+        <View
+          pointerEvents="box-none"
+          className="absolute left-3 right-3"
+          style={{ bottom: barSpace - 12 + (isAway ? BACK_SPACE : 0) }}
+        >
+          <UndoBar {...finishing} />
+        </View>
+      ) : null}
       <FloatingButton
         label={t('calendar.schedule')}
         onPress={() =>
@@ -170,6 +273,6 @@ export default function TodayScreen() {
           })
         }
       />
-    </View>
+    </GestureHandlerRootView>
   );
 }

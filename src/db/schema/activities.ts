@@ -41,6 +41,8 @@ export const activities = sqliteTable(
     plannedTimeZone: text('planned_time_zone'),
     /** How long before the planned start to remind the user. Empty for no reminder. */
     reminderMinutes: integer('reminder_minutes'),
+    /** The reminder rings until the user answers it. Means nothing without a reminder. */
+    isAlarm: integer('is_alarm', { mode: 'boolean' }).notNull().default(false),
     /**
      * Something to look forward to, such as a date or a conference, and not a routine. Calendar
      * shows its name, and Today what comes next.

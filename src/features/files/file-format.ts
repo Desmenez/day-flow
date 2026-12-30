@@ -46,6 +46,8 @@ export type ImportedActivity = {
   /** Empty if it had no time, or one that can't be read. */
   plan: Plan | null;
   reminder: number | null;
+  /** Empty if the file doesn't say it. */
+  isAlarm?: boolean;
   repeat: Repeat | null;
   /** Empty if the file doesn't say it. */
   isEvent?: boolean;
@@ -84,19 +86,21 @@ export function writeActivity(
       | 'plannedEnd'
       | 'plannedTimeZone'
       | 'reminderMinutes'
+      | 'isAlarm'
       | 'isEvent'
     >,
   checked: readonly boolean[],
   repeat: Repeat | null,
 ): string {
   const { title, description, categoryId, durationMinutes, status } = activity;
-  const { plannedStart, plannedEnd, plannedTimeZone, reminderMinutes, isEvent } = activity;
+  const { plannedStart, plannedEnd, plannedTimeZone, reminderMinutes, isAlarm, isEvent } = activity;
   const dayflow: DayflowFields = { format: FORMAT, type: 'activity', status: STATUS_WORDS[status] };
   if (plannedStart && plannedEnd && plannedTimeZone) {
     dayflow.start = plannedStart;
     dayflow.end = plannedEnd;
     dayflow.timezone = plannedTimeZone;
     dayflow.reminder = reminderMinutes ?? 'none';
+    if (isAlarm && reminderMinutes !== null) dayflow.alarm = true;
     // Only what an import wouldn't expect, which is that just trips are events.
     const isTrip = isLong({ start: plannedStart, end: plannedEnd });
     if (isEvent !== isTrip) dayflow.event = isEvent;
@@ -194,7 +198,7 @@ const cleanTags = (tags: string[]) =>
 
 function readPlan(
   dayflow: DayflowFields,
-): Pick<ImportedActivity, 'plan' | 'reminder' | 'repeat' | 'isEvent' | 'notes'> {
+): Pick<ImportedActivity, 'plan' | 'reminder' | 'isAlarm' | 'repeat' | 'isEvent' | 'notes'> {
   const { start, end, timezone: timeZone } = dayflow;
   const none = { plan: null, reminder: null, repeat: null };
   if (start === undefined && end === undefined) return { ...none, notes: [] };
@@ -211,6 +215,7 @@ function readPlan(
   return {
     plan: { start, end, timeZone },
     reminder,
+    ...(dayflow.alarm === true ? { isAlarm: true } : {}),
     repeat: repeat ?? null,
     ...(typeof dayflow.event === 'boolean' ? { isEvent: dayflow.event } : {}),
     notes: repeat === undefined ? [{ kind: 'repeat' }] : [],

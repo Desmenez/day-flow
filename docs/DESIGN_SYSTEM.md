@@ -47,13 +47,15 @@ Every movement tells something: what was chosen, what is going on, or what has j
 - `Appear` lets the rows of Today rise into place one after another, and `Glide` moves what is below something that opens
 - `Pulse` is a growing ring for what is going on right now: a started activity, or one whose time has come. Nothing else moves without end, and it rests while another screen is open.
 - `ProgressFill` slides to its new length
+- `CalendarPager` moves the pages of the calendar with the finger
+- `EventChip` fills its star and lets sparks fly from it
 - `ActivityMoment` shows "Started!" or "Well done!" over the screen, without blocking it
 - Changes take 0.13 to 0.45 seconds. Everything stays still if the phone is set to remove animations, so check `useReducedMotion` in new ones.
 - Use `style` on `Animated.View`, because it doesn't know class names
 
 ## Components
 
-`Screen`, `TabBar`, `BottomBar`, `Text`, `Button`, `Chip`, `TextField`, `SegmentedControl`, `SwitchRow`, `MoreButton`, `EmptyState`, `FloatingButton`, `HeaderButton`, `DateTimeDialog` and `ChoiceDialog`, in `src/components/ui`.
+`Screen`, `TabBar`, `BottomBar`, `Text`, `Button`, `Chip`, `TextField`, `SegmentedControl`, `SwitchRow`, `MoreButton`, `EmptyState`, `FloatingButton`, `HeaderButton`, `DateTimeDialog`, `ChoiceDialog`, `OptionRow`, `Stepper`, `Wheel` and `Sheet`, in `src/components/ui`. `OptionRow` is one of a list where only one can be chosen, `Stepper` a value between − and +, and `Wheel` a number to roll to. A `Sheet` slides in from below with the fields of one thing, and what changes in it counts right away. It starts to move only once its window is there (`onShow`), and moves on the native side, so keep heavy work out of its opening.
 
 Plans have `TaskCard`, `NutritionCard` and `FactsRow`, in `src/features/markdown`. A step or ingredient has a tile with the user's photo, or else its emoji. While editing, the tile is a button with a small camera.
 
@@ -62,6 +64,8 @@ Lists of activities have `ActivityRow`, with a `CategoryBadge`: a circle of 52, 
 Today has its own page, `DayPage` in `src/features/today`. Its title becomes one line when the content scrolls, and stays at the top with `WeekStrip`. The date is always visible.
 
 Calendar has `PlanBlock` in Day, smaller blocks in Week, and `LongBar` for a trip, which Today has too. `useItemLook` gives all of them their colours: filled when still to do, pale when completed (26% of the colour, and 16% in light), and an outline when overdue, missed or skipped. Words on a pale colour are `ink-muted` in light, where the colour itself is too hard to read. `PhotoFill` puts a cover behind words with enough shade, and an edge in the category's colour. A block that goes on in another day has a flat edge there.
+
+The plan editor, in `src/features/editor`, shows each part as on its page. The selected one has an `accent` outline, and its buttons are at the bottom, one line while the keyboard is open. Two lines at the right edge (`Grip`) are for pulling a part, and a tap on them selects it. While something is moved, every part is a line of 60. A photo has a round handle at its corner. Whatever is done by pulling can also be done with buttons.
 
 `PlanPage`, in `src/features/templates`, is the page of an activity and of a template. Its cover goes up to the edge of the phone and disappears into the background. While editing, `CoverField` shows it as a card, cut to 4:3 if it is tall.
 

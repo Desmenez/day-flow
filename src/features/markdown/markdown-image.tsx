@@ -13,7 +13,14 @@ import { photoIdOf } from './photo-text';
 
 const DEFAULT_ASPECT_RATIO = 16 / 9;
 
-export function MarkdownImage({ url, alt }: { url: string; alt: string }) {
+type MarkdownImageProps = {
+  url: string;
+  alt: string;
+  /** The user chose its size, so it is as wide as its place, even if that blurs it. */
+  fillsWidth?: boolean;
+};
+
+export function MarkdownImage({ url, alt, fillsWidth = false }: MarkdownImageProps) {
   const { t } = useI18n();
   const [failed, setFailed] = useState(false);
   const [size, setSize] = useState<{ width: number; height: number }>();
@@ -26,7 +33,10 @@ export function MarkdownImage({ url, alt }: { url: string; alt: string }) {
 
   return (
     // Fills the width, but never beyond the image's own size, which would blur it.
-    <View className="overflow-hidden rounded-card bg-line" style={{ maxWidth: size?.width }}>
+    <View
+      className="overflow-hidden rounded-card bg-line"
+      style={{ maxWidth: fillsWidth ? undefined : size?.width }}
+    >
       <Image
         source={photo?.uri ?? url}
         accessibilityLabel={alt}

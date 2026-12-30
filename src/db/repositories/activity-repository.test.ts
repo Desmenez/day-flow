@@ -143,6 +143,17 @@ describe('finishing', () => {
     expect(repository.get(id)).toMatchObject({ status: 'skipped', finishedAt });
   });
 
+  it('skips several at once, and leaves out an unknown one', () => {
+    const [first, second] = [start(), start()];
+    const status = () => [first, second].map((id) => repository.get(id)?.status);
+    expect(() => repository.skipAll([first, 'nothing_2027-01-01'])).not.toThrow();
+    expect(status()).toEqual(['skipped', 'in_progress']);
+    repository.skipAll([first, second]);
+    expect(status()).toEqual(['skipped', 'skipped']);
+    repository.reopen(second);
+    expect(status()).toEqual(['skipped', 'in_progress']);
+  });
+
   it('does not complete when everything is ticked, unless asked to', () => {
     const id = start();
     toggle(id, 0);
@@ -249,6 +260,27 @@ describe('planning', () => {
     repository.startPlanned(id);
     expect(() => repository.changePlan(id, plan, 10)).toThrow('started');
     expect(repository.get(id)).toMatchObject(columns(later));
+  });
+
+  it('completes without Start, keeps the ticks, and reopens as it was', () => {
+    const [untouched, started] = [schedule(), schedule()];
+    repository.startPlanned(started);
+    for (const id of [untouched, started]) {
+      repository.completeNow(id);
+      expect(repository.get(id)?.status).toBe('completed');
+      expect(repository.get(id)?.finishedAt).toBeInstanceOf(Date);
+      expect(ticks(id)).toEqual([false, true]);
+    }
+    expect(repository.get(untouched)?.startedAt).toBeNull();
+
+    // The first result stays.
+    repository.skip(untouched);
+    expect(repository.get(untouched)?.status).toBe('completed');
+
+    repository.reopen(untouched);
+    repository.reopen(started);
+    expect(repository.get(untouched)).toMatchObject({ status: 'planned', ...columns(plan) });
+    expect(repository.get(started)?.status).toBe('in_progress');
   });
 
   it('reopens as it was before it was skipped', () => {
@@ -390,10 +422,13 @@ describe('activities without a template', () => {
     const template = addTemplate();
     const copy = start(template);
     const own = schedule();
-    expect(() => repository.changeOwn(copy, content, [])).toThrow();
     expect(() => repository.updateFromTemplate(own, template, [])).toThrow();
-    expect(get(copy).title).toBe('Curry');
     expect(get(own).title).toBe(content.title);
+    // The user's own text ends the link with the template.
+    repository.changeOwn(copy, content, []);
+    expect(get(copy)).toMatchObject({ title: content.title, templateId: null });
+    expect(isOwn(get(copy))).toBe(true);
+    expect(() => repository.updateFromTemplate(copy, template, [])).toThrow();
   });
 });
 

@@ -2,7 +2,7 @@ import type { Repeat } from '@/db/repositories/occurrences';
 import type { Language } from '@/i18n/translate';
 import type { Translate } from '@/i18n/use-i18n';
 import { SHORTEST_MONTH, type Pattern, type Weekday } from '@/utils/recurrence';
-import { formatDay, formatYearDay } from '@/utils/format-date';
+import { formatDay, formatWeekday, formatYearDay } from '@/utils/format-date';
 import { shiftDate } from '@/utils/wall-time';
 
 type Options = { language: Language; t: Translate; today: string };
@@ -18,6 +18,10 @@ export function weekdayName(weekday: Weekday, language: Language): string {
   // "วันจันทร์" is "Monday" with the word for day.
   return name.replace(/^วัน/, '');
 }
+
+/** For example "Mon" or "จ", for seven of them beside each other. */
+export const shortWeekday = (weekday: Weekday, language: Language): string =>
+  formatWeekday(shiftDate(A_MONDAY, weekday - 1), language);
 
 /** For example "Every week" or "Every 2 weeks". */
 export const describeInterval = ({ unit, interval }: Pattern, t: Translate): string =>

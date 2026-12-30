@@ -10,7 +10,9 @@ import { useI18n } from '@/i18n/use-i18n';
 import { attempt } from '@/utils/attempt';
 
 import { firstOf, type PlanChoice, type PlanTarget } from './plan';
-import { PlanFields, usePlanProblems } from './plan-fields';
+import { PlanButtons } from './plan-buttons';
+import { PlanSheet, type PlanSheetKind } from './plan-sheet';
+import { TimeFields, usePlanProblems } from './time-fields';
 
 type PlanFormProps = {
   title: string;
@@ -46,6 +48,7 @@ export function PlanForm({
 }: PlanFormProps) {
   const { t } = useI18n();
   const [choice, setChoice] = useState(initial);
+  const [opened, setOpened] = useState<PlanSheetKind>();
   const { error, isReminderPast } = usePlanProblems(choice);
   const isSaved = useRef(false);
 
@@ -59,6 +62,7 @@ export function PlanForm({
     if (!isDraft && choice.reminder !== null && !isReminderPast) void askForReminders();
   };
 
+  const fields = { choice, onChange: setChoice, target, activityId, seriesId };
   return (
     <View className="flex-1 bg-canvas">
       <ScrollView contentContainerClassName="gap-6 px-gutter pb-8">
@@ -66,13 +70,8 @@ export function PlanForm({
           {title}
         </Text>
         {intro}
-        <PlanFields
-          {...choice}
-          onChange={setChoice}
-          target={target}
-          activityId={activityId}
-          seriesId={seriesId}
-        />
+        <TimeFields {...fields} />
+        <PlanButtons {...fields} isReminderPast={isReminderPast} onOpen={setOpened} />
         {children}
       </ScrollView>
       <BottomBar>
@@ -83,6 +82,7 @@ export function PlanForm({
           disabled={error !== undefined}
         />
       </BottomBar>
+      {opened ? <PlanSheet kind={opened} {...fields} onClose={() => setOpened(undefined)} /> : null}
     </View>
   );
 }

@@ -86,6 +86,8 @@ With its default battery setting, OriginOS 6 freezes Dayflow about 10 seconds af
 
 To check, send a test reminder from Settings, leave the app for 30 seconds, and run `adb shell dumpsys alarm`. The reminder should still be listed as `expo.modules.notifications.NOTIFICATION_EVENT`. If it was deleted, it's in the removal history with `Reason=frozen`.
 
+An alarm is listed as `app.dayflow.alarm.AlarmReceiver`. Changes to `modules/dayflow-alarm` need a new build, and have no automatic tests.
+
 ## Commands
 
 | Command                                    | Purpose                                      |

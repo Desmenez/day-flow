@@ -169,6 +169,17 @@ export function createTemplateRepository(
       return withTags(rows.orderBy(...newestFirst).all());
     },
 
+    /** The texts of those with a picture, by ID. The cover of a template is in its text. */
+    listTextsWithPhotos(): ReadonlyMap<string, string> {
+      const { id, markdown } = activityTemplates;
+      const rows = db
+        .select({ id, markdown })
+        .from(activityTemplates)
+        .where(contains(markdown, 'photo:'))
+        .all();
+      return new Map(rows.map((row) => [row.id, row.markdown]));
+    },
+
     /** Adds one or more templates together: either all are saved or none. */
     create(inputs: TemplateInput[]): string[] {
       return runInTransaction(db, (tx) => inputs.map((input) => insert(tx, input)));

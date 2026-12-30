@@ -18,7 +18,16 @@ export const MAX_REMINDERS = 300;
 /** Takes the place of an activity's ID in the reminder to open Dayflow. */
 export const TOP_UP_ID = 'top-up';
 
-export type Reminder = { activityId: string; at: Date; title: string; body: string };
+export type Reminder = {
+  activityId: string;
+  at: Date;
+  title: string;
+  body: string;
+  /** Rings until the user answers, instead of a notification. */
+  isAlarm?: boolean;
+  /** What to do first. Only an alarm has room for it. */
+  step?: string;
+};
 
 type PlannedActivity = {
   id: string;
@@ -27,6 +36,7 @@ type PlannedActivity = {
   plannedEnd: string | null;
   plannedTimeZone: string | null;
   reminderMinutes: number | null;
+  isAlarm?: boolean;
 };
 
 /** For example "None", "At the start" or "10 min before". */
@@ -37,6 +47,23 @@ export function describeReminder(minutes: number | null, t: Translate): string {
   if (minutes % 60 === 0) return t('reminder.hoursBefore', { hours: minutes / 60 });
   return t('reminder.minutesBefore', { minutes });
 }
+
+/** The same with how, for example "Alarm: At the start". */
+export const describeReminderChoice = (
+  minutes: number | null,
+  isAlarm: boolean | undefined,
+  t: Translate,
+): string => {
+  const reminder = describeReminder(minutes, t);
+  return isAlarm && minutes !== null ? t('alarm.label', { reminder }) : reminder;
+};
+
+export const reminderIcon = (minutes: number | null, isAlarm: boolean | undefined) =>
+  minutes === null
+    ? 'notifications-off-outline'
+    : isAlarm
+      ? 'alarm-outline'
+      : 'notifications-outline';
 
 /** The exact moment of the reminder, however the clocks change before the start. */
 export function reminderMoment(plan: Plan, minutes: number): Date {
@@ -58,7 +85,8 @@ export function listReminders(
       dateOf(toWallTime(planMoments(plan).start, options.timeZone));
     // "Tomorrow" has to be true when the reminder arrives, not when it is set.
     const body = startsSameDay ? time : `${day}, ${time}`;
-    return [{ activityId: activity.id, at, title: activity.title, body }];
+    const reminder = { activityId: activity.id, at, title: activity.title, body };
+    return [activity.isAlarm ? { ...reminder, isAlarm: true } : reminder];
   });
 }
 

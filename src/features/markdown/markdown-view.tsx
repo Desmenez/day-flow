@@ -25,6 +25,7 @@ import { readMiniApp, wordsOf } from './mini-app';
 import { NutritionCard } from './nutrition-card';
 import { readOnlineParts } from './online-part';
 import { parseMarkdown } from './parse-markdown';
+import { readPhotoLook, type PhotoSide } from './photo-look';
 import { isTaskList, readFacts, readNutrition } from './plan-parts';
 import { lineLook, TaskCard } from './task-card';
 import { TaskItem } from './task-item';
@@ -205,8 +206,43 @@ function splitAroundImages(nodes: PhrasingContent[]): Segment[] {
   );
 }
 
+/** Where a photo with a size stands. Its words are on the other side. */
+const SIDES: Record<PhotoSide, string> = {
+  left: 'flex-row',
+  center: 'flex-row justify-center',
+  right: 'flex-row-reverse',
+};
+
+/** The words beside a photo, without the space that keeps them apart from it in the text. */
+function withoutFirstSpace(nodes: PhrasingContent[]): PhrasingContent[] {
+  const [first, ...others] = nodes;
+  if (first?.type !== 'text') return nodes;
+  return [{ ...first, value: first.value.trimStart() }, ...others];
+}
+
 function ParagraphBlock({ node, definitions }: { node: Paragraph; definitions: Definitions }) {
-  return splitAroundImages(node.children).map((segment, index) =>
+  const [first, ...others] = node.children;
+  const look = first?.type === 'image' ? readPhotoLook(first.title) : undefined;
+  if (first?.type === 'image' && look) {
+    const words = splitAroundImages(withoutFirstSpace(others));
+    return (
+      <View className={`gap-4 ${SIDES[look.side]}`}>
+        <View style={{ width: `${look.width}%` }}>
+          <MarkdownImage alt={first.alt ?? ''} url={first.url} fillsWidth />
+        </View>
+        {words.length > 0 ? (
+          <View className="flex-1 gap-4">
+            <Segments segments={words} definitions={definitions} />
+          </View>
+        ) : null}
+      </View>
+    );
+  }
+  return <Segments segments={splitAroundImages(node.children)} definitions={definitions} />;
+}
+
+function Segments({ segments, definitions }: { segments: Segment[]; definitions: Definitions }) {
+  return segments.map((segment, index) =>
     segment.type === 'text' ? (
       <Text key={index}>
         <Inline nodes={segment.nodes} definitions={definitions} />
